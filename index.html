@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>GaKa Taktis (Gerbang Administrasi Kantor ; Tenaga Alih Daya ; Akuntansi PSAK)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Library Eksternal -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- CSS Global & CSS Khusus Tiap Modul -->
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/developer.css">
+  <link rel="stylesheet" href="css/manajemen.css">
+  <link rel="stylesheet" href="css/presensi.css">
+  <link rel="stylesheet" href="css/humancapital.css">
+  <link rel="stylesheet" href="css/keuangan.css">
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- OVERLAY WATERMARK GLOBAL SAAT MASA AKTIF HABIS (EXPIRED) -->
+  <div id="global-expired-watermark" class="hidden watermark-grid" aria-hidden="true"></div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-[100] flex flex-col gap-2.5 sm:w-96 pointer-events-none"></div>
+
+  <!-- MODAL KONFIRMASI PROFESIONAL -->
+  <div id="modal-app-confirm" class="hidden fixed inset-0 z-[110] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="p-5 flex items-start gap-3.5">
+        <div id="confirm-modal-icon" class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-circle-question"></i>
+        </div>
+        <div class="space-y-1 flex-1">
+          <h3 id="confirm-modal-title" class="text-base font-extrabold text-slate-900 dark:text-white">Konfirmasi Tindakan</h3>
+          <p id="confirm-modal-message" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2.5">
+        <button type="button" id="confirm-modal-cancel" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" id="confirm-modal-ok" class="px-4 py-2 rounded-xl bg-office-primary hover:bg-office-primary text-white text-sm font-bold transition cursor-pointer">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN PROFIL (UPDATE NAMA & PASSWORD UNTUK SEMUA ROLE) -->
+  <div id="modal-account-profile" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-office-soft text-office-accent flex items-center justify-center">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Pengaturan Profil & Keamanan</h3>
+        </div>
+        <button type="button" onclick="AppCore.closeProfileModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="AppCore.handleUpdateProfile(event)" class="p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+          <div>
+            <span class="text-slate-400 block">Username</span>
+            <b id="prof-username" class="font-mono text-slate-900 dark:text-white">-</b>
+          </div>
+          <div>
+            <span class="text-slate-400 block">Role Akses</span>
+            <b id="prof-role" class="text-office-accent uppercase">-</b>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Tampilan</label>
+          <input type="text" id="prof-fullname" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-3">
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ubah Password (Kosongkan jika tidak ingin mengganti)</p>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Password Saat Ini</label>
+            <input type="password" id="prof-current-pass" placeholder="Masukkan password lama Anda" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Password Baru</label>
+            <input type="password" id="prof-new-pass" placeholder="Minimal 6 karakter" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="AppCore.closeProfileModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">Batal</button>
+          <button type="submit" id="btn-save-profile" class="px-4 py-2 rounded-xl bg-office-primary hover:bg-office-primary text-white font-bold cursor-pointer">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1. SLOT LAYAR AUTENTIKASI (Otomatis memuat modules/login.html) -->
+  <div id="slot-login"></div>
+
+  <!-- 2. LAYAR WORKSPACE UTAMA -->
+  <div id="screen-main" class="hidden min-h-screen flex flex-col">
+    
+    <!-- BANNER PERINGATAN MASA AKTIF HABIS -->
+    <div id="expired-action-banner" onclick="AppCore.handleExpiredBannerClick()" class="hidden sticky top-0 z-50 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 cursor-pointer shadow-md transition">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 animate-pulse">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </span>
+        <span id="expired-banner-text" class="truncate">Masa aktif aplikasi telah berakhir. Klik di sini untuk informasi pemeliharaan & upgrade sistem.</span>
+      </div>
+      <span id="expired-banner-cta" class="px-3 py-1 rounded-lg bg-white text-rose-700 text-xs font-extrabold shrink-0">
+        Menu Upgrade &rarr;
+      </span>
+    </div>
+
+    <!-- TOP NAVBAR RESPONSIF -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <button type="button" onclick="AppCore.toggleSidebar()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition shrink-0 cursor-pointer" title="Buka/Tutup Menu">
+          <i class="fa-solid fa-bars text-base"></i>
+        </button>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-office-primary text-white flex items-center justify-center text-base sm:text-lg shadow-sm shrink-0">
+            <i class="fa-solid fa-building-shield"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="nav-company-name" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">MyCompany Enterprise</h1>
+              <span id="nav-workspace-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-office-soft text-office-accent border border-office-soft text-xs font-bold shrink-0">v14.7 • Fase 5</span>
+            </div>
+            <p id="nav-sub-info" class="text-xs text-slate-500 dark:text-slate-400 truncate">Multi-Database, Presensi GPS, HC & Keuangan ERP</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kanan Navbar -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <span id="sync-status-pill" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold">
+          <i class="fa-solid fa-circle-check"></i> DB Tersinkron
+        </span>
+
+        <button type="button" onclick="AppCore.openProfileModal()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer" title="Ubah Nama & Password Akun">
+          <i class="fa-solid fa-user-gear text-base"></i>
+        </button>
+
+        <button type="button" onclick="AppTheme.toggleColorMode()" id="btn-color-mode" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center transition cursor-pointer" title="Ubah Mode Gelap / Terang">
+          <i class="fa-solid fa-moon text-base"></i>
+        </button>
+
+        <div class="relative" id="office-theme-wrapper">
+          <button type="button" onclick="AppTheme.togglePopover()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-office-accent flex items-center justify-center transition cursor-pointer" title="Pilih Tema Warna Office">
+            <i class="fa-solid fa-palette text-base"></i>
+          </button>
+          <div id="office-theme-popover" class="hidden absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2 z-50">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1">Tema Office Look</p>
+            <button type="button" onclick="AppTheme.setPalette('ocean')" id="pal-opt-ocean" class="pal-opt w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-blue-600"></span>Executive Ocean</span>
+            </button>
+            <button type="button" onclick="AppTheme.setPalette('sage')" id="pal-opt-sage" class="pal-opt w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-teal-600"></span>Serene Sage</span>
+            </button>
+            <button type="button" onclick="AppTheme.setPalette('indigo')" id="pal-opt-indigo" class="pal-opt w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-indigo-600"></span>Nordic Indigo</span>
+            </button>
+            <button type="button" onclick="AppTheme.setPalette('petrol')" id="pal-opt-petrol" class="pal-opt w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-sky-600"></span>Warm Petrol</span>
+            </button>
+          </div>
+        </div>
+
+        <div onclick="AppCore.openProfileModal()" class="hidden lg:flex flex-col text-right pl-2 border-l border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-80">
+          <span id="nav-user-name" class="text-xs font-extrabold text-slate-900 dark:text-white">-</span>
+          <span id="nav-user-role" class="text-xs font-semibold text-office-accent uppercase">-</span>
+        </div>
+
+        <button type="button" onclick="AppCore.confirmLogout()" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="hidden sm:inline">Keluar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BODY WRAPPER -->
+    <div class="flex flex-1 relative">
+      <div id="sidebar-mobile-backdrop" onclick="AppCore.toggleSidebar(false)" class="hidden fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm lg:hidden"></div>
+
+      <!-- Sidebar Navigasi -->
+      <aside id="app-sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 bg-office-sidebar text-slate-100 border-r flex flex-col justify-between shrink-0 transition-transform duration-200 -translate-x-full lg:translate-x-0">
+        <div class="p-4 space-y-5 overflow-y-auto">
+          <div class="p-3.5 rounded-xl bg-white/10 border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <p class="text-xs uppercase tracking-wider text-slate-300 font-bold">Sesi Aktif</p>
+              <span id="side-workzone-pill" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[10px] font-extrabold uppercase">-</span>
+            </div>
+            <p id="side-user-name" class="text-sm font-extrabold text-white truncate">-</p>
+            <p id="side-user-jabatan" class="text-xs text-amber-300 font-semibold truncate">-</p>
+            <p id="side-company-expiry" class="text-xs text-emerald-300 font-mono pt-1 border-t border-white/10">Aktif s/d: -</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <p id="sidebar-zone-heading" class="px-2 text-xs font-bold uppercase tracking-wider text-slate-300">Navigasi Sistem</p>
+            <div id="sidebar-menu-list" class="space-y-1"></div>
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-white/10 text-xs text-slate-300 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">Auto-Logout</span>
+            <span id="session-idle-badge" class="font-mono text-emerald-300 font-bold">60m</span>
+          </div>
+          <p class="text-slate-400">Sesi tahan refresh • Skema v14.7</p>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-3.5 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-5 min-w-0">
+        
+        <!-- PANEL KHUSUS PEMELIHARAAN & UPGRADE SISTEM -->
+        <div id="panel-maintenance-upgrade" class="hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-rose-500/70 p-5 sm:p-7 shadow-lg space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex items-start gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl shrink-0">
+                  <i class="fa-solid fa-screwdriver-wrench"></i>
+                </div>
+                <div>
+                  <span id="maint-badge-status" class="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-extrabold uppercase">PEMELIHARAAN & PERPANJANGAN MASA AKTIF</span>
+                  <h2 id="maint-heading-title" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-1">Wajib Pemeliharaan Sistem ke Pengembang Aplikasi</h2>
+                  <p id="maint-sub-desc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">Masa aktif lisensi perusahaan Anda telah melewati batas waktu berlangganan.</p>
+                </div>
+              </div>
+              <button type="button" onclick="AppCore.recheckSubscriptionLive()" class="px-4 py-2.5 rounded-xl bg-office-primary hover:bg-office-primary text-white text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+                <i class="fa-solid fa-rotate"></i> Cek Status Pembaharuan
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs sm:text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-400 text-xs block">ID & Nama Perusahaan</span>
+                <b id="maint-comp-info" class="text-slate-900 dark:text-white font-extrabold mt-0.5 block">-</b>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-400 text-xs block">Batas Masa Aktif Terakhir</span>
+                <b id="maint-exp-date" class="text-rose-600 dark:text-rose-400 font-mono font-extrabold mt-0.5 block">-</b>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-400 text-xs block">Status Keamanan Database</span>
+                <b class="text-emerald-600 dark:text-emerald-400 font-extrabold mt-0.5 block"><i class="fa-solid fa-shield-check mr-1"></i>Aman & Terisolasi di Drive</b>
+              </div>
+            </div>
+
+            <div id="maint-owner-instruction" class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-3">
+              <h3 class="text-sm sm:text-base font-extrabold text-amber-950 dark:text-amber-200 flex items-center gap-2">
+                <i class="fa-solid fa-crown text-amber-600"></i> Instruksi Upgrade & Pemeliharaan untuk Owner / Manajemen
+              </h3>
+              <p class="text-xs sm:text-sm text-amber-900 dark:text-amber-200/90 leading-relaxed">
+                Seluruh data karyawan, project site, dan database perusahaan Anda tetap aman tersimpan di Google Drive Anda. Untuk membuka kembali akses operasional penuh dan melakukan pemeliharaan sistem, silakan hubungi <b>Pengembang / Developer Aplikasi (ArdinakaDigital)</b> dengan menyertakan ID Perusahaan Anda.
+              </p>
+              <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                <button type="button" onclick="AppCore.copyCompanyTicket()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-copy"></i> Salin ID & Tiket Perpanjangan
+                </button>
+              </div>
+            </div>
+
+            <div id="maint-employee-instruction" class="hidden p-4 sm:p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/70 space-y-2.5">
+              <h3 class="text-sm sm:text-base font-extrabold text-rose-950 dark:text-rose-200 flex items-center gap-2">
+                <i class="fa-solid fa-user-tie text-rose-600"></i> Informasi untuk Karyawan
+              </h3>
+              <p class="text-xs sm:text-sm text-rose-900 dark:text-rose-200/90 leading-relaxed">
+                Sistem aplikasi perusahaan sedang berada dalam masa <b>Pemeliharaan Lisensi</b>. Silakan <b>hubungi bagian HRD atau Owner perusahaan Anda</b> untuk melakukan upgrade pemeliharaan aplikasi agar fitur operasional dapat digunakan kembali.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SLOT MODUL-MODUL TERPISAH (Otomatis dimuat dari folder modules/) -->
+        <div id="slot-developer"></div>
+        <div id="slot-manajemen"></div>
+        <div id="slot-presensi"></div>
+        <div id="slot-humancapital"></div>
+        <div id="slot-keuangan"></div>
+
+        <!-- PANEL VERIFIKASI HIRARKI FOLDER & FILE DATABASE PER FITUR -->
+        <div id="panel-fase1-infra" class="hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase">SKEMA DATABASE v14.7 AKTIF</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1.5">Struktur Folder & Isolasi Database Perusahaan</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400">User karyawan tersimpan terpisah di <code>Company_Users</code> dalam database perusahaan Anda.</p>
+              </div>
+              <button type="button" onclick="AppCore.runManualDatabaseUpgrade()" class="px-4 py-2.5 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 self-start sm:self-auto cursor-pointer">
+                <i class="fa-solid fa-rotate"></i> Sinkron & Upgrade Skema DB
+              </button>
+            </div>
+
+            <div id="fase1-sandbox-alert" class="hidden p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-sm text-amber-950 dark:text-amber-200 flex items-start gap-3">
+              <i class="fa-solid fa-triangle-exclamation text-amber-600 dark:text-amber-400 text-lg mt-0.5"></i>
+              <div>
+                <p class="font-bold">Mode Sandbox Aktif (Belum Mendaftarkan Perusahaan)</p>
+                <p class="text-xs sm:text-sm mt-1">Klik tombol <b>Keluar</b> lalu pilih tab <b>Daftar PT Baru</b> untuk membangun Folder Induk, <code>DB_Master_Users</code>, Folder Perusahaan, dan 4 File Database Fitur di Google Drive Anda.</p>
+              </div>
+            </div>
+
+            <div id="infra-hierarchy-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <span class="px-2.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs">TINGKAT 1 • PUSAT</span>
+                  <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Folder Sistem & Akun Pusat</h3>
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400"><code>DB_Master_Users</code> hanya berisi registry perusahaan & akun Owner pusat.</p>
+                </div>
+                <div class="flex flex-col gap-2 pt-3 border-t border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+                  <a id="link-sys-folder" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-folder text-amber-400 mr-2"></i>Folder Induk Sistem</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                  </a>
+                  <a id="link-master-users" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-users-gear text-office-accent mr-2"></i>DB_Master_Users</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                  </a>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <span class="px-2.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold text-xs">TINGKAT 2 • PERUSAAN</span>
+                  <h3 id="card-company-folder-title" class="font-extrabold text-slate-900 dark:text-white text-base">Folder Nama Perusahaan</h3>
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Wadah khusus milik perusahaan terdaftar beserta 3 sub-folder penyimpanan bukti lampiran.</p>
+                </div>
+                <div class="flex flex-col gap-2 pt-3 border-t border-amber-200 dark:border-amber-800/60 text-xs sm:text-sm">
+                  <a id="link-company-folder" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold flex items-center justify-between">
+                    <span><i class="fa-brands fa-google-drive mr-2"></i>Buka Folder Perusahaan</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                  </a>
+                  <a id="link-storage-folder" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-folder-open text-amber-600 mr-2"></i>Storage_Lampiran</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                  </a>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <span class="px-2.5 py-0.5 rounded bg-emerald-200 dark:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs">TINGKAT 3 • DB PER FITUR</span>
+                  <h3 class="font-extrabold text-slate-900 dark:text-white text-base">4 File Database Terpisah</h3>
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">User karyawan perusahaan tersimpan di <code>DB_Manajemen_Master</code> &rarr; <code>Company_Users</code>.</p>
+                </div>
+                <div class="grid grid-cols-1 gap-1.5 pt-3 border-t border-emerald-200 dark:border-emerald-800/60 font-mono text-xs">
+                  <a id="link-db-manajemen" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>1. DB_Manajemen_Master</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                  <a id="link-db-presensi" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>2. DB_Presensi_GPS</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                  <a id="link-db-hc" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>3. DB_Human_Capital</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                  <a id="link-db-keuangan" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
+                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>4. DB_Keuangan_Pajak</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- JS GLOBAL & JS KHUSUS TIAP MODUL -->
+  <script src="js/config.js"></script>
+  <script src="js/index.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/developer.js"></script>
+  <script src="js/manajemen.js"></script>
+  <script src="js/presensi.js"></script>
+  <script src="js/humancapital.js"></script>
+  <script src="js/keuangan.js"></script>
+</body>
+</html>
