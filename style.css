@@ -1,0 +1,218 @@
+:root,
+[data-office-theme="ocean"] {
+  --office-primary: #1d4ed8;
+  --office-primary-hover: #1e40af;
+  --office-soft: #eff6ff;
+  --office-soft-border: #bfdbfe;
+  --office-accent-text: #1d4ed8;
+  --office-sidebar-bg: #0f172a;
+  --office-sidebar-border: #1e293b;
+}
+[data-office-theme="sage"] {
+  --office-primary: #0f766e;
+  --office-primary-hover: #115e59;
+  --office-soft: #f0fdfa;
+  --office-soft-border: #99f6e4;
+  --office-accent-text: #0f766e;
+  --office-sidebar-bg: #042f2e;
+  --office-sidebar-border: #115e59;
+}
+[data-office-theme="indigo"] {
+  --office-primary: #4338ca;
+  --office-primary-hover: #3730a3;
+  --office-soft: #eef2ff;
+  --office-soft-border: #c7d2fe;
+  --office-accent-text: #4338ca;
+  --office-sidebar-bg: #1e1b4b;
+  --office-sidebar-border: #312e81;
+}
+[data-office-theme="petrol"] {
+  --office-primary: #0369a1;
+  --office-primary-hover: #075985;
+  --office-soft: #f0f9ff;
+  --office-soft-border: #bae6fd;
+  --office-accent-text: #0369a1;
+  --office-sidebar-bg: #0c4a6e;
+  --office-sidebar-border: #075985;
+}
+.dark[data-office-theme="ocean"] {
+  --office-primary: #3b82f6;
+  --office-primary-hover: #2563eb;
+  --office-soft: rgba(59, 130, 246, 0.15);
+  --office-soft-border: rgba(59, 130, 246, 0.35);
+  --office-accent-text: #60a5fa;
+}
+.dark[data-office-theme="sage"] {
+  --office-primary: #14b8a6;
+  --office-primary-hover: #0d9488;
+  --office-soft: rgba(20, 184, 166, 0.15);
+  --office-soft-border: rgba(20, 184, 166, 0.35);
+  --office-accent-text: #2dd4bf;
+}
+.dark[data-office-theme="indigo"] {
+  --office-primary: #6366f1;
+  --office-primary-hover: #4f46e5;
+  --office-soft: rgba(99, 102, 241, 0.16);
+  --office-soft-border: rgba(99, 102, 241, 0.35);
+  --office-accent-text: #818cf8;
+}
+.dark[data-office-theme="petrol"] {
+  --office-primary: #0ea5e9;
+  --office-primary-hover: #0284c7;
+  --office-soft: rgba(14, 165, 233, 0.15);
+  --office-soft-border: rgba(14, 165, 233, 0.35);
+  --office-accent-text: #38bdf8;
+}
+
+.bg-office-primary { background-color: var(--office-primary); }
+.hover\:bg-office-primary:hover { background-color: var(--office-primary-hover); }
+.text-office-accent { color: var(--office-accent-text); }
+.bg-office-soft { background-color: var(--office-soft); }
+.border-office-soft { border-color: var(--office-soft-border); }
+.bg-office-sidebar { background-color: var(--office-sidebar-bg); border-color: var(--office-sidebar-border); }
+
+html { font-size: 16px; }
+body {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.project-card.active {
+  border-color: var(--office-primary) !important;
+  background-color: var(--office-soft) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+/* WATERMARK DIAGONAL LINTAS LAYAR SAAT MASA AKTIF HABIS */
+.watermark-grid {
+  position: fixed;
+  inset: -40%;
+  z-index: 65;
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 4.5rem 3.5rem;
+  transform: rotate(-24deg);
+  user-select: none;
+}
+.watermark-stamp {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(225, 29, 72, 0.14);
+  border: 2px solid rgba(225, 29, 72, 0.16);
+  padding: 0.45rem 1rem;
+  border-radius: 0.75rem;
+  white-space: nowrap;
+}
+.dark .watermark-stamp {
+  color: rgba(251, 113, 133, 0.16);
+  border-color: rgba(251, 113, 133, 0.18);
+}
+
+/* ============================================================================
+   ANIMASI KARAKTER SILUET OUTSOURCING (CAROUSEL & SPLASH LOGIN)
+   ============================================================================ */
+#screen-auth,
+#gaka-login-splash-overlay {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+#screen-auth .font-mono,
+#gaka-login-splash-overlay .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes gakaWalkPatrol {
+  0%, 100% { transform: translateX(0px) translateY(0px); }
+  25% { transform: translateX(7px) translateY(-2px); }
+  50% { transform: translateX(14px) translateY(0px); }
+  75% { transform: translateX(7px) translateY(-2px); }
+}
+@keyframes gakaBeamSweep {
+  0%, 100% { transform: rotate(-10deg); opacity: 0.45; }
+  50% { transform: rotate(12deg); opacity: 0.85; }
+}
+@keyframes gakaWaveGreet {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-16deg); }
+  50% { transform: rotate(8deg); }
+  75% { transform: rotate(-12deg); }
+}
+@keyframes gakaTypePulse {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+@keyframes gakaWrenchWork {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+@keyframes gakaSteerTurn {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes gakaGpsPulse {
+  0% { transform: scale(0.75); opacity: 0.85; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes gakaChartGrow {
+  0%, 100% { transform: scaleY(0.85); }
+  50% { transform: scaleY(1.12); }
+}
+@keyframes splashSweepBroom {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(16deg); }
+}
+@keyframes splashPramubaktiBow {
+  0%, 100% { transform: rotate(7deg) translateY(0px); }
+  50% { transform: rotate(11deg) translateY(1.5px); }
+}
+@keyframes splashAdjustGlasses {
+  0%, 100% { transform: rotate(0deg) translateY(0px); }
+  45% { transform: rotate(-14deg) translateY(-2px); }
+  65% { transform: rotate(-10deg) translateY(-2px); }
+}
+@keyframes splashLensGlint {
+  0%, 70%, 100% { opacity: 0.25; }
+  85% { opacity: 1; }
+}
+@keyframes splashAdjustTie {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2.5px) rotate(-8deg); }
+}
+@keyframes splashDustSparkle {
+  0%, 100% { opacity: 0; transform: translate(0px, 0px) scale(0.6); }
+  50% { opacity: 0.9; transform: translate(8px, -6px) scale(1.1); }
+}
+
+.anim-patrol-walk { animation: gakaWalkPatrol 5.2s ease-in-out infinite; }
+.anim-flashlight { transform-origin: 68px 82px; animation: gakaBeamSweep 3.4s ease-in-out infinite; }
+.anim-greet-arm { transform-origin: 158px 82px; animation: gakaWaveGreet 3.2s ease-in-out infinite; }
+.anim-office-type { animation: gakaTypePulse 1.8s ease-in-out infinite; }
+.anim-tech-arm { transform-origin: 505px 80px; animation: gakaWrenchWork 2.4s ease-in-out infinite; }
+.anim-driver-wheel { transform-origin: 422px 92px; animation: gakaSteerTurn 3.8s ease-in-out infinite; }
+.anim-chart-bar { transform-origin: bottom; transform-box: fill-box; animation: gakaChartGrow 3s ease-in-out infinite; }
+.anim-gps-wave { transform-origin: center; transform-box: fill-box; animation: gakaGpsPulse 3s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.anim-gps-wave-delay { transform-origin: center; transform-box: fill-box; animation: gakaGpsPulse 3s cubic-bezier(0.16, 1, 0.3, 1) 1.5s infinite; }
+
+.splash-pramubakti-torso { transform-origin: 162px 106px; animation: splashPramubaktiBow 1.6s ease-in-out infinite; }
+.splash-broom-motion { transform-origin: 168px 88px; animation: splashSweepBroom 1.6s ease-in-out infinite; }
+.splash-dust-1 { animation: splashDustSparkle 1.6s ease-out infinite; }
+.splash-dust-2 { animation: splashDustSparkle 1.6s ease-out 0.4s infinite; }
+.splash-admin-hand { transform-origin: 270px 84px; animation: splashAdjustGlasses 2.4s ease-in-out infinite; }
+.splash-glasses-glint { animation: splashLensGlint 2.4s ease-in-out infinite; }
+.splash-mkt-tie-hand { transform-origin: 394px 84px; animation: splashAdjustTie 2.2s ease-in-out infinite; }
+.splash-driver-wheel { transform-origin: 515px 92px; animation: gakaSteerTurn 2.6s ease-in-out infinite; }
+.splash-tech-wrench { transform-origin: 618px 78px; animation: gakaWrenchWork 1.9s ease-in-out infinite; }
+.splash-sec-beam { transform-origin: 73px 82px; animation: gakaBeamSweep 2.6s ease-in-out infinite; }
+
+.gaka-char-group { transition: opacity 0.35s ease, filter 0.35s ease, transform 0.35s ease; cursor: pointer; }
+.gaka-char-group.dimmed { opacity: 0.22; filter: grayscale(0.8); }
+.gaka-char-group.active-pop { filter: drop-shadow(0 0 8px rgba(20, 184, 166, 0.65)); }
