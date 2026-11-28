@@ -1,0 +1,160 @@
+/* ============================================================================
+ * STYLESHEET KHUSUS HALAMAN LOGIN, CAROUSEL & SPLASH SCREEN (css/login.css)
+ * ============================================================================ */
+
+#screen-auth,
+#gaka-login-splash-overlay {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+#screen-auth .font-mono,
+#gaka-login-splash-overlay .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ANIMASI KARAKTER SILUET OUTSOURCING (CAROUSEL & SPLASH LOGIN/REGISTER) */
+@keyframes gakaWalkPatrol {
+  0%, 100% { transform: translateX(0px) translateY(0px); }
+  25% { transform: translateX(7px) translateY(-2px); }
+  50% { transform: translateX(14px) translateY(0px); }
+  75% { transform: translateX(7px) translateY(-2px); }
+}
+@keyframes gakaBeamSweep {
+  0%, 100% { transform: rotate(-10deg); opacity: 0.45; }
+  50% { transform: rotate(12deg); opacity: 0.85; }
+}
+@keyframes gakaWaveGreet {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-16deg); }
+  50% { transform: rotate(8deg); }
+  75% { transform: rotate(-12deg); }
+}
+@keyframes gakaTypePulse {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+@keyframes gakaWrenchWork {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+@keyframes gakaSteerTurn {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes gakaGpsPulse {
+  0% { transform: scale(0.75); opacity: 0.85; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes gakaChartGrow {
+  0%, 100% { transform: scaleY(0.85); }
+  50% { transform: scaleY(1.12); }
+}
+
+/* Animasi Khusus Splash Aktivitas Siap Kerja */
+@keyframes splashSweepBroom {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(16deg); }
+}
+@keyframes splashPramubaktiBow {
+  0%, 100% { transform: rotate(7deg) translateY(0px); }
+  50% { transform: rotate(11deg) translateY(1.5px); }
+}
+@keyframes splashAdjustGlasses {
+  0%, 100% { transform: rotate(0deg) translateY(0px); }
+  45% { transform: rotate(-14deg) translateY(-2px); }
+  65% { transform: rotate(-10deg) translateY(-2px); }
+}
+@keyframes splashLensGlint {
+  0%, 70%, 100% { opacity: 0.25; }
+  85% { opacity: 1; }
+}
+@keyframes splashAdjustTie {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2.5px) rotate(-8deg); }
+}
+@keyframes splashDustSparkle {
+  0%, 100% { opacity: 0; transform: translate(0px, 0px) scale(0.6); }
+  50% { opacity: 0.9; transform: translate(8px, -6px) scale(1.1); }
+}
+
+.anim-patrol-walk { animation: gakaWalkPatrol 5.2s ease-in-out infinite; }
+.anim-flashlight {
+  transform-origin: 68px 82px;
+  animation: gakaBeamSweep 3.4s ease-in-out infinite;
+}
+.anim-greet-arm {
+  transform-origin: 158px 82px;
+  animation: gakaWaveGreet 3.2s ease-in-out infinite;
+}
+.anim-office-type { animation: gakaTypePulse 1.8s ease-in-out infinite; }
+.anim-tech-arm {
+  transform-origin: 505px 80px;
+  animation: gakaWrenchWork 2.4s ease-in-out infinite;
+}
+.anim-driver-wheel {
+  transform-origin: 422px 92px;
+  animation: gakaSteerTurn 3.8s ease-in-out infinite;
+}
+.anim-chart-bar {
+  transform-origin: bottom;
+  transform-box: fill-box;
+  animation: gakaChartGrow 3s ease-in-out infinite;
+}
+.anim-gps-wave {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: gakaGpsPulse 3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.anim-gps-wave-delay {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: gakaGpsPulse 3s cubic-bezier(0.16, 1, 0.3, 1) 1.5s infinite;
+}
+
+/* Kelas Animasi Splash Overlay */
+.splash-pramubakti-torso {
+  transform-origin: 162px 106px;
+  animation: splashPramubaktiBow 1.6s ease-in-out infinite;
+}
+.splash-broom-motion {
+  transform-origin: 168px 88px;
+  animation: splashSweepBroom 1.6s ease-in-out infinite;
+}
+.splash-dust-1 { animation: splashDustSparkle 1.6s ease-out infinite; }
+.splash-dust-2 { animation: splashDustSparkle 1.6s ease-out 0.4s infinite; }
+.splash-admin-hand {
+  transform-origin: 270px 84px;
+  animation: splashAdjustGlasses 2.4s ease-in-out infinite;
+}
+.splash-glasses-glint { animation: splashLensGlint 2.4s ease-in-out infinite; }
+.splash-mkt-tie-hand {
+  transform-origin: 394px 84px;
+  animation: splashAdjustTie 2.2s ease-in-out infinite;
+}
+.splash-driver-wheel {
+  transform-origin: 515px 92px;
+  animation: gakaSteerTurn 2.6s ease-in-out infinite;
+}
+.splash-tech-wrench {
+  transform-origin: 618px 78px;
+  animation: gakaWrenchWork 1.9s ease-in-out infinite;
+}
+.splash-sec-beam {
+  transform-origin: 73px 82px;
+  animation: gakaBeamSweep 2.6s ease-in-out infinite;
+}
+
+.gaka-char-group {
+  transition: opacity 0.35s ease, filter 0.35s ease, transform 0.35s ease;
+  cursor: pointer;
+}
+.gaka-char-group.dimmed {
+  opacity: 0.22;
+  filter: grayscale(0.8);
+}
+.gaka-char-group.active-pop {
+  filter: drop-shadow(0 0 8px rgba(20, 184, 166, 0.65));
+}
