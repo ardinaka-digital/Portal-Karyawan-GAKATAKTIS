@@ -1,0 +1,934 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: modules/manajemen.html (KONTROL PEGAWAI TERPUSAT, SCROLLABLE PANELS,  -->
+<!--            JAM KERJA OFFICE & JADWAL HARIAN SHIFTER)                             -->
+<!-- ================================================================================ -->
+<div id="panel-fase2-manajemen" class="space-y-5">
+
+  <!-- 1. 4 KARTU KPI EKSEKUTIF -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Karyawan Aktif</p>
+        <h3 id="kpi-total-workers" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 Orang</h3>
+        <p id="kpi-workers-sub" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5 truncate">Terisolasi di DB Perusahaan</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-office-soft text-office-accent flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-users"></i>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Site Project &amp; Office</p>
+        <h3 id="kpi-total-projects" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 Site</h3>
+        <p id="kpi-total-points" class="text-xs text-rose-600 dark:text-rose-400 font-semibold mt-0.5 truncate">0 Titik Geofence GPS</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-location-dot"></i>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Estimasi Invoicing / Bln</p>
+        <h3 id="kpi-est-billing" class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5 font-mono truncate">Rp 0</h3>
+        <p class="text-xs text-slate-400 font-semibold mt-0.5">Site Klien (Incl. Mgmt Fee)</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Nett Management Fee</p>
+        <h3 id="kpi-nett-fee" class="text-lg font-extrabold text-office-accent mt-0.5 font-mono truncate">Rp 0</h3>
+        <p class="text-xs text-slate-400 font-semibold mt-0.5">Margin Agensi</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-sack-dollar"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1B. KONTROL PEGAWAI & AKUN PERUSAHAAN TERPUSAT (SCROLLABLE TABLE + EDIT & HAPUS PERMANEN) -->
+  <div id="section-owner-office-pair" class="hidden bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900/70 p-4 sm:p-5 shadow-2xs space-y-3.5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">KONTROL AKUN &amp; PEGAWAI</span>
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+            <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400 mr-1"></i> Kontrol Semua Pegawai, Akun Jabatan &amp; Akses Permanen
+          </h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Seluruh akun operasional kantor (HRD &amp; Finance) maupun pekerja lapangan dikelompokkan dalam satu tabel kontrol lengkap dengan edit &amp; hapus permanen.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="ctrl-emp-search" oninput="renderEmployeeControlTable()" placeholder="Cari nama / username / jabatan..." class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs w-48 sm:w-56">
+        <select id="ctrl-emp-role-filter" onchange="renderEmployeeControlTable()" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold">
+          <option value="ALL">Semua Role</option>
+          <option value="HRD">HRD</option>
+          <option value="FINANCE">FINANCE</option>
+          <option value="KARYAWAN">KARYAWAN</option>
+          <option value="OWNER">OWNER</option>
+        </select>
+        <button type="button" onclick="openModalOfficePair()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-user-shield"></i> Quick Setup HRD &amp; Finance
+        </button>
+        <button type="button" onclick="openModalAddUser()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i> Tambah Akun
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabel Kontrol Pegawai dengan Vertical & Horizontal Scrollbar -->
+    <div class="max-h-[340px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+          <tr>
+            <th class="p-3">Informasi Akun</th>
+            <th class="p-3">Nama Lengkap</th>
+            <th class="p-3">Role &amp; Jabatan</th>
+            <th class="p-3">Penempatan Site</th>
+            <th class="p-3">Tipe Kerja</th>
+            <th class="p-3 text-center">Status</th>
+            <th class="p-3 text-right">Akses Edit &amp; Hapus</th>
+          </tr>
+        </thead>
+        <tbody id="employee-control-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. GENERATOR INVOICE KLIEN (PER SITE / GLOBAL + ASPEK LAIN-LAIN + PDF/EXCEL/WORD) -->
+  <div id="section-invoice-generator" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-file-invoice-dollar text-emerald-600 dark:text-emerald-400 mr-1.5"></i> Generator Invoice Klien (Per Site / Global &amp; Aspek Tagihan Lain-Lain)
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Buat tagihan klien per project site atau gabungan global, tambahkan aspek biaya tambahan, dan export ke <b>PDF, Excel, atau Word</b>.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openModalInvoiceGenerator('PER_SITE')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-file-circle-plus"></i> Buat Invoice Per Site
+        </button>
+        <button type="button" onclick="openModalInvoiceGenerator('GLOBAL')" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-layer-group"></i> Invoice Global Semua Site
+        </button>
+      </div>
+    </div>
+
+    <!-- Riwayat Invoice Terbaru (Scrollable) -->
+    <div class="max-h-[280px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+          <tr>
+            <th class="p-3">No. Invoice</th>
+            <th class="p-3">Klien / Target Site</th>
+            <th class="p-3">Periode</th>
+            <th class="p-3 text-right">Grand Total</th>
+            <th class="p-3 text-center">Status</th>
+            <th class="p-3 text-right">Export Dokumen</th>
+          </tr>
+        </thead>
+        <tbody id="manajemen-invoice-history-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr><td colspan="6" class="p-5 text-center text-slate-400">Belum ada riwayat invoice dibuat. Klik <b>Buat Invoice Per Site</b> atau <b>Invoice Global</b>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. MASTER PENGATURAN TIPE SHIFT, TOLERANSI SPARE & ATURAN JAM KERJA OFFICE -->
+  <div id="section-master-shifts" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-clock text-office-accent mr-1.5"></i> Master Pengaturan Tipe Shift, Toleransi Spare &amp; Jam Kerja Office
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Format jam murni <code>HH:mm</code>. Atur shift lapangan (Shifter) dan jam kerja operasional kantor (Office/Reguler).</p>
+      </div>
+      <button type="button" onclick="openModalShift()" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+        <i class="fa-solid fa-plus"></i> Tambah Tipe Shift
+      </button>
+    </div>
+
+    <!-- Bar Aturan Jam Kerja Khusus Office (PRJ-OFFICE / Karyawan Reguler) -->
+    <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-building-user"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 text-xs font-extrabold uppercase">ATURAN OFFICE / REGULER</span>
+            <h4 class="text-xs sm:text-sm font-extrabold text-indigo-950 dark:text-indigo-100">Jam Kerja Operasional Kantor (PRJ-OFFICE)</h4>
+          </div>
+          <p class="text-xs text-indigo-800 dark:text-indigo-300 mt-0.5">Menjadi patokan presensi otomatis bagi seluruh karyawan bertipe <b>REGULER / OFFICE</b> (HRD, Finance, Admin, Staff Kantor).</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700">
+          <span class="text-xs font-bold text-slate-500">Masuk:</span>
+          <input type="time" id="office-work-start" value="08:00" class="text-xs font-mono font-bold text-slate-900 dark:text-white bg-transparent focus:outline-none">
+        </div>
+        <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700">
+          <span class="text-xs font-bold text-slate-500">Pulang:</span>
+          <input type="time" id="office-work-end" value="17:00" class="text-xs font-mono font-bold text-slate-900 dark:text-white bg-transparent focus:outline-none">
+        </div>
+        <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700">
+          <span class="text-xs font-bold text-slate-500">Spare:</span>
+          <select id="office-work-spare" class="text-xs font-bold text-slate-900 dark:text-white bg-transparent focus:outline-none">
+            <option value="1">± 1 Jam</option>
+            <option value="2" selected>± 2 Jam</option>
+            <option value="3">± 3 Jam</option>
+          </select>
+        </div>
+        <button type="button" onclick="saveOfficeWorkHoursRule()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Jam Office
+        </button>
+      </div>
+    </div>
+
+    <!-- Daftar Shift dalam Kontainer Scrollable -->
+    <div class="max-h-[280px] overflow-y-auto pr-1">
+      <div id="master-shifts-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </div>
+  </div>
+
+  <!-- 4. MASTER PROJECT SITE KLIEN, OFFICE & MULTI-TITIK GEOFENCE + ATURAN SITE -->
+  <div id="section-master-projects" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-building-flag text-office-accent mr-1.5"></i> Master Project Site Klien &amp; Kantor Pusat (Multi-Titik Geofence)
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Atur koordinat GPS via peta klik-pin, standar gaji site, dan aturan denda per site.</p>
+      </div>
+      <button type="button" onclick="openModalAddProject()" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+        <i class="fa-solid fa-plus"></i> Tambah Project Site
+      </button>
+    </div>
+
+    <!-- Grid Kartu Project Site dalam Kontainer Scrollable -->
+    <div class="max-h-[300px] overflow-y-auto pr-1">
+      <div id="project-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+    </div>
+
+    <!-- Banner Detail Project Terpilih -->
+    <div class="bg-office-sidebar text-white rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="active-prj-id" class="px-2.5 py-0.5 rounded bg-white/15 border border-white/20 text-sky-200 font-mono text-xs font-extrabold">PRJ-OFFICE</span>
+            <span id="active-prj-type-badge" class="px-2.5 py-0.5 rounded bg-indigo-500/30 border border-indigo-300/30 text-indigo-200 text-xs font-extrabold">OFFICE</span>
+            <h3 id="active-prj-name" class="text-base font-extrabold">-</h3>
+          </div>
+          <p id="active-prj-coords" class="text-xs sm:text-sm text-slate-300 mt-1">-</p>
+          <p id="active-prj-site-rules-summary" class="text-xs text-amber-200 font-mono mt-1">-</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+          <div class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/10">
+            <span class="text-slate-300 block text-xs">Headcount Site</span>
+            <b id="active-prj-headcount" class="text-white">0 Orang</b>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/10">
+            <span class="text-slate-300 block text-xs">Mgmt Fee</span>
+            <b id="active-prj-fee" class="text-amber-300">0%</b>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30">
+            <span class="text-emerald-200 block text-xs">Est. Tagihan Site</span>
+            <b id="active-prj-total-billing" class="text-emerald-300 font-mono">Rp 0</b>
+          </div>
+        </div>
+      </div>
+
+      <div id="active-prj-points-badges" class="flex flex-wrap gap-2 pt-2.5 border-t border-white/15"></div>
+    </div>
+  </div>
+
+  <!-- 5. DAFTAR PEKERJA & ATURAN POTONGAN / PTKP (SCROLLABLE TABLE) -->
+  <div id="section-workers-list" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-id-card-clip text-emerald-600 dark:text-emerald-400 mr-1.5"></i> Data Karyawan Perusahaan, PTKP &amp; Aturan Denda
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Standar gaji dan denda otomatis mengikuti konfigurasi Site yang dipilih (tetap dapat disesuaikan per pekerja).</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chk-show-all-workers" onchange="renderProjectWorkersTable()" class="accent-blue-600 w-4 h-4">
+          <span>Tampilkan Semua Site</span>
+        </label>
+        <button type="button" onclick="openModalAddUser()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i> Tambah Pekerja Baru
+        </button>
+      </div>
+    </div>
+
+    <div class="max-h-[340px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+          <tr>
+            <th class="p-3">Username</th>
+            <th class="p-3">Nama Pekerja</th>
+            <th class="p-3">Jabatan &amp; Site</th>
+            <th class="p-3">PTKP</th>
+            <th class="p-3">Gaji &amp; Tunjangan</th>
+            <th class="p-3">Tipe &amp; Shift</th>
+            <th class="p-3">Status</th>
+            <th class="p-3 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="project-workers-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 6. ATUR JADWAL PEKERJA (KHUSUS SHIFTER — PILIH SITE, PILIH PEKERJA & JADWAL PER TANGGAL) -->
+  <div id="section-shifter-matrix" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase">KHUSUS KARYAWAN SHIFTER</span>
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+            <i class="fa-solid fa-calendar-days text-amber-500 mr-1.5"></i> Atur Jadwal Pekerja (Shifter Per Tanggal)
+          </h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Pilih <b>Site / Kantor</b> terlebih dahulu, centang <b>Pekerja Shifter</b> yang ingin diatur, lalu tentukan jadwal shift per tanggal kalender (misal tgl 1 s/d 30). Karyawan <b>Office / Reguler</b> otomatis mengikuti jam kerja Office.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="saveShifterDailySchedules()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Jadwal Shifter
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 1 & Step 2: Pilih Site, Rentang Tanggal & Checklist Pekerja Shifter -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60">
+      <div class="lg:col-span-4 space-y-2">
+        <label class="block text-xs font-extrabold text-amber-950 dark:text-amber-200 uppercase">1. Pilih Site / Kantor</label>
+        <select id="shifter-scheduler-site-select" onchange="handleShifterSchedulerSiteChange()" class="w-full p-2.5 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm font-bold">
+          <option value="">-- Pilih Site / Kantor Terlebih Dahulu --</option>
+        </select>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Dari Tanggal</label>
+            <input type="date" id="shifter-period-start" onchange="renderShifterDailyScheduleTable()" class="w-full p-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Sampai Tanggal</label>
+            <input type="date" id="shifter-period-end" onchange="renderShifterDailyScheduleTable()" class="w-full p-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono font-bold">
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-xs font-extrabold text-amber-950 dark:text-amber-200 uppercase">2. Pilih Pekerja Shifter di Site Ini</label>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleAllShifterWorkersSelection(true)" class="text-xs font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer">Pilih Semua</button>
+            <span class="text-slate-300">|</span>
+            <button type="button" onclick="toggleAllShifterWorkersSelection(false)" class="text-xs font-bold text-slate-500 hover:underline cursor-pointer">Kosongkan</button>
+          </div>
+        </div>
+        <div id="shifter-workers-selector-box" class="max-h-[115px] overflow-y-auto p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 flex flex-wrap gap-2">
+          <span class="text-xs text-slate-400 italic">Silakan pilih Site / Kantor terlebih dahulu untuk menampilkan daftar pekerja Shifter.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel 1: Ringkasan Pola Mingguan Pekerja Terpilih (Opsional Template Cepat) -->
+    <div id="shifter-quick-pattern-wrap" class="hidden space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase">
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i> Template Cepat Pola Mingguan &amp; Pengisi Otomatis Kalender
+        </p>
+        <button type="button" onclick="applyWeeklyTemplateToDateTable()" class="px-3 py-1.5 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-calendar-check mr-1"></i> Terapkan Pola ke Semua Tanggal di Bawah
+        </button>
+      </div>
+      <div class="max-h-[210px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 uppercase">
+            <tr>
+              <th class="p-2.5 min-w-[150px]">Pekerja Shifter</th>
+              <th class="p-2 text-center min-w-[110px]">Senin</th>
+              <th class="p-2 text-center min-w-[110px]">Selasa</th>
+              <th class="p-2 text-center min-w-[110px]">Rabu</th>
+              <th class="p-2 text-center min-w-[110px]">Kamis</th>
+              <th class="p-2 text-center min-w-[110px]">Jumat</th>
+              <th class="p-2 text-center min-w-[110px]">Sabtu</th>
+              <th class="p-2 text-center min-w-[110px]">Minggu</th>
+            </tr>
+          </thead>
+          <tbody id="shifter-roster-matrix-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tabel 2: Daftar Hari & Tanggal (Misal Tgl 1 s/d 30) untuk Jadwal Presensi Shifter -->
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase">
+          <i class="fa-solid fa-table-list text-office-accent mr-1"></i> Jadwal Harian Per Tanggal (Patokan Absensi GPS Shifter)
+        </p>
+        <div id="shifter-legend-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+      </div>
+
+      <div class="max-h-[380px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead id="shifter-daily-table-head" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+            <tr>
+              <th class="p-3 min-w-[140px]">Tanggal</th>
+              <th class="p-3 min-w-[100px]">Hari</th>
+              <th class="p-3">Jadwal Shift Pekerja Terpilih</th>
+            </tr>
+          </thead>
+          <tbody id="shifter-daily-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr>
+              <td colspan="3" class="p-8 text-center text-slate-400">
+                <i class="fa-solid fa-calendar-plus text-2xl mb-2 block text-slate-300"></i>
+                Pilih <b>Site / Kantor</b> dan centang <b>Pekerja Shifter</b> di atas untuk mulai menyusun jadwal harian.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================================ -->
+<!-- MODAL 1: TAMBAH / EDIT TIPE SHIFT                                                -->
+<!-- ================================================================================ -->
+<div id="modal-shift" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <h3 id="modal-shift-title" class="text-base font-extrabold text-slate-900 dark:text-white">Tambah Tipe Shift</h3>
+      <button type="button" onclick="closeManajemenModal('modal-shift')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <form onsubmit="handleSaveShift(event)" class="p-5 space-y-4 text-sm">
+      <input type="hidden" id="shift-edit-id">
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Shift</label>
+        <input type="text" id="shift-name" required placeholder="Contoh: Shift 1 Pagi" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Masuk (HH:mm)</label>
+          <input type="time" id="shift-start" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Pulang (HH:mm)</label>
+          <input type="time" id="shift-end" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Toleransi Spare Absensi (Jam)</label>
+        <select id="shift-spare" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+          <option value="1">± 1 Jam</option>
+          <option value="2" selected>± 2 Jam (Standar)</option>
+          <option value="3">± 3 Jam</option>
+        </select>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeManajemenModal('modal-shift')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl font-bold cursor-pointer">Simpan Shift</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================================================================================ -->
+<!-- MODAL 2: TAMBAH / EDIT PROJECT SITE, ATURAN SITE & PETA KLIK-PIN GPS LEAFLET     -->
+<!-- ================================================================================ -->
+<div id="modal-project" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
+      <h3 id="modal-project-title" class="text-base font-extrabold text-slate-900 dark:text-white">Tambah Project Site</h3>
+      <button type="button" onclick="closeManajemenModal('modal-project')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <form onsubmit="handleSaveProject(event)" class="p-5 space-y-4 text-sm overflow-y-auto">
+      <input type="hidden" id="prj-edit-id">
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Lokasi Site</label>
+          <select id="prj-site-type" onchange="handleProjectSiteTypeChange()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="PROJECT">SITE KLIEN (Outsourcing)</option>
+            <option value="OFFICE">OFFICE (Kantor Pusat)</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Perusahaan Klien / Lokasi Project</label>
+          <input type="text" id="prj-name" required placeholder="Contoh: PT Batamindo Industrial Park" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+      </div>
+
+      <!-- Billing Klien (Otomatis non-billable jika OFFICE) -->
+      <div id="prj-billing-fields-row" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Rate Billing Klien per Kepala (Rp)</label>
+          <input type="number" id="prj-billing" required value="4500000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Management Fee (% atau Nominal)</label>
+          <input type="text" id="prj-mgmt-fee" required value="10%" placeholder="10% atau 350000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <!-- Standar Gaji & Aturan Denda Level Site -->
+      <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-extrabold text-indigo-950 dark:text-indigo-200 text-xs sm:text-sm">
+            <i class="fa-solid fa-scale-balanced mr-1"></i> Standar Gaji &amp; Aturan Denda Default Site Ini
+          </p>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 dark:text-indigo-300 cursor-pointer">
+            <input type="checkbox" id="prj-sync-rules-to-workers" class="accent-indigo-600 w-3.5 h-3.5">
+            <span>Terapkan ke pekerja aktif di site ini saat simpan</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Gaji Pokok Site</label>
+            <input type="number" id="prj-def-salary" value="3800000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tunjangan Tetap</label>
+            <input type="number" id="prj-def-allowance" value="0" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Denda Telat/Mnt</label>
+            <input type="number" id="prj-def-late" value="2000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Masuk</label>
+            <input type="number" id="prj-def-noclockin" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Pulang</label>
+            <input type="number" id="prj-def-noclockout" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Mangkir / Hari</label>
+            <input type="number" id="prj-def-alpha" value="150000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+        </div>
+      </div>
+
+      <!-- Peta Klik-Pin GPS Interaktif (Leaflet) -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-map-location-dot text-rose-600 mr-1"></i> Peta Klik-Pin Geofence GPS</span>
+            <span id="prj-points-count-badge" class="ml-1.5 px-2.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 text-xs font-bold">1 Titik</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="prj-map-active-point-select" onchange="selectMapActivePoint(parseInt(this.value))" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"></select>
+            <button type="button" onclick="captureGPSForProjectPoint(activeMapPointIdx)" class="px-3 py-1.5 rounded-lg bg-office-primary hover:bg-office-primary text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-location-crosshairs"></i> GPS Saya
+            </button>
+            <button type="button" onclick="addProjectPointRow()" class="px-3 py-1.5 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> Tambah Titik
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 relative">
+          <div id="prj-leaflet-map" class="w-full h-64 z-10 bg-slate-200 dark:bg-slate-800"></div>
+          <div class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
+            <span><i class="fa-solid fa-hand-pointer text-rose-500 mr-1"></i> Klik di mana saja pada peta (atau geser pin) untuk menetapkan koordinat titik aktif.</span>
+            <span id="prj-map-active-coords-readout" class="font-mono font-bold">-</span>
+          </div>
+        </div>
+
+        <div id="prj-points-editor-list" class="space-y-2.5"></div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+        <button type="button" onclick="closeManajemenModal('modal-project')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl font-bold cursor-pointer">Simpan Project &amp; Titik GPS</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================================================================================ -->
+<!-- MODAL 3: TAMBAH / EDIT PEKERJA & ATURAN POTONGAN                                 -->
+<!-- ================================================================================ -->
+<div id="modal-user" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
+      <h3 id="modal-user-title" class="text-base font-extrabold text-slate-900 dark:text-white">Tambah Pekerja Baru</h3>
+      <button type="button" onclick="closeManajemenModal('modal-user')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <form onsubmit="handleSaveUser(event)" class="p-5 space-y-3.5 text-sm overflow-y-auto">
+      <input type="hidden" id="usr-edit-original-username">
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Username Login</label>
+          <input type="text" id="usr-username" required placeholder="sec_ahmad" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Password Login</label>
+          <input type="text" id="usr-password" required value="pass123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Role Sistem</label>
+          <select id="usr-role" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="KARYAWAN" selected>KARYAWAN (Lapangan / Staff)</option>
+            <option value="HRD">HRD (Admin HC)</option>
+            <option value="FINANCE">FINANCE (Keuangan)</option>
+            <option value="OWNER">OWNER (Direktur)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Pekerja</label>
+          <input type="text" id="usr-nama" required placeholder="Ahmad Fauzi" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Status PTKP (PPh 21)</label>
+          <select id="usr-ptkp" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="TK/0">TK/0 (Tidak Kawin)</option>
+            <option value="K/0">K/0 (Kawin 0 Tanggungan)</option>
+            <option value="K/1">K/1 (Kawin 1 Tanggungan)</option>
+            <option value="K/2">K/2 (Kawin 2 Tanggungan)</option>
+            <option value="K/3">K/3 (Kawin 3 Tanggungan)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jabatan</label>
+          <input type="text" id="usr-jabatan" required value="Security" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Project Site</label>
+          <select id="usr-project" onchange="applySelectedSiteDefaultsToUserForm(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Gaji Pokok (Rp)</label>
+          <input type="number" id="usr-salary" required value="3800000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tunjangan Tetap</label>
+          <input type="number" id="usr-allowance" value="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Jadwal Kerja</label>
+          <select id="usr-worktype" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="SHIFTER">SHIFTER (Patokan Jadwal Harian)</option>
+            <option value="REGULER">REGULER (Patokan Jam Office)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Shift Default</label>
+          <select id="usr-shift" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Aturan Hari Libur</label>
+          <select id="usr-offday" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+            <option value="NONE">Sesuai Jadwal Shifter</option>
+            <option value="WEEKEND">Sabtu &amp; Minggu (Weekend)</option>
+            <option value="0">Minggu Saja</option>
+            <option value="1">Senin</option>
+            <option value="2">Selasa</option>
+            <option value="3">Rabu</option>
+            <option value="4">Kamis</option>
+            <option value="5">Jumat</option>
+            <option value="6">Sabtu</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Matriks Aturan Potongan Presensi -->
+      <div class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-extrabold text-rose-900 dark:text-rose-300 text-xs sm:text-sm"><i class="fa-solid fa-gavel mr-1"></i> Aturan Potongan Presensi (Otomatis dari Site / Custom)</p>
+          <button type="button" onclick="applySelectedSiteDefaultsToUserForm(document.getElementById('usr-project').value, true)" class="text-xs font-bold text-office-accent hover:underline cursor-pointer">
+            Reset ke Standar Site
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Telat / Menit</label>
+            <input type="number" id="usr-late-penalty" value="2000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Masuk</label>
+            <input type="number" id="usr-noclockin-penalty" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Pulang</label>
+            <input type="number" id="usr-noclockout-penalty" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Mangkir / Hari</label>
+            <input type="number" id="usr-alpha-penalty" value="150000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex items-center gap-2">
+          <label class="font-bold text-slate-700 dark:text-slate-200">Status Akun:</label>
+          <select id="usr-status" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="AKTIF">AKTIF</option>
+            <option value="NON-AKTIF">NON-AKTIF</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeManajemenModal('modal-user')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold cursor-pointer">Simpan Data Pekerja</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================================================================================ -->
+<!-- MODAL 4: QUICK SETUP PASANGAN USER KANTOR (HRD & FINANCE)                        -->
+<!-- ================================================================================ -->
+<div id="modal-office-pair" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-indigo-50 dark:bg-indigo-950/50 border-b border-indigo-200 dark:border-indigo-800 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-base font-extrabold text-indigo-950 dark:text-indigo-100">Quick Setup Pasangan Akun Kantor Pusat (HRD &amp; Finance)</h3>
+        <p class="text-xs text-indigo-700 dark:text-indigo-300">Kedua akun otomatis terdaftar di <code>PRJ-OFFICE</code> dengan tipe jadwal <b>REGULER</b>.</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-office-pair')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+
+    <form onsubmit="handleSaveOfficePair(event)" class="p-5 space-y-4 text-sm overflow-y-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Akun 1: HRD -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 font-extrabold text-xs">AKUN 1 • ROLE HRD</span>
+            <select id="pair-hrd-status" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NON-AKTIF">NON-AKTIF</option>
+            </select>
+          </div>
+          <input type="hidden" id="pair-hrd-orig-username">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Lengkap PIC HRD</label>
+            <input type="text" id="pair-hrd-name" required placeholder="Contoh: Rina Marlina (HRD)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username HRD</label>
+              <input type="text" id="pair-hrd-username" required placeholder="hrd_kantor" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password HRD</label>
+              <input type="text" id="pair-hrd-pass" required value="hrd123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jabatan</label>
+              <input type="text" id="pair-hrd-jabatan" value="HRD &amp; Operasional" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gaji Pokok (Rp)</label>
+              <input type="number" id="pair-hrd-salary" value="4500000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+            </div>
+          </div>
+        </div>
+
+        <!-- Akun 2: FINANCE -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs">AKUN 2 • ROLE FINANCE</span>
+            <select id="pair-fin-status" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NON-AKTIF">NON-AKTIF</option>
+            </select>
+          </div>
+          <input type="hidden" id="pair-fin-orig-username">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Lengkap PIC Finance</label>
+            <input type="text" id="pair-fin-name" required placeholder="Contoh: Dewi Sartika (Finance)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username Finance</label>
+              <input type="text" id="pair-fin-username" required placeholder="finance_kantor" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password Finance</label>
+              <input type="text" id="pair-fin-pass" required value="fin123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jabatan</label>
+              <input type="text" id="pair-fin-jabatan" value="Finance &amp; Billing" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gaji Pokok (Rp)</label>
+              <input type="number" id="pair-fin-salary" value="4500000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+        <button type="button" onclick="closeManajemenModal('modal-office-pair')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer">Simpan Pasangan Akun Kantor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================================================================================ -->
+<!-- MODAL 5: GENERATOR INVOICE KLIEN (PER SITE / GLOBAL + LAIN-LAIN + PDF/XLS/DOC)   -->
+<!-- ================================================================================ -->
+<div id="modal-invoice-generator" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-base font-extrabold text-emerald-950 dark:text-emerald-100"><i class="fa-solid fa-file-invoice-dollar mr-1.5"></i> Generator Invoice Tagihan Klien</h3>
+        <p class="text-xs text-emerald-700 dark:text-emerald-300">Tersimpan ke <code>4_DB_Keuangan_Pajak &rarr; Client_Invoices</code> dan siap export PDF, Excel, &amp; Word.</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-invoice-generator')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+
+    <div class="p-5 space-y-4 text-sm overflow-y-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Cakupan Tagihan</label>
+          <select id="inv-scope-type" onchange="handleInvoiceScopeChange()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="PER_SITE">Per Project Site</option>
+            <option value="GLOBAL">Global (Semua Site Klien Aktif)</option>
+          </select>
+        </div>
+        <div id="inv-site-select-wrap">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pilih Project Site Klien</label>
+          <select id="inv-project-id" onchange="recalculateInvoiceDraft()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nomor Invoice</label>
+          <input type="text" id="inv-number" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Kepada Yth (Nama Perusahaan Klien)</label>
+          <input type="text" id="inv-client-name" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Tanggal Terbit</label>
+          <input type="date" id="inv-date" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jatuh Tempo</label>
+          <input type="date" id="inv-due-date" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Periode Penagihan</label>
+        <input type="text" id="inv-period-label" placeholder="Contoh: Periode 01 - 30 November 2026" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+      </div>
+
+      <!-- Tabel Rincian Utama Otomatis -->
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase">
+          Rincian Tagihan Jasa Tenaga Kerja &amp; Management Fee
+        </div>
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700 text-xs">
+            <tr>
+              <th class="p-2.5">Deskripsi Layanan / Site</th>
+              <th class="p-2.5 text-center">Qty (Org)</th>
+              <th class="p-2.5 text-right">Rate / Unit</th>
+              <th class="p-2.5 text-right">Mgmt Fee</th>
+              <th class="p-2.5 text-right">Jumlah</th>
+            </tr>
+          </thead>
+          <tbody id="inv-base-lines-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+
+      <!-- Aspek Tagihan Lain-Lain Dinamis -->
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase"><i class="fa-solid fa-list-check text-office-accent mr-1"></i> Aspek Tagihan Lain-Lain (Lembur, Seragam, BPJS, dll)</span>
+          <button type="button" onclick="addInvoiceExtraItemRow()" class="px-3 py-1.5 rounded-lg bg-office-primary hover:bg-office-primary text-white text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-plus mr-1"></i> Tambah Aspek Tagihan
+          </button>
+        </div>
+        <div id="inv-extra-items-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Opsi Pajak & Ringkasan Grand Total -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+          <p class="font-extrabold text-slate-700 dark:text-slate-200 uppercase">Pengaturan Pajak Invoice</p>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="inv-chk-ppn" onchange="recalculateInvoiceDraft()" class="accent-emerald-600 w-4 h-4">
+            <span>Tambahkan <b>PPN 11%</b> (atas Management Fee / Jasa)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="inv-chk-pph23" onchange="recalculateInvoiceDraft()" class="accent-emerald-600 w-4 h-4">
+            <span>Potong <b>PPh Pasal 23 (2%)</b> dari Management Fee</span>
+          </label>
+        </div>
+
+        <div class="p-4 rounded-xl bg-office-sidebar text-white space-y-1.5 font-mono text-xs sm:text-sm">
+          <div class="flex justify-between"><span>Subtotal Tenaga Kerja:</span><b id="inv-sum-base">Rp 0</b></div>
+          <div class="flex justify-between text-amber-300"><span>Total Management Fee:</span><b id="inv-sum-fee">Rp 0</b></div>
+          <div class="flex justify-between text-sky-300"><span>Aspek Tagihan Lain-Lain:</span><b id="inv-sum-extra">Rp 0</b></div>
+          <div class="flex justify-between text-slate-300"><span>PPN (11%):</span><b id="inv-sum-ppn">Rp 0</b></div>
+          <div class="flex justify-between text-rose-300"><span>Potongan PPh 23 (2%):</span><b id="inv-sum-pph23">- Rp 0</b></div>
+          <div class="flex justify-between text-base font-extrabold text-emerald-300 pt-2 border-t border-white/15">
+            <span>GRAND TOTAL TAGIHAN:</span><span id="inv-sum-grand">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Simpan & Export PDF / Excel / Word -->
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportCurrentInvoiceDraft('PDF')" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-pdf"></i> Export PDF (A4)
+          </button>
+          <button type="button" onclick="exportCurrentInvoiceDraft('EXCEL')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Export Excel
+          </button>
+          <button type="button" onclick="exportCurrentInvoiceDraft('WORD')" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-word"></i> Export Word
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeManajemenModal('modal-invoice-generator')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">Tutup</button>
+          <button type="button" id="btn-save-invoice-db" onclick="saveCurrentInvoiceToDatabase()" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan ke Database Keuangan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
