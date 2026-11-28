@@ -1,0 +1,42 @@
+/* ============================================================================
+ * STYLESHEET KHUSUS MODUL MANAJEMEN SITE, SHIFT & KARYAWAN (css/manajemen.css)
+ * ============================================================================ */
+
+#panel-fase2-manajemen .project-card {
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#panel-fase2-manajemen .project-card:hover {
+  transform: translateY(-2px);
+}
+
+#panel-fase2-manajemen .project-card.active {
+  border-color: var(--office-primary, #0f766e);
+  background-color: rgba(15, 118, 110, 0.06);
+  box-shadow: 0 8px 20px -6px rgba(15, 118, 110, 0.22);
+}
+
+html.dark #panel-fase2-manajemen .project-card.active {
+  border-color: #2dd4bf;
+  background-color: rgba(20, 184, 166, 0.12);
+  box-shadow: 0 8px 22px -6px rgba(20, 184, 166, 0.28);
+}
+
+/* Custom Scrollbar Halus untuk Tabel & Panel Scrollable di Manajemen */
+#panel-fase2-manajemen ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+#panel-fase2-manajemen ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#panel-fase2-manajemen ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+#panel-fase2-manajemen ::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
