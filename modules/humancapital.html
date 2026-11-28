@@ -1,1 +1,544 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: modules/humancapital.html (FASE 4: CUTI/IZIN, SP & TALENT POOL)       -->
+<!-- ================================================================================ -->
+<div id="panel-fase4-hc" class="hidden space-y-5">
 
+  <!-- Header & Navigasi Sub-Tab Fase 4 -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="hc-mode-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">FASE 4 • HUMAN CAPITAL</span>
+        <span id="hc-quota-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold">Kuota Cuti: - Hari</span>
+        <span id="hc-storage-pill" class="hidden px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold">Storage: - / - MB</span>
+      </div>
+      <h2 id="hc-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Manajemen Cuti, Izin, Surat Peringatan & Talent Pool</h2>
+      <p id="hc-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pengajuan ketidakhadiran otomatis, pencatatan sanksi SP, dan database kandidat rekrutmen terpadu.</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+        <button type="button" onclick="switchHcSubTab('cuti')" id="tab-hc-cuti" class="px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer">
+          <i class="fa-solid fa-calendar-check mr-1.5 text-office-accent"></i> <span id="tab-hc-cuti-label">Cuti & Izin</span>
+        </button>
+        <button type="button" onclick="switchHcSubTab('sp')" id="tab-hc-sp" class="px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-file-circle-exclamation mr-1.5 text-rose-500"></i> <span id="tab-hc-sp-label">Surat Peringatan (SP)</span>
+        </button>
+        <button type="button" onclick="switchHcSubTab('talent')" id="tab-hc-talent" class="hidden px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-user-tie mr-1.5 text-teal-600"></i> Talent Pool & Rekrutmen
+        </button>
+      </div>
+      <button type="button" onclick="initHumanCapitalModule()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer" title="Refresh Data Human Capital">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 1: CUTI, IZIN & SAKIT (FORM KARYAWAN VS APPROVAL KANTOR)             -->
+  <!-- ============================================================================ -->
+  <div id="subtab-hc-cuti" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    
+    <!-- Form Ajukan Cuti/Izin/Sakit (4 Col — HANYA UNTUK KARYAWAN) -->
+    <div id="hc-leave-form-card" class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-calendar-plus text-office-accent mr-1.5"></i> Ajukan Cuti / Izin
+        </h3>
+        <span id="hc-form-quota-badge" class="px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-extrabold">Sisa: 12 Hari</span>
+      </div>
+
+      <form onsubmit="handleSubmitLeaveForm(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jenis Pengajuan</label>
+          <select id="hc-leave-type" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+            <option value="CUTI_TAHUNAN">Cuti Tahunan (Memotong Kuota)</option>
+            <option value="SAKIT">Sakit (Lampirkan Surat Dokter)</option>
+            <option value="IZIN_KHUSUS">Izin Khusus / Keluarga</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai</label>
+            <input type="date" id="hc-leave-start" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Selesai</label>
+            <input type="date" id="hc-leave-end" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Alasan / Keterangan</label>
+          <textarea id="hc-leave-reason" rows="2" required placeholder="Jelaskan keperluan cuti / keterangan sakit..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Lampiran Surat Dokter / Bukti (Opsional)</label>
+          <input type="file" id="hc-leave-proof" accept="image/*,.pdf" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-office-soft file:text-office-accent cursor-pointer">
+        </div>
+
+        <button type="submit" id="btn-submit-leave" class="w-full py-2.5 bg-office-primary hover:opacity-95 text-white font-bold rounded-xl transition cursor-pointer">
+          Kirim Pengajuan
+        </button>
+      </form>
+    </div>
+
+    <!-- Tabel Daftar & Persetujuan Cuti/Izin -->
+    <div id="hc-leave-list-card" class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 id="hc-leave-list-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Daftar Pengajuan Cuti, Izin & Sakit</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Persetujuan otomatis memotong kuota cuti & menyinkronkan status ke log presensi.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="filter-hc-leave-status" onchange="renderHcLeaveTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Status</option>
+            <option value="PENDING">Menunggu (PENDING)</option>
+            <option value="APPROVED">Disetujui (APPROVED)</option>
+            <option value="REJECTED">Ditolak (REJECTED)</option>
+          </select>
+          <select id="filter-hc-worktype" onchange="renderHcLeaveTable()" class="hidden px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Kategori</option>
+            <option value="REGULER">Office / Reguler</option>
+            <option value="SHIFTER">Lapangan / Shifter</option>
+          </select>
+          <span id="hc-leave-count-badge" class="px-3 py-2 rounded-xl bg-office-soft text-office-accent font-extrabold">0 Data</span>
+        </div>
+      </div>
+
+      <div class="hc-table-scroll overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+            <tr>
+              <th class="p-3">Karyawan & Kategori</th>
+              <th class="p-3">Jenis & Periode</th>
+              <th class="p-3">Alasan & Lampiran</th>
+              <th class="p-3">Status</th>
+              <th class="p-3 text-right">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="hc-leave-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat data pengajuan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 2: SURAT PERINGATAN (SP1 / SP2 / SP3)                                -->
+  <!-- ============================================================================ -->
+  <div id="subtab-hc-sp" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Form Terbitkan SP (4 Col — HANYA UNTUK KANTOR: OWNER / ADMIN / HRD) -->
+    <div id="hc-sp-form-card" class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+        <i class="fa-solid fa-gavel text-rose-500 mr-1.5"></i> Terbitkan Surat Peringatan
+      </h3>
+
+      <form onsubmit="handleIssueSpForm(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pilih Karyawan</label>
+          <select id="hc-sp-target-user" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+            <option value="">-- Pilih Karyawan --</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tingkat Sanksi</label>
+            <select id="hc-sp-level" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+              <option value="SP-1">SP-1 (Pertama)</option>
+              <option value="SP-2">SP-2 (Kedua)</option>
+              <option value="SP-3">SP-3 (Terakhir)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Masa Berlaku</label>
+            <select id="hc-sp-months" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+              <option value="3">3 Bulan</option>
+              <option value="6" selected>6 Bulan</option>
+              <option value="12">12 Bulan</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Judul Pelanggaran</label>
+          <input type="text" id="hc-sp-title" required placeholder="Misal: Keterlambatan Berulang / Pelanggaran SOP" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kronologi & Uraian Sanksi</label>
+          <textarea id="hc-sp-desc" rows="2" required placeholder="Detail pelanggaran dan konsekuensi pembinaan..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Scan Dokumen SP Bertanda Tangan (Opsional)</label>
+          <input type="file" id="hc-sp-proof" accept="image/*,.pdf" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-700 cursor-pointer">
+        </div>
+
+        <button type="submit" id="btn-submit-sp" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition cursor-pointer">
+          Terbitkan Surat Peringatan
+        </button>
+      </form>
+    </div>
+
+    <!-- Tabel Daftar Surat Peringatan -->
+    <div id="hc-sp-list-card" class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 id="hc-sp-list-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Catatan Surat Peringatan (SP)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Data tersimpan terisolasi di <code>3_DB_Human_Capital</code> &rarr; <code>Warning_Letters</code>.</p>
+        </div>
+        <span id="hc-sp-count-badge" class="px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-extrabold">0 SP</span>
+      </div>
+
+      <div class="hc-table-scroll overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+            <tr>
+              <th class="p-3">Tanggal & Karyawan</th>
+              <th class="p-3">Tingkat & Berlaku s/d</th>
+              <th class="p-3">Pelanggaran & Lampiran</th>
+              <th class="p-3">Status</th>
+              <th class="p-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="hc-sp-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat catatan Surat Peringatan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 3: TALENT POOL & REKRUTMEN (MANUAL + BULK EXCEL + FOTO & PDF/RAR)    -->
+  <!-- ============================================================================ -->
+  <div id="subtab-hc-talent" class="hidden space-y-5">
+
+    <!-- Banner Status Kapasitas Penyimpanan Berkas Perusahaan -->
+    <div id="tp-storage-banner" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 text-xs font-extrabold">KUOTA PENYIMPANAN DRIVE PERUSAHAAN</span>
+          <span id="tp-storage-text" class="text-xs font-mono font-extrabold text-slate-800 dark:text-slate-100">0 MB / 100 MB (0%)</span>
+        </div>
+        <p id="tp-storage-warning-msg" class="text-xs text-slate-500 dark:text-slate-400">
+          Penyimpanan digunakan untuk Foto Diri & Berkas Lamaran (PDF/RAR/ZIP). Jika kapasitas penuh, unggah berkas otomatis terkunci hingga kuota ditambah oleh Developer.
+        </p>
+      </div>
+      <div class="w-full sm:w-56">
+        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div id="tp-storage-bar" class="h-full bg-teal-600 transition-all" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Panel Input Kandidat: Mode Manual VS Mode Upload Massal Excel (4 Col) -->
+      <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+            <i class="fa-solid fa-user-plus text-teal-600 mr-1.5"></i> Input Kandidat
+          </h3>
+          <div class="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
+            <button type="button" onclick="switchTalentInputMode('manual')" id="btn-tp-mode-manual" class="px-2.5 py-1 rounded-md font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs cursor-pointer">Manual</button>
+            <button type="button" onclick="switchTalentInputMode('excel')" id="btn-tp-mode-excel" class="px-2.5 py-1 rounded-md font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">Excel Massal</button>
+          </div>
+        </div>
+
+        <!-- MODE A: TAMBAH KANDIDAT MANUAL -->
+        <form id="form-tp-manual" onsubmit="handleAddTalentManual(event)" class="space-y-3 text-xs sm:text-sm">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Kandidat *</label>
+            <input type="text" id="tp-full-name" required placeholder="Nama sesuai KTP" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Posisi Dilamar *</label>
+              <input type="text" id="tp-position" required placeholder="Misal: Security / Admin" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kategori Kerja</label>
+              <select id="tp-work-type" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+                <option value="REGULER">Office / Reguler</option>
+                <option value="SHIFTER">Lapangan / Shifter</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">No. WhatsApp</label>
+              <input type="tel" id="tp-phone-wa" placeholder="0812xxxxxxxx" onblur="this.value = normalizePhoneWA(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Target Project</label>
+              <select id="tp-target-project" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+                <option value="PRJ-01">PRJ-01</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pendidikan Terakhir</label>
+              <input type="text" id="tp-education" placeholder="SMA / D3 / S1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pengalaman (Tahun)</label>
+              <input type="number" min="0" step="0.5" id="tp-exp-years" value="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Email & Domisili</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="email" id="tp-email" placeholder="email@domain.com" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+              <input type="text" id="tp-domicile" placeholder="Kota / Kecamatan" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+            </div>
+          </div>
+
+          <!-- Kolom Upload 1: Pas Foto -->
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+              <i class="fa-solid fa-image text-sky-500 mr-1"></i> Pas Foto Diri (JPG/PNG)
+            </label>
+            <input type="file" id="tp-photo-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 cursor-pointer">
+          </div>
+
+          <!-- Kolom Upload 2: Berkas PDF / RAR / ZIP -->
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+              <i class="fa-solid fa-file-zipper text-amber-500 mr-1"></i> Berkas CV & Portofolio (.PDF / .RAR / .ZIP)
+            </label>
+            <input type="file" id="tp-archive-file" accept=".pdf,.rar,.zip,application/pdf,application/x-rar-compressed,application/zip" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-800 cursor-pointer">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Catatan HRD (Opsional)</label>
+            <textarea id="tp-notes" rows="2" placeholder="Keahlian khusus, sertifikat Gada Pratama, dll..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+          </div>
+
+          <button type="submit" id="btn-submit-tp-manual" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition cursor-pointer">
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Kandidat & Berkas
+          </button>
+        </form>
+
+        <!-- MODE B: UPLOAD MASSAL VIA EXCEL + TEMPLATE -->
+        <div id="panel-tp-excel" class="hidden space-y-3.5 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2">
+            <p class="font-extrabold text-emerald-900 dark:text-emerald-200">1. Unduh Template Excel Resmi</p>
+            <p class="text-xs text-emerald-800 dark:text-emerald-300">Kolom <b>NO_WHATSAPP</b> sudah diformat Teks agar angka <code>0</code> di depan tidak hilang (sistem juga otomatis memulihkan awalan <code>08...</code> jika Excel memotongnya).</p>
+            <button type="button" onclick="downloadTalentExcelTemplate()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i> Download Template_Talent_Pool.xlsx
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <p class="font-extrabold text-slate-900 dark:text-white">2. Pilih File Excel Hasil Pengisian</p>
+            <input type="file" id="tp-excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleParseTalentExcelFile(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-100 file:text-teal-800 cursor-pointer">
+            <p id="tp-excel-preview-status" class="text-xs text-slate-500 dark:text-slate-400">Belum ada file Excel dipilih.</p>
+          </div>
+
+          <div id="tp-excel-preview-box" class="hidden space-y-2">
+            <div class="max-h-44 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+              <table class="w-full text-left">
+                <thead class="bg-slate-100 dark:bg-slate-800 font-bold">
+                  <tr>
+                    <th class="p-2">Nama</th>
+                    <th class="p-2">Posisi</th>
+                    <th class="p-2">WA (Terformat)</th>
+                  </tr>
+                </thead>
+                <tbody id="tp-excel-preview-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+            <button type="button" id="btn-submit-tp-bulk" onclick="handleSubmitTalentBulk()" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition cursor-pointer">
+              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Impor Semua Kandidat ke Database
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Database Kandidat Talent Pool (8 Col) -->
+      <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Database Kandidat & Pipeline Seleksi</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Kelola tahap rekrutmen, unggah susulan Foto/PDF/RAR, undang WA, angkat jadi karyawan, atau hapus data kandidat.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input type="text" id="filter-tp-search" oninput="renderTalentPoolTable()" placeholder="Cari nama / posisi..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+            <select id="filter-tp-stage" onchange="renderTalentPoolTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Tahap</option>
+              <option value="NEW">BARU (NEW)</option>
+              <option value="SCREENING">SCREENING</option>
+              <option value="INTERVIEW">INTERVIEW</option>
+              <option value="OFFERING">OFFERING</option>
+              <option value="TALENT_RESERVE">CADANGAN (RESERVE)</option>
+              <option value="HIRED">DITERIMA (HIRED)</option>
+              <option value="REJECTED">DITOLAK (REJECTED)</option>
+            </select>
+            <span id="tp-count-badge" class="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-extrabold">0 Kandidat</span>
+          </div>
+        </div>
+
+        <div class="hc-table-scroll overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+              <tr>
+                <th class="p-3">Kandidat & Kontak</th>
+                <th class="p-3">Posisi & Kualifikasi</th>
+                <th class="p-3">Foto & Berkas (PDF/RAR)</th>
+                <th class="p-3">Tahap Seleksi</th>
+                <th class="p-3 text-right">Aksi Rekrutmen</th>
+              </tr>
+            </thead>
+            <tbody id="tp-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat database Talent Pool...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL UPLOAD / LENGKAPI BERKAS KANDIDAT (FOTO & PDF/RAR) -->
+<div id="modal-tp-upload-files" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="hc-modal-card bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-folder-plus text-teal-600 mr-1.5"></i> Upload Berkas Kandidat</h3>
+      <button type="button" onclick="document.getElementById('modal-tp-upload-files').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <form onsubmit="handleSubmitTalentUploadFiles(event)" class="p-5 space-y-4 text-xs sm:text-sm">
+      <input type="hidden" id="tp-up-cand-id">
+      <div class="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800">
+        <p class="text-xs text-slate-500">Kandidat Target</p>
+        <p id="tp-up-cand-name" class="font-extrabold text-slate-900 dark:text-white">-</p>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pas Foto Diri (JPG/PNG)</label>
+        <input type="file" id="tp-up-photo" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 cursor-pointer">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Berkas Lamaran / CV / Portofolio (.PDF / .RAR / .ZIP)</label>
+        <input type="file" id="tp-up-archive" accept=".pdf,.rar,.zip,application/pdf,application/x-rar-compressed,application/zip" class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-800 cursor-pointer">
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('modal-tp-upload-files').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Batal</button>
+        <button type="submit" id="btn-tp-up-submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer">Simpan ke Drive</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL UPDATE TAHAP SELEKSI & JADWAL INTERVIEW -->
+<div id="modal-tp-stage" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="hc-modal-card bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Update Pipeline & Jadwal Interview</h3>
+      <button type="button" onclick="document.getElementById('modal-tp-stage').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <form onsubmit="handleSaveTalentStage(event)" class="p-5 space-y-4 text-xs sm:text-sm">
+      <input type="hidden" id="tp-st-cand-id">
+      <p id="tp-st-cand-name" class="font-extrabold text-slate-900 dark:text-white">-</p>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tahap Rekrutmen</label>
+        <select id="tp-st-select" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+          <option value="NEW">NEW (Pelamar Baru)</option>
+          <option value="SCREENING">SCREENING (Seleksi Berkas)</option>
+          <option value="INTERVIEW">INTERVIEW (Wawancara)</option>
+          <option value="OFFERING">OFFERING (Penawaran Kerja)</option>
+          <option value="TALENT_RESERVE">TALENT_RESERVE (Cadangan / Back-Up)</option>
+          <option value="HIRED">HIRED (Diterima Kerja)</option>
+          <option value="REJECTED">REJECTED (Tidak Lolos)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Interview (Opsional)</label>
+        <input type="date" id="tp-st-interview-date" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Catatan Evaluasi HRD</label>
+        <textarea id="tp-st-notes" rows="2" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('modal-tp-stage').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-office-primary text-white font-bold cursor-pointer">Simpan Status</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL KONVERSI KANDIDAT HIRED JADI KARYAWAN AKTIF -->
+<div id="modal-tp-promote" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="hc-modal-card bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200"><i class="fa-solid fa-user-check mr-1.5"></i> Angkat Kandidat Jadi Karyawan</h3>
+      <button type="button" onclick="document.getElementById('modal-tp-promote').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <form onsubmit="handlePromoteCandidateSubmit(event)" class="p-5 space-y-3.5 text-xs sm:text-sm">
+      <input type="hidden" id="tp-pr-cand-id">
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+        <p class="text-xs text-slate-500">Kandidat yang Diangkat</p>
+        <p id="tp-pr-full-name" class="font-extrabold text-slate-900 dark:text-white">-</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Username Login *</label>
+          <input type="text" id="tp-pr-username" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Password Awal *</label>
+          <input type="text" id="tp-pr-password" required value="karyawan123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Jabatan Resmi</label>
+          <input type="text" id="tp-pr-jabatan" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Kategori Kerja</label>
+          <select id="tp-pr-worktype" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-bold">
+            <option value="REGULER">REGULER (Office)</option>
+            <option value="SHIFTER">SHIFTER (Lapangan)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Penempatan Project</label>
+          <select id="tp-pr-project" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-bold"></select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Gaji Pokok (Rp)</label>
+          <input type="number" id="tp-pr-salary" value="3800000" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('modal-tp-promote').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Batal</button>
+        <button type="submit" id="btn-tp-pr-submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Aktifkan Sebagai Karyawan</button>
+      </div>
+    </form>
+  </div>
+</div>
