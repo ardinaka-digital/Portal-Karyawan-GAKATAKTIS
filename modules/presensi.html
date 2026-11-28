@@ -1,0 +1,477 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: modules/presensi.html (MODUL FASE 3: PRESENSI GPS, REKAP & LEMBUR)    -->
+<!-- ================================================================================ -->
+<div id="panel-fase3-presensi" class="hidden space-y-5">
+
+  <!-- Header & Navigasi Sub-Tab Fase 3 -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="pres-mode-badge" class="px-2.5 py-0.5 rounded-full bg-office-soft text-office-accent border border-office-soft text-xs font-extrabold uppercase">FASE 3 • PRESENSI GPS</span>
+        <span id="pres-site-pill" class="hidden px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">-</span>
+        <span id="pres-today-badge" class="text-xs font-mono text-slate-500 dark:text-slate-400">Tanggal: -</span>
+      </div>
+      <h2 id="pres-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Absensi GPS Multi-Titik Geofence & Pengajuan Lembur</h2>
+      <p id="pres-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Validasi radius lokasi otomatis, foto selfie ber-watermark langsung ke Drive, serta pencatatan keterlambatan & lembur.</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+        <button type="button" onclick="switchPresensiSubTab('absen')" id="tab-pres-absen" class="px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer">
+          <i class="fa-solid fa-camera-retro mr-1.5 text-office-accent"></i> Absen GPS
+        </button>
+        <button type="button" onclick="switchPresensiSubTab('riwayat')" id="tab-pres-riwayat" class="px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-clipboard-list mr-1.5"></i> <span id="tab-pres-riwayat-label">Log & Rekap</span>
+        </button>
+        <button type="button" onclick="switchPresensiSubTab('lembur')" id="tab-pres-lembur" class="px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-business-time mr-1.5"></i> <span id="tab-pres-lembur-label">Lembur (OT)</span>
+        </button>
+      </div>
+      <button type="button" onclick="initPresensiModule()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer" title="Refresh Data Presensi">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 1: TERMINAL ABSENSI GPS MULTI-TITIK + KAMERA SELFIE                  -->
+  <!-- ============================================================================ -->
+  <div id="subtab-pres-absen" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    
+    <!-- Kolom Kiri (7 Col): Peta Geofence Multi-Titik & Status Radius -->
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-location-crosshairs text-office-accent"></i>
+              <span id="pres-map-section-title">Peta Lokasi & Geofence Site</span>
+            </h3>
+            <span id="pres-office-badge" class="hidden px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 font-mono text-[11px] font-extrabold">PRJ-OFFICE</span>
+          </div>
+          <p id="pres-project-label" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Memuat penempatan lokasi...</p>
+        </div>
+        <button type="button" onclick="refreshUserGpsPosition()" class="px-3 py-1.5 rounded-xl bg-office-soft text-office-accent border border-office-soft text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+          <i class="fa-solid fa-satellite-dish"></i> Perbarui GPS Saya
+        </button>
+      </div>
+
+      <!-- Indikator Jarak & Status Radius -->
+      <div id="pres-gps-status-card" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="pres-gps-icon" class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+          </div>
+          <div class="min-w-0">
+            <p id="pres-gps-title" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">Mendeteksi Koordinat GPS...</p>
+            <p id="pres-gps-detail" class="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">Lat: -, Lng: -</p>
+          </div>
+        </div>
+        <span id="pres-gps-badge" class="px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold shrink-0">MENUNGGU</span>
+      </div>
+
+      <!-- Peta Leaflet -->
+      <div id="presensi-leaflet-map" class="w-full h-72 sm:h-80 rounded-xl border border-slate-200 dark:border-slate-700 z-10 overflow-hidden bg-slate-100 dark:bg-slate-800"></div>
+
+      <!-- Daftar Titik Geofence pada Project Site / Kantor Pusat -->
+      <div class="space-y-1.5">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Titik Absensi Valid pada Lokasi Ini (Klik untuk Fokus Peta):</p>
+        <div id="pres-geofence-points-badges" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Kolom Kanan (5 Col): Jadwal Shift / Roster Shifter, Kamera Selfie & Tombol Clock-In/Out -->
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4">
+      <div class="space-y-4">
+        <!-- Kartu Jadwal Shift Aktif + Badge Kategori & Periode Berlaku -->
+        <div class="p-3.5 rounded-xl bg-office-soft border border-office-soft space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="pres-shift-type-label" class="text-xs font-bold text-office-accent uppercase">Jadwal Kerja Hari Ini</span>
+                <span id="pres-worktype-chip" class="px-2 py-0.5 rounded bg-sky-600 text-white text-[10px] font-extrabold uppercase">REGULER</span>
+              </div>
+              <p id="pres-shift-title" class="text-sm font-extrabold text-slate-900 dark:text-white mt-1">-</p>
+              <p id="pres-shift-rule-note" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
+            </div>
+            <div class="text-right font-mono shrink-0">
+              <span id="pres-live-clock" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white block">00:00:00</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">WIB</span>
+            </div>
+          </div>
+
+          <!-- Info Jendela Waktu Buka/Tutup Absen Masuk & Pulang -->
+          <div id="pres-window-info-bar" class="pt-2 border-t border-office-soft grid grid-cols-2 gap-2 text-[11px]">
+            <div class="bg-white/70 dark:bg-slate-900/60 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-500 dark:text-slate-400 block">Jendela Masuk (IN):</span>
+              <b id="pres-in-window-label" class="font-mono text-slate-800 dark:text-slate-200">-</b>
+            </div>
+            <div class="bg-white/70 dark:bg-slate-900/60 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-500 dark:text-slate-400 block">Jendela Pulang (OUT):</span>
+              <b id="pres-out-window-label" class="font-mono text-slate-800 dark:text-slate-200">-</b>
+            </div>
+          </div>
+
+          <!-- Strip Periode Tanggal Berlaku Jadwal -->
+          <div id="pres-schedule-validity-bar" class="pt-2 border-t border-office-soft flex items-center justify-between gap-2 text-[11px]">
+            <span id="pres-schedule-validity-text" class="text-slate-600 dark:text-slate-300 font-medium">
+              <i class="fa-regular fa-calendar-check mr-1 text-office-accent"></i>Periode Berlaku: Jadwal Reguler Tetap
+            </span>
+            <span id="pres-schedule-validity-status" class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold uppercase">AKTIF</span>
+          </div>
+        </div>
+
+        <!-- STRIP ROSTER MINGGUAN / HARIAN (MUNCUL UNTUK SHIFTER & INFO JADWAL) -->
+        <div id="pres-shifter-roster-box" class="hidden p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
+            <span class="font-extrabold text-amber-900 dark:text-amber-300">
+              <i class="fa-solid fa-calendar-week mr-1"></i>Jadwal Minggu Ini
+              <span id="pres-roster-source-badge" class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase">SHIFTER</span>
+            </span>
+            <span id="pres-shifter-period-badge" class="text-[11px] font-mono font-bold text-amber-800 dark:text-amber-300">Berjalan</span>
+          </div>
+          <div id="pres-shifter-roster-grid" class="grid grid-cols-7 gap-1 text-center text-[11px]"></div>
+        </div>
+
+        <!-- Status Absen Masuk & Pulang Hari Ini -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <span class="text-slate-400 block">Absen Masuk (IN)</span>
+            <b id="pres-today-in-val" class="font-mono text-sm text-slate-900 dark:text-white mt-0.5 block">Belum Absen</b>
+            <span id="pres-today-in-sub" class="text-[10px] text-slate-500 block mt-0.5">1x absen tercepat</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <span class="text-slate-400 block">Absen Pulang (OUT)</span>
+            <b id="pres-today-out-val" class="font-mono text-sm text-slate-900 dark:text-white mt-0.5 block">Belum Absen</b>
+            <span id="pres-today-out-sub" class="text-[10px] text-slate-500 block mt-0.5">Bisa update s/d batas akhir</span>
+          </div>
+        </div>
+
+        <!-- Preview Kamera Selfie Live Otomatis -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-camera mr-1 text-office-accent"></i>Kamera Selfie Otomatis</span>
+            <button type="button" onclick="testPreviewPresensiCamera()" class="text-xs font-bold text-office-accent hover:underline cursor-pointer">
+              <i class="fa-solid fa-eye mr-1"></i>Tes Kamera
+            </button>
+          </div>
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center">
+            <video id="pres-camera-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+            <img id="pres-camera-snapshot" alt="Hasil Selfie" class="w-full h-full object-cover hidden">
+            <canvas id="pres-camera-canvas" class="hidden"></canvas>
+
+            <!-- Overlay Hitung Mundur Auto-Capture -->
+            <div id="pres-camera-countdown-overlay" class="hidden absolute inset-0 bg-slate-950/45 backdrop-blur-[1px] flex flex-col items-center justify-center text-white p-4 text-center z-20">
+              <span id="pres-countdown-number" class="w-14 h-14 rounded-full bg-emerald-500 text-slate-950 font-mono text-2xl font-black flex items-center justify-center shadow-lg animate-pulse">2</span>
+              <p id="pres-countdown-label" class="text-xs font-extrabold mt-2.5 tracking-wide uppercase">Posisikan wajah, memotret otomatis...</p>
+            </div>
+
+            <div id="pres-camera-placeholder" class="text-center p-4 text-slate-400 text-xs space-y-2">
+              <i class="fa-solid fa-camera-retro text-2xl text-slate-500"></i>
+              <p>Klik <b>Absen Masuk</b> atau <b>Absen Pulang</b> di bawah — kamera akan otomatis menyala, memotret & menyimpan presensi Anda.</p>
+            </div>
+          </div>
+          <!-- Fallback Input Kamera Native HP jika browser memblokir getUserMedia -->
+          <input type="file" id="pres-camera-file-fallback" accept="image/*" capture="user" class="hidden">
+        </div>
+
+        <div>
+          <input type="text" id="pres-notes-input" placeholder="Catatan opsional (misal: Kondisi site aman / serah terima shift)" class="w-full p-2.5 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Clock-In & Clock-Out -->
+      <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" id="btn-clock-in" onclick="handleTriggerAttendance('IN')" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+            <i class="fa-solid fa-right-to-bracket"></i> <span>Absen Masuk</span>
+          </button>
+          <button type="button" id="btn-clock-out" onclick="handleTriggerAttendance('OUT')" class="py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+            <i class="fa-solid fa-right-from-bracket"></i> <span>Absen Pulang</span>
+          </button>
+        </div>
+        <p id="pres-action-hint" class="text-[11px] text-center text-slate-500 dark:text-slate-400 font-medium"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 2: RIWAYAT & MONITORING LOG KEHADIRAN + REKAP AGREGAT PER KARYAWAN   -->
+  <!-- ============================================================================ -->
+  <div id="subtab-pres-riwayat" class="hidden space-y-5">
+    
+    <!-- KPI Ringkasan Log Kehadiran (Dinamis mengikuti Filter) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Total Catatan Log</span>
+        <b id="kpi-pres-total" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5 block">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Tepat Waktu (Hadir)</span>
+        <b id="kpi-pres-ontime" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Terlambat / Pulang Awal</span>
+        <b id="kpi-pres-late" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono mt-0.5 block">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Total Lembur Log</span>
+        <b id="kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-sky-600 dark:text-sky-400 font-mono mt-0.5 block">0 mnt</b>
+      </div>
+    </div>
+
+    <!-- KARTU 1: TABEL DETAIL LOG KEHADIRAN HARIAN (SCROLLABLE + STICKY HEADER + FILTER & SEARCH) -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 id="pres-riwayat-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Detail Log Kehadiran Harian & Bukti Foto Drive</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Sumber: <code>2_DB_Presensi_GPS</code> &rarr; tab <code>Attendance_Logs</code> (gulir ke atas/bawah di dalam tabel).</p>
+        </div>
+
+        <!-- Bar Filter & Pencarian Lengkap -->
+        <div id="pres-office-filter-bar" class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="filter-pres-search" oninput="onPresensiDetailFilterChange()" placeholder="Cari nama, NIK, shift, catatan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-52">
+          </div>
+          <input type="month" id="filter-pres-month" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Bulan">
+          <input type="date" id="filter-pres-date" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Tanggal Spesifik">
+          <select id="filter-pres-status" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Status</option>
+            <option value="HADIR">HADIR (Tepat Waktu)</option>
+            <option value="TERLAMBAT">TERLAMBAT</option>
+            <option value="PULANG_AWAL">PULANG LEBIH AWAL</option>
+          </select>
+          <select id="filter-pres-worktype" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Kategori</option>
+            <option value="REGULER">Office / Reguler</option>
+            <option value="SHIFTER">Lapangan / Shifter</option>
+          </select>
+          <select id="filter-pres-project" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Lokasi & Project</option>
+          </select>
+          <button type="button" onclick="resetPresensiFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Semua Filter">
+            <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+          </button>
+          <button type="button" onclick="exportPresensiCsv()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-csv"></i> CSV
+          </button>
+          <span id="pres-log-count-badge" class="px-3 py-2 rounded-xl bg-office-soft text-office-accent font-extrabold">0 Log</span>
+        </div>
+      </div>
+
+      <!-- Wrapper Tabel Scroll Up & Scroll Down + Sticky Header -->
+      <div id="pres-log-table-scroll" class="pres-table-scroll overflow-x-auto overflow-y-auto max-h-[440px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+            <tr>
+              <th class="p-3 whitespace-nowrap">Tanggal & Karyawan</th>
+              <th class="p-3 whitespace-nowrap">Kategori & Lokasi</th>
+              <th class="p-3 whitespace-nowrap">Jam Masuk / Pulang</th>
+              <th class="p-3 whitespace-nowrap">Telat / Lembur</th>
+              <th class="p-3 whitespace-nowrap">Bukti Foto Drive</th>
+              <th class="p-3 whitespace-nowrap">Status</th>
+            </tr>
+          </thead>
+          <tbody id="pres-attendance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="6" class="p-6 text-center text-slate-400">Memuat riwayat presensi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <span id="pres-log-scroll-info">Menampilkan 0 catatan presensi</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="scrollTableContainer('pres-log-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+          </button>
+          <button type="button" onclick="scrollTableContainer('pres-log-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KARTU 2: TABEL REKAP AGREGAT PER KARYAWAN (SCROLLABLE + STICKY HEADER + FILTER & SEARCH) -->
+    <div id="pres-recap-summary-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fa-solid fa-users-viewfinder text-office-accent"></i>
+            <span>Rekapitulasi Kehadiran Per Karyawan</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Akumulasi hari hadir, keterlambatan, pulang awal, dan total lembur per pegawai (mengikuti periode Bulan/Tanggal di atas).</p>
+        </div>
+
+        <!-- Bar Filter & Pencarian Rekap Per Karyawan -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="filter-recap-search" oninput="renderRecapSummaryTable()" placeholder="Cari nama / NIK / jabatan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-52">
+          </div>
+          <select id="filter-recap-flag" onchange="renderRecapSummaryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Kondisi</option>
+            <option value="LATE">Pernah Terlambat</option>
+            <option value="EARLY">Pernah Pulang Awal</option>
+            <option value="OT">Memiliki Lembur</option>
+          </select>
+          <select id="filter-recap-worktype" onchange="renderRecapSummaryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Kategori</option>
+            <option value="REGULER">Office / Reguler</option>
+            <option value="SHIFTER">Lapangan / Shifter</option>
+          </select>
+          <select id="filter-recap-project" onchange="renderRecapSummaryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Lokasi & Project</option>
+          </select>
+          <button type="button" onclick="resetRecapSummaryFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Filter Rekap">
+            <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+          </button>
+          <button type="button" onclick="exportRecapSummaryCsv()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-csv"></i> CSV Rekap
+          </button>
+          <span id="pres-recap-count-badge" class="px-3 py-2 rounded-xl bg-office-soft text-office-accent font-extrabold">0 Pegawai</span>
+        </div>
+      </div>
+
+      <!-- Wrapper Tabel Scroll Up & Scroll Down + Sticky Header -->
+      <div id="pres-recap-table-scroll" class="pres-table-scroll overflow-x-auto overflow-y-auto max-h-[380px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+            <tr>
+              <th class="p-3 whitespace-nowrap">Karyawan & Jabatan</th>
+              <th class="p-3 whitespace-nowrap">Kategori & Penempatan</th>
+              <th class="p-3 text-center whitespace-nowrap">Total Hadir</th>
+              <th class="p-3 text-center whitespace-nowrap">Tepat Waktu</th>
+              <th class="p-3 text-center whitespace-nowrap">Terlambat</th>
+              <th class="p-3 text-center whitespace-nowrap">Pulang Awal</th>
+              <th class="p-3 text-right whitespace-nowrap">Total Lembur</th>
+            </tr>
+          </thead>
+          <tbody id="pres-recap-summary-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="7" class="p-6 text-center text-slate-400">Menghitung rekapitulasi karyawan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <span id="pres-recap-scroll-info">Menampilkan rekap 0 pegawai</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="scrollTableContainer('pres-recap-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+          </button>
+          <button type="button" onclick="scrollTableContainer('pres-recap-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 3: PENGAJUAN (PEGAWAI) & PERSETUJUAN LEMBUR (OWNER/HRD/ADMIN)        -->
+  <!-- ============================================================================ -->
+  <div id="subtab-pres-lembur" class="grid grid-cols-1 lg:grid-cols-12 gap-5 hidden">
+    
+    <!-- Form Ajukan Lembur (4 Col — HANYA DISEMBUNYIKAN UNTUK PURE OWNER) -->
+    <div id="pres-ot-request-card" class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+        <i class="fa-solid fa-clock-rotate-left text-office-accent mr-1.5"></i> Ajukan Lembur Baru
+      </h3>
+      <form onsubmit="handleSubmitOvertimeForm(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Lembur</label>
+          <input type="date" id="ot-date-input" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai</label>
+            <input type="time" id="ot-start-input" required value="17:00" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Selesai</label>
+            <input type="time" id="ot-end-input" required value="20:00" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Alasan / Pekerjaan Lembur</label>
+          <textarea id="ot-reason-input" rows="2" required placeholder="Misal: Back-up shift malam / penyelesaian laporan" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Lampiran Bukti Foto / SPKL (Opsional)</label>
+          <input type="file" id="ot-proof-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-office-soft file:text-office-accent cursor-pointer">
+        </div>
+        <button type="submit" id="btn-submit-ot" class="w-full py-2.5 bg-office-primary hover:opacity-95 text-white font-bold rounded-xl transition cursor-pointer">
+          Kirim Pengajuan Lembur
+        </button>
+      </form>
+    </div>
+
+    <!-- Tabel Daftar & Persetujuan Lembur (Scrollable + Sticky Header + Filter & Search) -->
+    <div id="pres-ot-list-card" class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="pres-ot-list-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Daftar Pengajuan & Persetujuan Lembur</h3>
+          <span id="ot-count-badge" class="px-3 py-1 rounded-full bg-office-soft text-office-accent text-xs font-extrabold">0 Pengajuan</span>
+        </div>
+
+        <!-- Bar Filter & Pencarian Tabel Lembur -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="filter-ot-search" oninput="renderOvertimeTable()" placeholder="Cari nama, NIK, alasan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-48">
+          </div>
+          <input type="month" id="filter-ot-month" onchange="renderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Bulan Lembur">
+          <select id="filter-ot-status" onchange="renderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Status</option>
+            <option value="PENDING">PENDING (Menunggu)</option>
+            <option value="APPROVED">APPROVED (Disetujui)</option>
+            <option value="REJECTED">REJECTED (Ditolak)</option>
+          </select>
+          <select id="filter-ot-project" onchange="renderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Lokasi & Project</option>
+          </select>
+          <button type="button" onclick="resetOvertimeFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Filter Lembur">
+            <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+          </button>
+          <button type="button" onclick="exportOvertimeCsv()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-csv"></i> CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Wrapper Tabel Scroll Up & Scroll Down + Sticky Header -->
+      <div id="pres-ot-table-scroll" class="pres-table-scroll overflow-x-auto overflow-y-auto max-h-[440px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+            <tr>
+              <th class="p-3 whitespace-nowrap">Tanggal & Karyawan</th>
+              <th class="p-3 whitespace-nowrap">Jam & Durasi</th>
+              <th class="p-3 whitespace-nowrap">Keterangan & Bukti</th>
+              <th class="p-3 whitespace-nowrap">Status</th>
+              <th class="p-3 text-right whitespace-nowrap">Persetujuan</th>
+            </tr>
+          </thead>
+          <tbody id="pres-overtime-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat daftar pengajuan lembur...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <span id="pres-ot-scroll-info">Menampilkan 0 pengajuan lembur</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="scrollTableContainer('pres-ot-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+          </button>
+          <button type="button" onclick="scrollTableContainer('pres-ot-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
