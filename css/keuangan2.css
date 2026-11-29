@@ -1,0 +1,32 @@
+/* ============================================================================
+   NAMA FILE: css/keuangan2.css (STYLING PRINT E-PAYSLIP & TABULAR NUM KARYAWAN)
+   ============================================================================ */
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #keu-restricted-screen:not(.hidden) #emp-keu-print-area,
+  #keu-restricted-screen:not(.hidden) #emp-keu-print-area * {
+    visibility: visible !important;
+  }
+  #keu-restricted-screen:not(.hidden) #emp-keu-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 16px !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  #keu-restricted-screen .no-print,
+  #keu-restricted-screen .hidden {
+    display: none !important;
+  }
+}
+
+.keu-mono-num {
+  font-variant-numeric: tabular-nums;
+}
