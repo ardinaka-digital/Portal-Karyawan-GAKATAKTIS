@@ -1,0 +1,40 @@
+/* ============================================================================
+   NAMA FILE: css/keuangan.css (STYLING PRINT, TABULAR NUM & COA PILL ERP)
+   ============================================================================ */
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #keu-main-workspace:not(.hidden) #keu-print-area,
+  #keu-main-workspace:not(.hidden) #keu-print-area *,
+  #keu-restricted-screen:not(.hidden) #emp-keu-print-area,
+  #keu-restricted-screen:not(.hidden) #emp-keu-print-area * {
+    visibility: visible !important;
+  }
+  #keu-main-workspace:not(.hidden) #keu-print-area,
+  #keu-restricted-screen:not(.hidden) #emp-keu-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 14px !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .no-print,
+  .hidden {
+    display: none !important;
+  }
+}
+
+.keu-mono-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.keu-coa-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+}
