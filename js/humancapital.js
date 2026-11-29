@@ -64,6 +64,10 @@ function isHrAdminRole() {
   return Boolean(u && ['OWNER', 'ADMIN', 'HRD'].includes(String(u.role || '').toUpperCase()));
 }
 
+function isHcBackendReady() {
+  return typeof google !== 'undefined' && google.script && google.script.run;
+}
+
 async function initHumanCapitalModule() {
   if (!window.DB || !window.DB.currentUser) return;
 
@@ -118,11 +122,8 @@ async function initHumanCapitalModule() {
   if (sInp && !sInp.value) sInp.value = todayIso;
   if (eInp && !eInp.value) eInp.value = todayIso;
 
-  if (!AppCore.isGAS) {
-    hcState.myLeaveQuota = 12;
-    hcState.usersList = window.DB.users || [];
-    hcState.projectsList = window.DB.projects || [{ projectId: 'PRJ-01', projectName: 'Kantor Pusat' }];
-    renderHcUI();
+  if (!isHcBackendReady()) {
+    AppNotify.toast('Koneksi Bridge Belum Siap', 'Pastikan js/gas-bridge.js sudah dimuat sebelum humancapital.js.', 'error');
     return;
   }
 
@@ -244,7 +245,7 @@ function switchTalentInputMode(mode) {
 
 async function handleAddTalentManual(e) {
   e.preventDefault();
-  if (!isHrAdminRole()) return;
+  if (!isHrAdminRole() || !isHcBackendReady()) return;
 
   const btn = document.getElementById('btn-submit-tp-manual');
   const photoInput = document.getElementById('tp-photo-file');
@@ -268,13 +269,6 @@ async function handleAddTalentManual(e) {
     ]);
 
     const normalizedWa = normalizePhoneWA(document.getElementById('tp-phone-wa').value);
-
-    if (!AppCore.isGAS) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Kandidat & Berkas';
-      AppNotify.toast('Simulasi Berhasil', 'Data kandidat dicatat pada mode preview.', 'success');
-      return;
-    }
 
     AppCore.setSyncIndicator('saving');
     google.script.run
@@ -354,7 +348,6 @@ async function downloadTalentExcelTemplate() {
   ];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
 
-  // Paksa format kolom NO_WHATSAPP (kolom E) sebagai Text (@) agar angka 0 di depan tidak hilang di Excel
   for (let r = 1; r <= 200; r++) {
     const cellRef = 'E' + r;
     if (ws[cellRef]) {
@@ -447,7 +440,7 @@ async function handleParseTalentExcelFile(e) {
 
 function handleSubmitTalentBulk() {
   if (!hcState.parsedExcelCandidates || hcState.parsedExcelCandidates.length === 0) return;
-  if (!AppCore.isGAS) return;
+  if (!isHcBackendReady()) return;
 
   const btn = document.getElementById('btn-submit-tp-bulk');
   btn.disabled = true;
@@ -586,7 +579,7 @@ function confirmDeleteTalentCandidate(candidateId) {
     confirmText: 'Ya, Hapus Kandidat',
     danger: true,
     onConfirm: () => {
-      if (!AppCore.isGAS) return;
+      if (!isHcBackendReady()) return;
       AppCore.setSyncIndicator('saving');
       google.script.run
         .withSuccessHandler((res) => {
@@ -642,7 +635,7 @@ async function handleSubmitTalentUploadFiles(e) {
     ]);
 
     document.getElementById('modal-tp-upload-files').classList.add('hidden');
-    if (!AppCore.isGAS) return;
+    if (!isHcBackendReady()) return;
 
     AppCore.setSyncIndicator('saving');
     google.script.run
@@ -693,7 +686,7 @@ function handleSaveTalentStage(e) {
   e.preventDefault();
   const candId = document.getElementById('tp-st-cand-id').value;
   document.getElementById('modal-tp-stage').classList.add('hidden');
-  if (!AppCore.isGAS) return;
+  if (!isHcBackendReady()) return;
 
   AppCore.setSyncIndicator('saving');
   google.script.run
@@ -735,7 +728,7 @@ function handlePromoteCandidateSubmit(e) {
   e.preventDefault();
   const candId = document.getElementById('tp-pr-cand-id').value;
   document.getElementById('modal-tp-promote').classList.add('hidden');
-  if (!AppCore.isGAS) return;
+  if (!isHcBackendReady()) return;
 
   AppCore.setSyncIndicator('saving');
   google.script.run
@@ -770,17 +763,13 @@ function handlePromoteCandidateSubmit(e) {
 
 function handleSubmitLeaveForm(e) {
   e.preventDefault();
-  if (isHrAdminRole()) return;
+  if (isHrAdminRole() || !isHcBackendReady()) return;
 
   const btn = document.getElementById('btn-submit-leave');
   const fileInput = document.getElementById('hc-leave-proof');
   const u = window.DB.currentUser;
 
   const sendPayload = (base64Proof) => {
-    if (!AppCore.isGAS) {
-      AppNotify.toast('Simulasi Pengajuan', 'Pengajuan cuti dicatat pada mode preview lokal.', 'success');
-      return;
-    }
     btn.disabled = true;
     btn.innerText = 'Mengirim Pengajuan...';
     AppCore.setSyncIndicator('saving');
@@ -905,7 +894,7 @@ function renderHcLeaveTable() {
 }
 
 function handleDecideLeave(leaveId, decision) {
-  if (!AppCore.isGAS) return;
+  if (!isHcBackendReady()) return;
   AppNotify.confirm({
     title: decision === 'APPROVED' ? 'Setujui Pengajuan Cuti/Izin?' : 'Tolak Pengajuan Cuti/Izin?',
     message: decision === 'APPROVED'
@@ -942,7 +931,7 @@ function handleDecideLeave(leaveId, decision) {
 
 function handleIssueSpForm(e) {
   e.preventDefault();
-  if (!isHrAdminRole()) return;
+  if (!isHrAdminRole() || !isHcBackendReady()) return;
 
   const btn = document.getElementById('btn-submit-sp');
   const fileInput = document.getElementById('hc-sp-proof');
@@ -953,10 +942,6 @@ function handleIssueSpForm(e) {
   }
 
   const sendSp = (base64Proof) => {
-    if (!AppCore.isGAS) {
-      AppNotify.toast('Simulasi SP', 'Surat Peringatan dicatat pada mode preview lokal.', 'success');
-      return;
-    }
     btn.disabled = true;
     btn.innerText = 'Menerbitkan SP...';
     AppCore.setSyncIndicator('saving');
@@ -1055,7 +1040,7 @@ function renderHcSpTable() {
 }
 
 function handleRevokeSp(spId) {
-  if (!AppCore.isGAS) return;
+  if (!isHcBackendReady()) return;
   AppNotify.confirm({
     title: 'Cabut / Selesaikan Surat Peringatan?',
     message: `Status ${spId} akan diubah menjadi dicabut/selesai.`,
