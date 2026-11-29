@@ -1,0 +1,802 @@
+<!-- ============================================================================
+     MODUL KEUANGAN ENTERPRISE — MODE PRODUKSI (FINOUTSOURCE ERP)
+     Sistem: MyCompany Enterprise v14.7
+     File: modules/keuangan.html (Khusus Manajemen & Router Portal Karyawan)
+     ============================================================================ -->
+<div id="panel-fase5-keuangan" class="hidden space-y-5 text-slate-800 dark:text-slate-100">
+
+  <!-- SLOT PORTAL MANDIRI KARYAWAN (Dimuat dinamis dari modules/keuangan2.html) -->
+  <div id="keu-karyawan-portal-slot"></div>
+
+  <!-- WORKSPACE UTAMA FINOUTSOURCE ERP (MANAJEMEN & FINANCE) -->
+  <div id="keu-main-workspace" class="space-y-5">
+
+    <!-- 1. HEADER WORKSPACE & NAVIGASI 3 SUB-TAB -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 md:p-5 no-print">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-md shrink-0">
+            <i class="fas fa-chart-line text-lg"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base md:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                FinOutsource ERP — Keuangan &amp; Akuntansi Konsolidasi
+              </h1>
+              <span id="keu-badge-company" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800">
+                Memuat Perusahaan...
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              PSAK Jasa Outsourcing • Double-Entry Auto-Journal • Multi-Site &amp; Multi-Bank Real-Time
+            </p>
+          </div>
+        </div>
+
+        <!-- PEMILIH PERIODE & 3 TOMBOL NAVIGASI SUB-TAB -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <i class="fas fa-calendar-alt text-indigo-600 text-xs"></i>
+            <label for="keu-inp-periode" class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Periode:</label>
+            <input type="month" id="keu-inp-periode" onchange="keuOnPeriodeSelectorChange()"
+              class="bg-transparent text-xs font-extrabold text-slate-900 dark:text-white focus:outline-none cursor-pointer" />
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <button type="button" onclick="keuSwitchMainTab('input')" id="keu-tab-btn-input"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-edit"></i> Input &amp; Terbitkan Laporan
+            </button>
+            <button type="button" onclick="keuSwitchMainTab('riwayat')" id="keu-tab-btn-riwayat"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 flex items-center gap-1.5">
+              <i class="fas fa-database"></i> Database Riwayat &amp; Konsolidasi
+            </button>
+            <button type="button" onclick="keuSwitchMainTab('laporan')" id="keu-tab-btn-laporan"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 flex items-center gap-1.5">
+              <i class="fas fa-file-invoice-dollar"></i> Luaran Laporan Lengkap
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOADING & STATUS BAR -->
+      <div id="keu-loading-bar" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+          <span id="keu-status-spinner" class="inline-block w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+          <span id="keu-status-msg">Menghubungkan ke database perusahaan...</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+          <button type="button" onclick="keuOpenEmpApprovalModal()" id="keu-btn-emp-queue"
+            class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold flex items-center gap-1.5">
+            <i class="fas fa-inbox"></i> Pengajuan Karyawan: <span id="keu-emp-queue-count" class="px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[10px]">0</span>
+          </button>
+          <span>Bank Aktif: <strong id="keu-hdr-bank-count" class="text-slate-800 dark:text-slate-200">0</strong></span>
+          <span>Arsip Tersimpan: <strong id="keu-hdr-periode-count" class="text-slate-800 dark:text-slate-200">0</strong> Bulan</span>
+          <button type="button" onclick="window.initKeuanganModule(true)" class="text-indigo-600 hover:text-indigo-800 font-bold">
+            <i class="fas fa-sync-alt mr-1"></i>Sinkronkan Ulang
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 4 KARTU KPI LIVE SUMMARY -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 no-print">
+      <!-- KPI 1: TOTAL PENDAPATAN -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-blue-600">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Pendapatan (Billing &amp; Fee)</span>
+          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
+            <i class="fas fa-arrow-trend-up"></i>
+          </span>
+        </div>
+        <div id="keu-kpi-card-rev" class="text-lg md:text-xl font-extrabold text-slate-900 dark:text-white mt-2 keu-mono-num">Rp 0</div>
+        <div id="keu-kpi-card-rev-sub" class="text-[11px] text-slate-500 mt-1">Reimburse: Rp 0 • Fee: Rp 0</div>
+      </div>
+
+      <!-- KPI 2: TOTAL BEBAN -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-rose-600">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Beban (COGS &amp; OPEX)</span>
+          <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs">
+            <i class="fas fa-file-invoice"></i>
+          </span>
+        </div>
+        <div id="keu-kpi-card-exp" class="text-lg md:text-xl font-extrabold text-rose-600 mt-2 keu-mono-num">Rp 0</div>
+        <div id="keu-kpi-card-exp-sub" class="text-[11px] text-slate-500 mt-1">COGS Site: Rp 0 • OPEX HO: Rp 0</div>
+      </div>
+
+      <!-- KPI 3: LABA BERSIH & NET MARGIN -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-emerald-600">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Laba Bersih &amp; Net Margin</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+            <i class="fas fa-coins"></i>
+          </span>
+        </div>
+        <div id="keu-kpi-card-net" class="text-lg md:text-xl font-extrabold text-emerald-600 mt-2 keu-mono-num">Rp 0</div>
+        <div id="keu-kpi-card-margin" class="text-[11px] font-semibold text-emerald-700 mt-1">Net Margin: 0.00%</div>
+      </div>
+
+      <!-- KPI 4: STATUS JURNAL & NERACA -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-indigo-600">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status Jurnal &amp; Neraca</span>
+          <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
+            <i class="fas fa-scale-balanced"></i>
+          </span>
+        </div>
+        <div class="mt-2">
+          <span id="keu-kpi-card-balance-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <i class="fas fa-check-circle"></i> BALANCED (100% SEIMBANG)
+          </span>
+        </div>
+        <div id="keu-kpi-card-cash-end" class="text-[11px] text-slate-500 mt-1.5">Kas &amp; Bank Akhir: <strong>Rp 0</strong></div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         SUB-TAB 1: INPUT & TERBITKAN LAPORAN
+         ======================================================================== -->
+    <div id="keu-view-input" class="space-y-5">
+
+      <!-- KARTU SALDO AWAL NERACA & MULTI-BANK DINAMIS -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <i class="fas fa-university text-indigo-400"></i>
+            <div>
+              <h2 class="text-sm font-bold">Saldo Awal Neraca &amp; Manajemen Rekening Multi-Bank</h2>
+              <p class="text-[11px] text-slate-400">Otomatis menarik Saldo Akhir bulan sebelumnya untuk periode baru • Auto-Balance Laba Ditahan (3-102)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="keu-carryforward-badge" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <i class="fas fa-history mr-1"></i>Carry-Forward Saldo Bulan Lalu Aktif
+            </span>
+            <button type="button" onclick="keuOpenAddBankModal(null)"
+              class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-plus-circle"></i> + Tambah Bank Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- GRID REKENING BANK DINAMIS -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Saldo Awal Kas &amp; Rekening Bank Terdaftar (<span class="font-mono text-indigo-600">KEU_MASTER_BANK</span>)
+              </span>
+              <span class="text-xs text-slate-500">Total Kas &amp; Bank Awal: <strong id="keu-disp-bank-awal-tot" class="text-slate-900 dark:text-white keu-mono-num">Rp 0</strong></span>
+            </div>
+            <div id="keu-bank-saldo-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            </div>
+          </div>
+
+          <!-- ASET NON-BANK, LIABILITAS & MODAL AWAL -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Piutang Usaha Awal (1-104)</label>
+              <input type="number" id="keu-awal-piutang" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Piutang Kasgro Klien (1-105)</label>
+              <input type="number" id="keu-awal-kasgro" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Piutang Kasbon Karyawan (1-106)</label>
+              <input type="number" id="keu-awal-kasbon" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Persediaan Seragam &amp; APD (1-107)</label>
+              <input type="number" id="keu-awal-seragam" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Aset Tetap Bruto (1-201)</label>
+              <input type="number" id="keu-awal-aset-tetap" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Akum. Penyusutan Awal (1-202)</label>
+              <input type="number" id="keu-awal-akum-susut" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Utang Usaha Awal (2-101)</label>
+              <input type="number" id="keu-awal-utang" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Modal Disetor Awal (3-101)</label>
+              <input type="number" id="keu-awal-modal" value="0" min="0" oninput="keuRecalcAll()"
+                class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-right font-mono font-semibold" />
+            </div>
+          </div>
+
+          <!-- BAR AUTO-BALANCE & REKENING PEMBAYARAN PAYROLL / BPJS -->
+          <div class="bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xl p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+            <div class="lg:col-span-6 space-y-1">
+              <div class="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                <i class="fas fa-check-circle text-emerald-600"></i> Penyeimbang Otomatis Saldo Awal Neraca (PSAK)
+              </div>
+              <div class="text-xs text-slate-700 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+                <span>Total Aset Awal: <strong id="keu-disp-aset-awal" class="keu-mono-num">Rp 0</strong></span>
+                <span>Laba Ditahan Awal (3-102): <strong id="keu-disp-re-awal" class="text-indigo-700 dark:text-indigo-300 keu-mono-num">Rp 0</strong></span>
+              </div>
+            </div>
+            <div class="lg:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Rekening Pembayaran THP Gaji</label>
+              <select id="keu-rek-payroll" onchange="keuRecalcAll()"
+                class="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold">
+              </select>
+            </div>
+            <div class="lg:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Rekening Setoran Iuran BPJS</label>
+              <select id="keu-rek-bpjs" onchange="keuRecalcAll()"
+                class="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold">
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAGIAN A: COGS PAYROLL & BPJS (AKSEN INDIGO) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-indigo-50/80 dark:bg-indigo-950/50 border-b border-indigo-100 dark:border-indigo-900 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center">A</span>
+            <div>
+              <h3 class="text-sm font-bold text-indigo-950 dark:text-indigo-100">Bagian A — Beban Pokok Pendapatan (COGS Payroll &amp; BPJS Site)</h3>
+              <p class="text-[11px] text-indigo-700/80 dark:text-indigo-300">Gaji, Tunjangan &amp; Lembur (D: 5-101 | K: 2-107) • BPJS Porsi Perusahaan (D: 5-102 | K: 2-104)</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="keuOpenSyncBagianModal('COGS')"
+              class="px-3 py-1.5 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-cloud-download-alt"></i> Tarik Data Bagian A (Gaji &amp; Lembur)
+            </button>
+            <button type="button" onclick="keuAddRow('COGS')"
+              class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1">
+              <i class="fas fa-plus"></i> + Tambah Baris
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[920px] text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="p-2.5 w-32">Tanggal</th>
+                <th class="p-2.5 w-48">Site / Unit Proyek</th>
+                <th class="p-2.5 w-52">Kategori COGS</th>
+                <th class="p-2.5">Keterangan Transaksi</th>
+                <th class="p-2.5 w-40 text-right">Nominal (Rp)</th>
+                <th class="p-2.5 w-44">Auto-Mapping CoA</th>
+                <th class="p-2.5 w-12 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="keu-tbody-COGS" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs font-bold">
+          <span class="text-slate-600 dark:text-slate-300">Subtotal Bagian A (COGS Tenaga Kerja)</span>
+          <span id="keu-sub-COGS" class="text-indigo-700 dark:text-indigo-300 keu-mono-num">Rp 0</span>
+        </div>
+      </div>
+
+      <!-- BAGIAN B: AKRUAL PSAK 24 & POTONGAN (AKSEN AMBER) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-amber-50/80 dark:bg-amber-950/40 border-b border-amber-100 dark:border-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center">B</span>
+            <div>
+              <h3 class="text-sm font-bold text-amber-950 dark:text-amber-100">Bagian B — Akrual PSAK 24 (THR/PKWT) &amp; Potongan Gaji Karyawan</h3>
+              <p class="text-[11px] text-amber-800/80 dark:text-amber-300">Potongan BPJS Karyawan (D: 2-107 | K: 2-104) • PPh 21, Kasbon, Seragam &amp; Denda Absensi</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="keuOpenSyncBagianModal('AKRUAL')"
+              class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-user-clock"></i> Tarik Data Bagian B (Denda Absensi)
+            </button>
+            <button type="button" onclick="keuAddRow('AKRUAL')"
+              class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1">
+              <i class="fas fa-plus"></i> + Tambah Baris
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[920px] text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="p-2.5 w-32">Tanggal</th>
+                <th class="p-2.5 w-48">Site / Unit Proyek</th>
+                <th class="p-2.5 w-52">Kategori Akrual / Potongan</th>
+                <th class="p-2.5">Keterangan Transaksi</th>
+                <th class="p-2.5 w-40 text-right">Nominal (Rp)</th>
+                <th class="p-2.5 w-44">Auto-Mapping CoA</th>
+                <th class="p-2.5 w-12 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="keu-tbody-AKRUAL" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <!-- SUBTOTAL AKRUAL vs POTONGAN + PENYELESAIAN PAYROLL (THP) & BPJS -->
+        <div class="px-5 py-3 bg-amber-50/40 dark:bg-slate-800/60 border-t border-amber-100 dark:border-slate-800 space-y-2 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-amber-200/60 dark:border-slate-700 font-bold">
+            <span class="text-slate-600 dark:text-slate-300">
+              Beban Akrual (THR/PKWT): <strong id="keu-sub-AKRUAL-beban" class="text-amber-700 dark:text-amber-300 keu-mono-num">Rp 0</strong>
+            </span>
+            <span class="text-slate-600 dark:text-slate-300">
+              Total Potongan Karyawan: <strong id="keu-sub-AKRUAL-pot" class="text-rose-600 dark:text-rose-400 keu-mono-num">Rp 0</strong>
+            </span>
+          </div>
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">Penyelesaian Payroll</span>
+              <span>THP Dibayar (<strong id="keu-disp-thp-coa" class="font-mono">D: 2-107 | K: 1-102</strong>): <strong id="keu-disp-thp-val" class="text-emerald-700 dark:text-emerald-300 keu-mono-num">Rp 0</strong></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[11px]">Setoran BPJS</span>
+              <span>Total BPJS (<strong id="keu-disp-bpjs-coa" class="font-mono">D: 2-104 | K: 1-101</strong>): <strong id="keu-disp-bpjs-val" class="text-indigo-700 dark:text-indigo-300 keu-mono-num">Rp 0</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAGIAN C: PENAGIHAN KLIEN / INVOICE & KASGRO (AKSEN EMERALD) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-emerald-50/80 dark:bg-emerald-950/40 border-b border-emerald-100 dark:border-emerald-900 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center">C</span>
+            <div>
+              <h3 class="text-sm font-bold text-emerald-950 dark:text-emerald-100">Bagian C — Penagihan Klien (Invoice Reimburse, Management Fee, Kasgro &amp; Pelunasan Piutang)</h3>
+              <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300">Pilih bank penerima pada dropdown atau ketik bank baru langsung via <strong>"+ Ketik Bank Baru..."</strong></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="keuOpenSyncBagianModal('PENDAPATAN')"
+              class="px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-file-invoice-dollar"></i> Tarik Data Bagian C (Tagihan Klien)
+            </button>
+            <button type="button" onclick="keuAddRow('PENDAPATAN')"
+              class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1">
+              <i class="fas fa-plus"></i> + Tambah Baris
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1150px] text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="p-2 w-28">Tanggal</th>
+                <th class="p-2 w-40">Site / Klien</th>
+                <th class="p-2 w-48">Jenis Tagihan / Penerimaan</th>
+                <th class="p-2">Keterangan / No. Inv</th>
+                <th class="p-2 w-44">Bank Penerima</th>
+                <th class="p-2 w-32 text-right">DPP (Rp)</th>
+                <th class="p-2 w-28 text-right">PPN 11%</th>
+                <th class="p-2 w-28 text-right">PPh 23 (2%)</th>
+                <th class="p-2 w-20 text-center">% Lunas</th>
+                <th class="p-2 w-44">Auto-Mapping CoA</th>
+                <th class="p-2 w-10 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="keu-tbody-PENDAPATAN" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs font-bold">
+          <span class="text-slate-600 dark:text-slate-300">Subtotal Bagian C (Total Tagihan DPP, Pelunasan Kasgro &amp; Piutang)</span>
+          <span id="keu-sub-PENDAPATAN" class="text-emerald-700 dark:text-emerald-300 keu-mono-num">Rp 0</span>
+        </div>
+      </div>
+
+      <!-- BAGIAN D: PENGELUARAN OPERASIONAL, ASET & NON-KAS (AKSEN ROSE/SLATE) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-rose-50/80 dark:bg-rose-950/40 border-b border-rose-100 dark:border-rose-900 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center">D</span>
+            <div>
+              <h3 class="text-sm font-bold text-rose-950 dark:text-rose-100">Bagian D — Pengeluaran Operasional, Kasbon/Kasgro, Pelunasan Utang &amp; Non-Kas</h3>
+              <p class="text-[11px] text-rose-800/80 dark:text-rose-300">Pemakaian Seragam Site &amp; Penyusutan Aset Tetap otomatis ditandai <strong>NON-KAS</strong> (tidak memotong saldo bank)</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="keuOpenEmpApprovalModal()"
+              class="px-3 py-1.5 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-user-check"></i> Antrean Kasbon / Reimburse
+            </button>
+            <button type="button" onclick="keuAddRow('OPERASIONAL')"
+              class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1">
+              <i class="fas fa-plus"></i> + Tambah Baris
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[960px] text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="p-2.5 w-32">Tanggal</th>
+                <th class="p-2.5 w-44">Site / Unit</th>
+                <th class="p-2.5 w-52">Kategori Transaksi</th>
+                <th class="p-2.5">Keterangan &amp; Bukti Lampiran</th>
+                <th class="p-2.5 w-48">Rekening Sumber</th>
+                <th class="p-2.5 w-36 text-right">Nominal (Rp)</th>
+                <th class="p-2.5 w-44">Auto-Mapping CoA</th>
+                <th class="p-2.5 w-12 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="keu-tbody-OPERASIONAL" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs font-bold">
+          <span class="text-slate-600 dark:text-slate-300">Subtotal Bagian D (Operasional, Kasgro/Kasbon, Pelunasan Utang &amp; Non-Kas)</span>
+          <span id="keu-sub-OPERASIONAL" class="text-rose-700 dark:text-rose-300 keu-mono-num">Rp 0</span>
+        </div>
+      </div>
+
+      <!-- BAGIAN E & F: METRIK OPERASIONAL & HEADCOUNT SITE -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center">E</span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Bagian E &amp; F — Metrik Operasional, Cakupan Site &amp; Headcount</h3>
+              <p class="text-[11px] text-slate-500">Parameter Unit Economics &amp; SLA Fulfillment untuk Laporan KPI Investor</p>
+            </div>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" id="keu-inp-cakupan" value="Konsolidasi All Site" placeholder="Label Cakupan Site / Proyek"
+              class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Headcount Diminta (Kuota)</label>
+            <input type="number" id="keu-kpi-hc-diminta" value="0" min="0" oninput="keuRecalcAll()"
+              class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Headcount Terisi (Aktif)</label>
+            <input type="number" id="keu-kpi-hc-terisi" value="0" min="0" oninput="keuRecalcAll()"
+              class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Karyawan Resign / Turnover</label>
+            <input type="number" id="keu-kpi-turnover" value="0" min="0" oninput="keuRecalcAll()"
+              class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Nilai Kontrak Tertagih (Rp)</label>
+            <input type="number" id="keu-kpi-billable" value="0" min="0" oninput="keuRecalcAll()"
+              class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono text-right font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Piutang Overdue &gt; 30 Hari</label>
+            <input type="number" id="keu-kpi-overdue" value="0" min="0" oninput="keuRecalcAll()"
+              class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono text-right font-semibold" />
+          </div>
+        </div>
+      </div>
+
+      <!-- STICKY ACTION BAR -->
+      <div class="sticky bottom-3 z-20 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl border border-slate-700 shadow-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <div>
+            <span class="text-slate-400">Periode Aktif:</span>
+            <strong id="keu-sticky-periode" class="font-mono text-indigo-300 ml-1">-</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">THP Nett:</span>
+            <strong id="keu-sticky-thp" class="font-mono text-emerald-400 ml-1">Rp 0</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">Kas &amp; Bank Akhir:</span>
+            <strong id="keu-sticky-cash" class="font-mono text-amber-300 ml-1">Rp 0</strong>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="keuResetForm()"
+            class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i class="fas fa-eraser"></i> Bersihkan Form (Reset)
+          </button>
+          <button type="button" onclick="keuValidateAndPublish()" id="keu-btn-publish"
+            class="px-5 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white rounded-xl text-xs font-extrabold shadow-lg flex items-center gap-2">
+            <i class="fas fa-check-double"></i> Validasi &amp; Terbitkan Laporan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         SUB-TAB 2: DATABASE RIWAYAT & KONSOLIDASI
+         ======================================================================== -->
+    <div id="keu-view-riwayat" class="hidden space-y-5">
+      <!-- PANEL KONSOLIDASI MULTI-PERIODE -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fas fa-layer-group text-indigo-600"></i> Konsolidasi Laporan Keuangan Multi-Periode
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Gabungkan laporan lintas bulan (Semua Periode, Tahunan, Triwulan Q1–Q4, atau Bulanan) menjadi 8 luaran laporan terpadu.</p>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Rentang Konsolidasi</label>
+              <select id="keu-konsol-mode" onchange="keuOnKonsolModeChange()"
+                class="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold">
+                <option value="ALL">Semua Periode Tersimpan</option>
+                <option value="YEAR">Tahunan (YYYY)</option>
+                <option value="QUARTER">Triwulan (Q1 - Q4)</option>
+                <option value="MONTH">Bulanan Spesifik</option>
+              </select>
+            </div>
+
+            <div id="keu-konsol-year-wrap" class="hidden">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Tahun</label>
+              <select id="keu-konsol-year" class="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold"></select>
+            </div>
+
+            <div id="keu-konsol-quarter-wrap" class="hidden">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Kuartal</label>
+              <select id="keu-konsol-quarter" class="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold">
+                <option value="Q1">Q1 (Januari – Maret)</option>
+                <option value="Q2">Q2 (April – Juni)</option>
+                <option value="Q3">Q3 (Juli – September)</option>
+                <option value="Q4">Q4 (Oktober – Desember)</option>
+              </select>
+            </div>
+
+            <div id="keu-konsol-month-wrap" class="hidden">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Bulan</label>
+              <select id="keu-konsol-month" class="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold"></select>
+            </div>
+
+            <button type="button" onclick="keuGenerateKonsolidasi()"
+              class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-chart-pie"></i> Tarik Laporan Gabungan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL ARSIP BULANAN DARI KEU_PERIODE_MASTER -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Arsip Laporan Bulanan (<span class="font-mono text-indigo-600">KEU_PERIODE_MASTER</span>)</h3>
+          <span class="text-xs text-slate-500">Data langsung disinkronkan dari Google Sheets perusahaan</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="p-3">Periode</th>
+                <th class="p-3">Cakupan Site</th>
+                <th class="p-3">Saldo Awal Per Rekening Bank</th>
+                <th class="p-3 text-right">Pendapatan Usaha</th>
+                <th class="p-3 text-right">Laba Bersih</th>
+                <th class="p-3 text-right">Kas &amp; Bank Akhir</th>
+                <th class="p-3">Terakhir Update</th>
+                <th class="p-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="keu-tbody-riwayat" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr>
+                <td colspan="8" class="p-8 text-center text-slate-400">Memuat riwayat periode...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         SUB-TAB 3: LUARAN LAPORAN LENGKAP (8 SUB-LAPORAN PSAK)
+         ======================================================================== -->
+    <div id="keu-view-laporan" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3 no-print">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Luaran Laporan Akuntansi PSAK</span>
+            <h3 id="keu-rep-active-title" class="text-base font-extrabold text-slate-900 dark:text-white">Periode Berjalan</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="window.print()"
+              class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-file-pdf"></i> Cetak / PDF
+            </button>
+            <button type="button" onclick="keuExportCsv()"
+              class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-file-excel"></i> Export Excel (.CSV)
+            </button>
+            <button type="button" onclick="keuExportWord()"
+              class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i class="fas fa-file-word"></i> Export Word (.DOC)
+            </button>
+          </div>
+        </div>
+
+        <!-- 8 SUB-TAB LAPORAN -->
+        <div class="flex flex-wrap gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="keuSwitchSubReport('jurnal')" data-rep="jurnal"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm">
+            1. Jurnal Umum
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('bukubesar')" data-rep="bukubesar"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            2. Buku Besar &amp; Neraca Saldo
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('labarugi')" data-rep="labarugi"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            3. Laba Rugi Per-Site
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('neraca')" data-rep="neraca"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            4. Neraca Detail
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('aruskas')" data-rep="aruskas"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            5. Arus Kas
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('ekuitas')" data-rep="ekuitas"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            6. Ekuitas &amp; CaLK
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('pajak')" data-rep="pajak"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            7. Rekap Pajak PPh 21/PPN/PPh 23
+          </button>
+          <button type="button" onclick="keuSwitchSubReport('kpi')" data-rep="kpi"
+            class="keu-subrep-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+            8. KPI Investor
+          </button>
+        </div>
+      </div>
+
+      <!-- KERTAS RENDER LAPORAN -->
+      <div id="keu-print-area" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 md:p-7">
+        <div id="keu-report-canvas"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================================
+     MODAL 1: TAMBAH BANK BARU (MULTI-BANK DINAMIS)
+     ============================================================================ -->
+<div id="keu-modal-add-bank" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+      <h4 class="text-sm font-bold flex items-center gap-2">
+        <i class="fas fa-university text-indigo-400"></i> Tambah Rekening Bank Baru
+      </h4>
+      <button type="button" onclick="keuCloseAddBankModal()" class="text-slate-400 hover:text-white">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        Rekening bank baru otomatis mendapatkan kode akun CoA berikutnya (<code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">1-110</code>, <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">1-111</code>, dst.) dan langsung tersimpan ke Google Sheets.
+      </p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Bank / E-Wallet <span class="text-rose-500">*</span></label>
+        <input type="text" id="keu-new-bank-name" placeholder="Contoh: Bank Jatim Cabang Batam / Bank BRI"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nomor Rekening</label>
+        <input type="text" id="keu-new-bank-norek" placeholder="Contoh: 0012345678"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="keuCloseAddBankModal()"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold">
+          Batal
+        </button>
+        <button type="button" onclick="keuSubmitNewBank()" id="keu-btn-save-bank"
+          class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+          <i class="fas fa-save"></i> Simpan Bank
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================================
+     MODAL 2: CHECKLIST TARIK DATA PER-BAGIAN (A, B, ATAU C)
+     ============================================================================ -->
+<div id="keu-modal-sync-bagian" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div id="keu-sync-modal-header" class="px-5 py-3.5 bg-indigo-600 text-white flex items-center justify-between">
+      <h4 id="keu-sync-modal-title" class="text-sm font-bold flex items-center gap-2">
+        <i class="fas fa-cloud-download-alt"></i> Tarik Data Riil dari Server
+      </h4>
+      <button type="button" onclick="keuCloseSyncBagianModal()" class="text-white/80 hover:text-white">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs">
+        <div>
+          Periode Target: <strong id="keu-sync-modal-periode" class="font-mono text-indigo-600 dark:text-indigo-400">-</strong>
+          <span class="mx-2 text-slate-300">|</span>
+          Target Form: <strong id="keu-sync-modal-bagian-lbl">-</strong>
+        </div>
+        <button type="button" onclick="keuFetchSyncBagianItems()"
+          class="px-3 py-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100">
+          <i class="fas fa-sync-alt mr-1"></i> Muat Ulang Data
+        </button>
+      </div>
+
+      <div id="keu-sync-modal-body" class="max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+        <div class="p-8 text-center text-xs text-slate-500">Menarik data dari server...</div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+          <input type="checkbox" id="keu-sync-replace-mode" checked class="rounded text-indigo-600" />
+          Ganti baris lama pada bagian ini (tidak mengubah bagian lain)
+        </label>
+        <div class="flex gap-2">
+          <button type="button" onclick="keuCloseSyncBagianModal()"
+            class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold">
+            Batal
+          </button>
+          <button type="button" onclick="keuApplySyncBagianItems()" id="keu-btn-insert-sync"
+            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i class="fas fa-check-circle"></i> Masukkan ke Form
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================================
+     MODAL 3: APPROVAL PENGAJUAN KASBON & REIMBURSE KARYAWAN (SINKRON Keuangan2)
+     ============================================================================ -->
+<div id="keu-modal-emp-approval" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-3.5 bg-amber-600 text-white flex items-center justify-between">
+      <h4 class="text-sm font-bold flex items-center gap-2">
+        <i class="fas fa-hand-holding-usd"></i> Antrean Pengajuan Kasbon &amp; Reimburse Karyawan
+      </h4>
+      <button type="button" onclick="keuCloseEmpApprovalModal()" class="text-white/80 hover:text-white">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-xl p-3 text-xs">
+        <span class="text-slate-700 dark:text-slate-300">
+          Menyetujui pengajuan otomatis menambahkan baris pencairan ke <strong>Bagian D</strong> (dan cicilan bulan pertama ke <strong>Bagian B</strong> jika Kasbon).
+        </span>
+        <div class="flex items-center gap-2">
+          <label class="font-bold">Bank Pencairan:</label>
+          <select id="keu-emp-approve-bank" class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg font-bold"></select>
+        </div>
+      </div>
+
+      <div id="keu-emp-approval-body" class="max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+        <div class="p-8 text-center text-xs text-slate-500">Memuat antrean pengajuan karyawan...</div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="keuFetchEmpPendingRequests()"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold">
+          <i class="fas fa-sync-alt mr-1"></i> Muat Ulang
+        </button>
+        <button type="button" onclick="keuCloseEmpApprovalModal()"
+          class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
