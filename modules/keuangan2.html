@@ -1,0 +1,313 @@
+<!-- ============================================================================
+     MODUL KEUANGAN KARYAWAN — PORTAL MANDIRI (E-SLIP, KASBON & REIMBURSE)
+     Sistem: MyCompany Enterprise v14.7
+     File: modules/keuangan2.html (Dimuat dinamis oleh js/keuangan.js)
+     Status: Form & Riwayat Kasbon/Reimburse di-hide sementara
+     ============================================================================ -->
+<div id="keu-restricted-screen" class="hidden space-y-5 text-slate-800 dark:text-slate-100">
+
+  <!-- 1. HEADER PROFIL KARYAWAN & PEMILIH BULAN SLIP -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+    <div class="flex items-start sm:items-center gap-3.5">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0">
+        <i class="fas fa-wallet text-lg"></i>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+            Portal Mandiri Karyawan
+          </span>
+          <span id="emp-keu-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            Menunggu Sinkronisasi...
+          </span>
+        </div>
+        <h2 id="emp-keu-nama" class="text-base md:text-lg font-extrabold text-slate-900 dark:text-white mt-1">
+          Slip Gaji &amp; Kasbon Pribadi
+        </h2>
+        <p id="emp-keu-sub" class="text-xs text-slate-500 dark:text-slate-400">
+          NIK: - • Site: - • Jabatan: -
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+        <i class="fas fa-calendar-alt text-emerald-600 text-xs"></i>
+        <label for="emp-keu-periode" class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Periode:</label>
+        <input type="month" id="emp-keu-periode" onchange="loadEmployeeFinancePortal()"
+          class="bg-transparent text-xs font-extrabold text-slate-900 dark:text-white focus:outline-none cursor-pointer" />
+      </div>
+
+      <button type="button" onclick="loadEmployeeFinancePortal(true)"
+        class="px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5"
+        title="Muat ulang data gaji & status pengajuan">
+        <i class="fas fa-sync-alt"></i> Refresh
+      </button>
+
+      <button type="button" onclick="window.print()"
+        class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
+        <i class="fas fa-print"></i> Cetak / PDF Slip
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 3 KARTU RINGKASAN KEUANGAN PRIBADI -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
+    <!-- KARTU 1: TAKE-HOME PAY -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-emerald-600">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Take-Home Pay (THP) Bersih</span>
+        <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center text-xs">
+          <i class="fas fa-money-bill-wave"></i>
+        </span>
+      </div>
+      <div id="emp-keu-thp" class="text-xl font-extrabold text-emerald-600 mt-1.5 keu-mono-num">Rp 0</div>
+      <div id="emp-keu-thp-info" class="text-[11px] text-slate-400 mt-1">Gaji bersih setelah potongan BPJS, pajak &amp; absensi</div>
+    </div>
+
+    <!-- KARTU 2: SISA KASBON -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-amber-500">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Sisa Pinjaman Kasbon</span>
+        <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 flex items-center justify-center text-xs">
+          <i class="fas fa-hand-holding-usd"></i>
+        </span>
+      </div>
+      <div id="emp-keu-sisa-kasbon" class="text-xl font-extrabold text-amber-600 mt-1.5 keu-mono-num">Rp 0</div>
+      <div id="emp-keu-cicilan-info" class="text-[11px] text-slate-400 mt-1">Potongan cicilan bulan ini: Rp 0</div>
+    </div>
+
+    <!-- KARTU 3: POTONGAN ABSENSI -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 border-l-4 border-l-rose-500">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Potongan Telat / Absen</span>
+        <span class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600 flex items-center justify-center text-xs">
+          <i class="fas fa-user-clock"></i>
+        </span>
+      </div>
+      <div id="emp-keu-denda" class="text-xl font-extrabold text-rose-600 mt-1.5 keu-mono-num">Rp 0</div>
+      <div id="emp-keu-absen-info" class="text-[11px] text-slate-400 mt-1">Sinkron otomatis dari rekap presensi</div>
+    </div>
+  </div>
+
+  <!-- 3. E-SLIP GAJI DIGITAL (FULL WIDTH SAAT FORM PENGAJUAN DI-HIDE) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- E-SLIP GAJI DIGITAL (AREA CETAK KHUSUS KARYAWAN) -->
+    <div id="emp-keu-print-area" class="lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 md:p-6 space-y-4">
+      <!-- KOP SLIP GAJI -->
+      <div class="border-b-2 border-slate-900 dark:border-slate-700 pb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div id="emp-slip-company" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-600">
+            PERUSAHAAN OUTSOURCING
+          </div>
+          <h3 class="text-base font-extrabold uppercase tracking-tight text-slate-900 dark:text-white">
+            Slip Gaji Digital Karyawan (E-PaySlip)
+          </h3>
+        </div>
+        <div class="sm:text-right">
+          <span class="text-[10px] uppercase font-bold text-slate-400 block">Periode Penggajian</span>
+          <span id="emp-slip-periode-lbl" class="text-xs font-mono font-extrabold text-indigo-600 dark:text-indigo-400">-</span>
+        </div>
+      </div>
+
+      <!-- IDENTITAS KARYAWAN DI SLIP -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs">
+        <div>
+          <span class="text-[10px] text-slate-400 block">Nama Karyawan</span>
+          <strong id="emp-slip-id-nama" class="text-slate-900 dark:text-white truncate block">-</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 block">NIK / ID</span>
+          <strong id="emp-slip-id-nik" class="font-mono text-slate-900 dark:text-white block">-</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 block">Site / Unit Proyek</span>
+          <strong id="emp-slip-id-site" class="text-slate-900 dark:text-white truncate block">-</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 block">Kehadiran Aktif</span>
+          <strong id="emp-slip-id-hadir" class="font-mono text-emerald-600 block">0 Hari</strong>
+        </div>
+      </div>
+
+      <!-- RINCIAN PENERIMAAN & POTONGAN -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs pt-1">
+        <!-- KOLOM PENERIMAAN -->
+        <div class="space-y-2.5 bg-emerald-50/30 dark:bg-emerald-950/10 border border-emerald-100 dark:border-emerald-900/40 rounded-xl p-3.5">
+          <div class="font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider border-b border-emerald-200/70 dark:border-emerald-800 pb-1.5 flex items-center justify-between">
+            <span>I. Penerimaan</span>
+            <i class="fas fa-plus-circle"></i>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">Gaji Pokok</span>
+            <strong id="emp-slip-gapok" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">Tunjangan Tetap &amp; Site</span>
+            <strong id="emp-slip-tunj" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">Upah Lembur (Approved)</span>
+            <strong id="emp-slip-lembur" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">Insentif / Bonus</span>
+            <strong id="emp-slip-bonus" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-emerald-200 dark:border-emerald-800 font-extrabold text-emerald-800 dark:text-emerald-300">
+            <span>Total Penerimaan (A)</span>
+            <span id="emp-slip-tot-in" class="font-mono keu-mono-num">Rp 0</span>
+          </div>
+        </div>
+
+        <!-- KOLOM POTONGAN -->
+        <div class="space-y-2.5 bg-rose-50/30 dark:bg-rose-950/10 border border-rose-100 dark:border-rose-900/40 rounded-xl p-3.5">
+          <div class="font-extrabold text-rose-700 dark:text-rose-400 uppercase tracking-wider border-b border-rose-200/70 dark:border-rose-800 pb-1.5 flex items-center justify-between">
+            <span>II. Potongan</span>
+            <i class="fas fa-minus-circle"></i>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">BPJS Kes &amp; TK (Porsi Karyawan)</span>
+            <strong id="emp-slip-bpjs" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">PPh Pasal 21</span>
+            <strong id="emp-slip-pph21" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">Denda Telat / Absen</span>
+            <strong id="emp-slip-denda" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-600 dark:text-slate-300">Cicilan Kasbon &amp; Seragam</span>
+            <strong id="emp-slip-kasbon" class="font-mono keu-mono-num">Rp 0</strong>
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-rose-200 dark:border-rose-800 font-extrabold text-rose-800 dark:text-rose-300">
+            <span>Total Potongan (B)</span>
+            <span id="emp-slip-tot-out" class="font-mono keu-mono-num">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOTAL TAKE HOME PAY -->
+      <div class="p-3.5 bg-slate-900 text-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-extrabold tracking-wide">GAJI BERSIH DITERIMA (A - B)</div>
+          <div id="emp-slip-rek" class="text-[11px] text-slate-400">Transfer Rekening: -</div>
+        </div>
+        <span id="emp-slip-thp-final" class="text-lg font-mono font-extrabold text-emerald-400 keu-mono-num">Rp 0</span>
+      </div>
+
+      <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+        <span>Dokumen ini diterbitkan secara elektronik oleh sistem FinOutsource ERP.</span>
+        <span id="emp-slip-printed-at" class="font-mono">-</span>
+      </div>
+    </div>
+
+    <!-- FORM AJUKAN KASBON / REIMBURSE (DI-HIDE SEMENTARA) -->
+    <div id="emp-req-form-card" class="hidden lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3.5 no-print">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Ajukan Kasbon atau Klaim Reimburse</h3>
+          <p class="text-[11px] text-slate-500">Pengajuan langsung masuk ke antrean verifikasi Finance</p>
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center text-xs">
+          <i class="fas fa-file-signature"></i>
+        </span>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Pengajuan <span class="text-rose-500">*</span></label>
+        <select id="emp-req-jenis" onchange="empOnReqJenisChange()"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold">
+          <option value="REIMBURSE">Klaim Reimburse Operasional (BBM / Parkir / ATK)</option>
+          <option value="KASBON">Pinjaman Kasbon Gaji Karyawan</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Nominal (Rp) <span class="text-rose-500">*</span></label>
+          <input type="number" id="emp-req-nominal" placeholder="150000" min="1000" oninput="empUpdateCicilanPreview()"
+            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-bold" />
+        </div>
+        <div id="emp-req-tenor-wrap" class="hidden">
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Tenor Potong Gaji</label>
+          <select id="emp-req-tenor" onchange="empUpdateCicilanPreview()"
+            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold">
+            <option value="1">1 Bulan (Lunas Gaji Berikutnya)</option>
+            <option value="2">2 Bulan</option>
+            <option value="3">3 Bulan</option>
+            <option value="6">6 Bulan</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="emp-req-cicilan-preview" class="hidden px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-300 font-semibold">
+        Estimasi potongan gaji per bulan: <strong>Rp 0</strong>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Keterangan / Keperluan <span class="text-rose-500">*</span></label>
+        <input type="text" id="emp-req-ket" placeholder="Contoh: Klaim BBM antar dokumen klien site"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+          Lampiran Foto Struk / Nota <span id="emp-req-file-badge" class="text-[10px] font-normal text-indigo-600">(Wajib untuk Reimburse)</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <label class="flex-1 cursor-pointer px-3 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-dashed border-slate-300 dark:border-slate-600 rounded-xl text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
+            <span id="emp-req-file-label" class="truncate"><i class="fas fa-camera mr-1.5 text-indigo-600"></i>Pilih foto struk atau PDF...</span>
+            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold shrink-0">Browse</span>
+            <input type="file" id="emp-req-file" class="hidden" accept="image/*,.pdf" onchange="empHandleProofFileChange(this)" />
+          </label>
+          <button type="button" id="emp-req-file-clear" onclick="empClearProofFile()" class="hidden px-2.5 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold" title="Hapus lampiran">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" id="emp-btn-submit-req" onclick="submitEmpFinanceReq()"
+        class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white rounded-xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5">
+        <i class="fas fa-paper-plane"></i> Kirim Pengajuan ke Finance
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. RIWAYAT PENGAJUAN KASBON & REIMBURSE PRIBADI (DI-HIDE SEMENTARA) -->
+  <div id="emp-req-history-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden no-print">
+    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Pengajuan Kasbon &amp; Reimburse Saya</h3>
+        <p class="text-[11px] text-slate-500">Pantau status persetujuan Finance dan bukti lampiran Anda</p>
+      </div>
+      <span id="emp-req-history-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+        0 Pengajuan
+      </span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[680px] text-xs text-left">
+        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+          <tr>
+            <th class="p-3">Tanggal</th>
+            <th class="p-3">Jenis</th>
+            <th class="p-3">Keterangan</th>
+            <th class="p-3 text-right">Nominal</th>
+            <th class="p-3 text-center">Tenor</th>
+            <th class="p-3 text-center">Bukti</th>
+            <th class="p-3 text-center">Status Finance</th>
+          </tr>
+        </thead>
+        <tbody id="emp-tbody-req-history" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr>
+            <td colspan="7" class="p-8 text-center text-slate-400">Belum ada riwayat pengajuan kasbon atau reimburse.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
