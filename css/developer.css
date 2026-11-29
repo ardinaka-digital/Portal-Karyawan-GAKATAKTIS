@@ -1,0 +1,15 @@
+/* ============================================================================
+   NAMA FILE: css/developer.css (STYLING KONSOL SUPER ADMIN & STORAGE BAR)
+   ============================================================================ */
+
+.dev-mono-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.dev-storage-bar-fill {
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#panel-developer-console table tbody tr {
+  transition: background-color 0.15s ease;
+}
