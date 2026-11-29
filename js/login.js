@@ -186,7 +186,7 @@ function toggleGakaColorMode() {
   syncGakaThemeButtonUI();
 }
 
-// 3. KONTROL AUTENTIKASI & REGISTRASI (TERHUBUNG PENUH DENGAN AppCore & Login.gs)
+// 3. KONTROL AUTENTIKASI & REGISTRASI (100% LIVE SERVER TANPA MODE SIMULASI)
 function switchAuthTab(tabName) {
   const isLogin = tabName === 'login';
   document.getElementById('form-login-box').classList.toggle('hidden', !isLogin);
@@ -221,26 +221,14 @@ function handleAuthRegister(event) {
     ownerPassword: document.getElementById('reg-owner-password').value.trim()
   };
 
-  GakaLoginSplash.show('register');
-
-  if (typeof AppCore === 'undefined' || !AppCore.isGAS) {
-    GakaLoginSplash.completeAndProceed(() => {
-      if (typeof AppNotify !== 'undefined') {
-        AppNotify.toast('Registrasi Berhasil', `Workspace '${payload.companyName}' aktif.`, 'success');
-      }
-      if (typeof AppCore !== 'undefined') {
-        AppCore.enterMainApp({
-          companyId: 'CMP-001-7K4M9X',
-          companyName: payload.companyName,
-          expiredAt: '2026-12-31',
-          links: null,
-          user: { username: payload.ownerUsername, name: payload.ownerName, role: 'OWNER', jabatan: 'Owner Agensi' }
-        });
-      }
-    });
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    if (typeof AppNotify !== 'undefined') {
+      AppNotify.toast('Koneksi Bridge Belum Siap', 'Pastikan js/gas-bridge.js sudah dimuat sebelum login.js.', 'error');
+    }
     return;
   }
 
+  GakaLoginSplash.show('register');
   btn.disabled = true;
   btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengaktifkan Workspace &amp; Mengirim Info...</span>`;
 
@@ -276,26 +264,14 @@ function handleAuthLogin(event) {
   const password = document.getElementById('login-password').value.trim();
   const btn = document.getElementById('btn-login-submit');
 
-  GakaLoginSplash.show('login');
-
-  if (typeof AppCore === 'undefined' || !AppCore.isGAS) {
-    const isDev = username.toLowerCase() === 'kaikai';
-    GakaLoginSplash.completeAndProceed(() => {
-      if (typeof AppCore !== 'undefined') {
-        AppCore.enterMainApp({
-          companyId: isDev ? 'DEV-MASTER' : 'CMP-001-7K4M9X',
-          companyName: isDev ? 'GaKa Taktis Developer Console' : 'PT Batam Karya Utama',
-          expiredAt: isDev ? 'UNLIMITED' : '2026-12-31',
-          links: null,
-          user: isDev
-            ? { username: 'kaikai', name: 'Andi Ramadhan (Developer)', role: 'DEVELOPER', jabatan: 'System Architect' }
-            : { username: username || 'owner', name: 'Andi Ramadhan', role: 'OWNER', jabatan: 'Owner Agensi' }
-        });
-      }
-    });
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    if (typeof AppNotify !== 'undefined') {
+      AppNotify.toast('Koneksi Bridge Belum Siap', 'Pastikan js/gas-bridge.js sudah dimuat sebelum login.js.', 'error');
+    }
     return;
   }
 
+  GakaLoginSplash.show('login');
   btn.disabled = true;
   btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Memverifikasi Akun...</span>`;
 
