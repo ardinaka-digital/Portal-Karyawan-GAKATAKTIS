@@ -1,0 +1,223 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: modules/developer.html (KONSOL SUPER ADMIN: DUMMY GENERATOR & MONITOR) -->
+<!-- ================================================================================ -->
+<div id="panel-developer-console" class="hidden space-y-5">
+
+  <!-- Header & Ringkasan KPI Global -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase">DEVELOPER CONSOLE</span>
+          <span class="text-xs font-mono text-slate-400">Vault &amp; Storage Quota Protected</span>
+        </div>
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Monitoring Perusahaan, Simulasi Dummy, Kuota &amp; Database</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Buat perusahaan dummy siap uji coba (4 Site, 10–20 karyawan acak/site, absensi Jan–Nov 2026 &amp; mutasi bank lengkap).</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openDevCreateDummyModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer">
+          <i class="fa-solid fa-flask-vial"></i> Buat Akun Dummy Simulasi
+        </button>
+        <a id="dev-link-sys-folder" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-folder text-amber-400"></i> Folder Induk Drive
+        </a>
+        <button type="button" onclick="initDeveloperConsole()" class="px-3.5 py-2 rounded-xl bg-office-primary hover:bg-office-primary text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-rotate"></i> Refresh Data
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 Kartu KPI Global -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Perusahaan Terdaftar</p>
+          <h3 id="dev-kpi-total-companies" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 dev-mono-num">0 Perusahaan</h3>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-office-soft text-office-accent flex items-center justify-center text-lg">
+          <i class="fa-solid fa-building"></i>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Seluruh User Lintas PT</p>
+          <h3 id="dev-kpi-total-users" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 dev-mono-num">0 Akun</h3>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-users"></i>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Perusahaan Masa Aktif Habis</p>
+          <h3 id="dev-kpi-expired-count" class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 dev-mono-num">0 Perusahaan</h3>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-calendar-xmark"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Rangkuman Per Perusahaan -->
+    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+          <tr>
+            <th class="p-3">Perusahaan &amp; Owner</th>
+            <th class="p-3">Rangkuman Data</th>
+            <th class="p-3">Kapasitas Penyimpanan</th>
+            <th class="p-3">Aktivitas &amp; Masa Aktif</th>
+            <th class="p-3 text-right">Aksi Manajemen DB</th>
+          </tr>
+        </thead>
+        <tbody id="dev-companies-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat daftar perusahaan terdaftar...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL BUAT AKUN DUMMY SIMULASI LENGKAP -->
+<div id="modal-dev-dummy" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto">
+    <div class="px-5 py-4 bg-emerald-50 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+          <i class="fa-solid fa-flask-vial"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Buat Perusahaan &amp; Akun Dummy Simulasi</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis mengisi 4 database penuh (Jan–Nov 2026) &amp; dapat dihapus kapan saja.</p>
+        </div>
+      </div>
+      <button type="button" onclick="document.getElementById('modal-dev-dummy').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <form onsubmit="handleDevCreateDummy(event)" class="p-5 space-y-3.5 text-sm">
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Perusahaan Simulasi</label>
+        <input type="text" id="dev-dmy-comp-name" required placeholder="Contoh: PT Nusantara Maju [DUMMY]" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        <p class="text-[11px] text-slate-400 mt-1">Tag <b>[DUMMY]</b> akan ditambahkan otomatis bila belum tertulis.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Owner Utama</label>
+          <input type="text" id="dev-dmy-owner-name" required placeholder="Contoh: Ardan Simulasi" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Masa Aktif Awal (Hari)</label>
+          <input type="number" min="1" max="3650" id="dev-dmy-days" value="30" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Username Login Owner</label>
+          <input type="text" id="dev-dmy-username" required oninput="updateDummyUsernamePreview()" placeholder="Contoh: demo01" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Password Semua Akun Dummy</label>
+          <input type="text" id="dev-dmy-password" required placeholder="Contoh: demo123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs">
+        <p class="font-extrabold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-users-gear text-emerald-600 mr-1"></i> Akun &amp; Cakupan Data Dummy yang Otomatis Dibuat:</p>
+        <div id="dev-dmy-preview-box" class="grid grid-cols-2 gap-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+          <span>• HRD: <b>demo01_hrd</b></span>
+          <span>• Finance: <b>demo01_fin</b></span>
+          <span>• Karyawan Site 1: <b>demo01_s1_01..</b></span>
+          <span>• Karyawan Site 2: <b>demo01_s2_..</b></span>
+          <span>• Karyawan Site 3: <b>demo01_s3_..</b></span>
+          <span>• Karyawan Site 4: <b>demo01_s4_..</b></span>
+        </div>
+        <ul class="text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 space-y-0.5 list-disc pl-4">
+          <li><b>4 Project Site</b> aktif dengan masing-masing <b>12–18 karyawan nama acak</b> (total ±55–65 orang).</li>
+          <li><b>Presensi GPS &amp; Keterlambatan</b> terisi penuh dari <b>Januari 2026 s/d November 2026</b> (Hadir, Telat, Lupa Pulang, Cuti, Alpha &amp; Lembur).</li>
+          <li><b>Keuangan &amp; Mutasi Bank</b> lengkap <b>11 Periode (2026-01 s/d 2026-11)</b>: Uang Masuk (Invoice &amp; Mgmt Fee), Uang Keluar (Payroll, BPJS, Ops HO), Akrual PSAK 24 &amp; Kasbon.</li>
+        </ul>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('modal-dev-dummy').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">Batal</button>
+        <button type="submit" id="btn-submit-dev-dummy" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Simulasi Sekarang
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL UBAH MASA AKTIF PERUSAHAAN -->
+<div id="modal-dev-expiry" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Atur Masa Aktif Perusahaan</h3>
+      <button type="button" onclick="document.getElementById('modal-dev-expiry').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <form onsubmit="handleDevSaveExpiry(event)" class="p-5 space-y-4 text-sm">
+      <input type="hidden" id="dev-exp-company-id">
+      <div class="p-3 rounded-xl bg-office-soft border border-office-soft">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Perusahaan Target</p>
+        <p id="dev-exp-company-name" class="font-extrabold text-slate-900 dark:text-white">-</p>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Batas Masa Aktif (YYYY-MM-DD)</label>
+        <input type="date" id="dev-exp-date-input" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="addDevExpiryDays(30)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">+30 Hari</button>
+        <button type="button" onclick="addDevExpiryDays(90)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">+90 Hari</button>
+        <button type="button" onclick="addDevExpiryDays(365)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">+1 Tahun</button>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('modal-dev-expiry').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-office-primary hover:bg-office-primary text-white font-bold cursor-pointer">Simpan Masa Aktif</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL UBAH KUOTA KAPASITAS PENYIMPANAN PERUSAHAAN -->
+<div id="modal-dev-storage" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-hard-drive text-indigo-500 mr-1.5"></i> Atur Batas Penyimpanan</h3>
+      <button type="button" onclick="document.getElementById('modal-dev-storage').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <form onsubmit="handleDevSaveStorage(event)" class="p-5 space-y-4 text-sm">
+      <input type="hidden" id="dev-str-company-id">
+      <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Perusahaan Target</p>
+        <p id="dev-str-company-name" class="font-extrabold text-slate-900 dark:text-white">-</p>
+        <p id="dev-str-current-usage" class="text-xs font-mono text-indigo-700 dark:text-indigo-300 mt-1">Terpakai saat ini: - MB</p>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Batas Kapasitas Penyimpanan (MB)</label>
+        <input type="number" min="10" step="10" id="dev-str-limit-input" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold">
+        <p class="text-[11px] text-slate-400 mt-1">1024 MB = 1 GB. Jika pemakaian mencapai batas, perusahaan wajib menghubungi Developer untuk menambah kapasitas.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="setDevStoragePreset(100)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold cursor-pointer">100 MB (Basic)</button>
+        <button type="button" onclick="setDevStoragePreset(500)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold cursor-pointer">500 MB (Pro)</button>
+        <button type="button" onclick="setDevStoragePreset(2048)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold cursor-pointer">2 GB (Enterprise)</button>
+        <button type="button" onclick="setDevStoragePreset(5120)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold cursor-pointer">5 GB (Unlimited+)</button>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('modal-dev-storage').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Simpan Batas Storage</button>
+      </div>
+    </form>
+  </div>
+</div>
