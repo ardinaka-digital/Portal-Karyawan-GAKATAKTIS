@@ -1,0 +1,1948 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: Presensi.html (KHUSUS TAMPILAN OWNER / OFFICE / MANAJEMEN + ROUTER)   -->
+<!--            REKAP PER SITE, LOADING BAR 0-100%, FAST CACHE, EXPORT EXCEL,         -->
+<!--            SMART FILTER PER BULAN / TANGGAL, POP-UP FOTO IN/OUT & PRESENSI2      -->
+<!-- ================================================================================ -->
+<div id="panel-fase3-presensi" class="hidden flex flex-col gap-3 pb-20 lg:pb-4">
+
+  <!-- Header Ringkas + Loading Progress Bar Real-Time -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 sm:p-4 shadow-sm space-y-2.5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="pres-mode-badge" class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 text-[10px] sm:text-xs font-extrabold uppercase">MONITORING OWNER / OFFICE • REKAP LINTAS SITE</span>
+          <span id="pres-site-pill" class="hidden px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-mono text-[10px] sm:text-xs font-bold">-</span>
+          <span id="pres-today-badge" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Tanggal: -</span>
+        </div>
+        <h2 id="pres-main-heading" class="hidden lg:block text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Rekap Kehadiran Per Site & Persetujuan Lembur</h2>
+        <p id="pres-main-subdesc" class="hidden lg:block text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pilih kotak Site untuk memantau kehadiran seluruh karyawan Office maupun Lapangan, beserta ekspor Excel & persetujuan lembur.</p>
+      </div>
+
+      <!-- Tombol pindah cepat ke Mode Absen Pribadi (HANYA untuk ADMIN/HRD/FINANCE, TIDAK untuk OWNER/OFFICE) -->
+      <button type="button" id="btn-switch-to-emp-mode" onclick="toggleAdminPersonalPresensiMode(true)" class="hidden px-3 py-1.5 rounded-xl bg-office-soft text-office-accent border border-office-soft text-xs font-bold self-start sm:self-auto cursor-pointer">
+        <i class="fa-solid fa-camera-retro mr-1"></i> Absen Pribadi Saya
+      </button>
+    </div>
+
+    <!-- Real-Time Loading Progress Bar (0% - 100%) -->
+    <div id="pres-loading-progress-wrap" class="hidden pt-1 space-y-1">
+      <div class="flex items-center justify-between text-[11px] font-bold">
+        <span id="pres-loading-progress-label" class="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-notch fa-spin text-office-accent"></i> Memuat data presensi...
+        </span>
+        <span id="pres-loading-progress-percent" class="font-mono font-extrabold text-office-accent">0%</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/70 dark:border-slate-700/70">
+        <div id="pres-loading-progress-bar" class="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-600 to-emerald-500 transition-all duration-200 ease-out" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SHELL KHUSUS OWNER / OFFICE / MANAJEMEN (TANPA ABSEN MASUK / PULANG)         -->
+  <!-- ============================================================================ -->
+  <div id="pres-owner-shell" class="hidden flex flex-col gap-4">
+
+    <!-- SUB-TAB 1 (OWNER): REKAP PER SITE + DETAIL LOG + REKAP PER KARYAWAN -->
+    <div id="owner-subtab-riwayat" class="space-y-4 sm:space-y-5">
+
+      <!-- KOTAK PILIHAN PER SITE (SEMUA SITE + SITE A, SITE B, SITE C, DST.) -->
+      <div id="pres-site-selector-section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-map-location-dot text-office-accent"></i>
+              <span>Pilih Site / Lokasi Tugas untuk Rekap Presensi</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Klik kotak <b>Semua Site</b> atau salah satu site di bawah untuk memunculkan dan memfilter rekap presensi site tersebut.</p>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <span id="pres-active-site-label" class="px-3 py-1 rounded-full bg-office-soft text-office-accent text-xs font-extrabold border border-office-soft">Aktif: Semua Site</span>
+          </div>
+        </div>
+
+        <!-- Grid Kartu Site -->
+        <div id="pres-site-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3">
+          <!-- Dirender dinamis oleh renderSiteSelectorCards() -->
+        </div>
+      </div>
+
+      <!-- KPI Ringkasan Log Kehadiran -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+          <span class="text-xs text-slate-400 font-semibold block">Total Catatan Log</span>
+          <b id="kpi-pres-total" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5 block">0</b>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+          <span class="text-xs text-slate-400 font-semibold block">Tepat Waktu (Hadir)</span>
+          <b id="kpi-pres-ontime" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">0</b>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+          <span class="text-xs text-slate-400 font-semibold block">Terlambat / Pulang Awal</span>
+          <b id="kpi-pres-late" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono mt-0.5 block">0</b>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+          <span class="text-xs text-slate-400 font-semibold block">Total Lembur Log</span>
+          <b id="kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-sky-600 dark:text-sky-400 font-mono mt-0.5 block">0 mnt</b>
+        </div>
+      </div>
+
+      <!-- KARTU 1: TABEL DETAIL LOG KEHADIRAN HARIAN -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="pres-riwayat-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Detail Log Kehadiran Harian & Bukti Foto</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Sumber: <code>2_DB_Presensi_GPS</code> &rarr; tab <code>Attendance_Logs</code> (klik thumbnail foto untuk preview pop-up).</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="pres-active-period-chip" class="hidden px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-mono font-bold"></span>
+              <span id="pres-log-count-badge" class="px-3 py-1.5 rounded-xl bg-office-soft text-office-accent text-xs font-extrabold">0 Log</span>
+            </div>
+          </div>
+
+          <div id="pres-office-filter-bar" class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="filter-pres-search" oninput="onPresensiDetailFilterChange()" placeholder="Cari nama, NIK, shift, catatan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-52">
+            </div>
+
+            <!-- SMART PERIOD FILTER: SALAH SATU (PER BULAN ATAU PER TANGGAL) + TOMBOL ADAPTIF -->
+            <div class="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80">
+              <div class="inline-flex rounded-lg bg-slate-200/80 dark:bg-slate-900 p-0.5">
+                <button type="button" id="btn-period-mode-month" onclick="setPresensiPeriodMode('month')" class="px-2.5 py-1 rounded-md font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer">
+                  <i class="fa-regular fa-calendar mr-1 text-office-accent"></i>Per Bulan
+                </button>
+                <button type="button" id="btn-period-mode-date" onclick="setPresensiPeriodMode('date')" class="px-2.5 py-1 rounded-md font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                  <i class="fa-regular fa-calendar-day mr-1"></i>Per Tanggal
+                </button>
+              </div>
+
+              <input type="month" id="filter-pres-month" onchange="syncPresensiPeriodControlsUI(); onPresensiDetailFilterChange();" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-mono font-bold text-xs" title="Filter Per Bulan">
+              <input type="date" id="filter-pres-date" onchange="syncPresensiPeriodControlsUI(); onPresensiDetailFilterChange();" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-mono font-bold text-xs" title="Filter Per Tanggal Spesifik">
+
+              <button type="button" id="btn-pres-period-quick" onclick="applyQuickPresensiPeriod()" class="px-2.5 py-1.5 rounded-lg bg-office-soft text-office-accent hover:opacity-90 font-extrabold transition cursor-pointer" title="Pilih Cepat Periode Berjalan">
+                Bulan Ini
+              </button>
+              <button type="button" id="btn-pres-period-clear" onclick="clearPresensiPeriodValue()" class="hidden px-2 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-900 font-extrabold transition cursor-pointer" title="Hapus Filter Periode">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <select id="filter-pres-status" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Status</option>
+              <option value="HADIR">HADIR (Tepat Waktu)</option>
+              <option value="TERLAMBAT">TERLAMBAT</option>
+              <option value="PULANG_AWAL">PULANG LEBIH AWAL</option>
+            </select>
+            <select id="filter-pres-worktype" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Kategori</option>
+              <option value="REGULER">Office / Reguler</option>
+              <option value="SHIFTER">Lapangan / Shifter</option>
+            </select>
+            <select id="filter-pres-project" onchange="onPresensiProjectDropdownChange(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Lokasi & Project</option>
+            </select>
+            <button type="button" onclick="resetPresensiFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Semua Filter">
+              <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+            </button>
+            <button type="button" onclick="exportPresensiExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i> Excel
+            </button>
+          </div>
+        </div>
+
+        <div id="pres-log-table-scroll" class="overflow-x-auto overflow-y-auto max-h-[440px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+              <tr>
+                <th class="p-3 whitespace-nowrap">Tanggal & Karyawan</th>
+                <th class="p-3 whitespace-nowrap">Kategori, Lokasi & Catatan</th>
+                <th class="p-3 whitespace-nowrap">Jam Masuk / Pulang</th>
+                <th class="p-3 whitespace-nowrap">Telat / Lembur</th>
+                <th class="p-3 whitespace-nowrap">Bukti Foto (Pop-Up)</th>
+                <th class="p-3 whitespace-nowrap">Status</th>
+              </tr>
+            </thead>
+            <tbody id="pres-attendance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr><td colspan="6" class="p-6 text-center text-slate-400">Memuat riwayat presensi...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="pres-log-scroll-info">Menampilkan 0 catatan presensi</span>
+            <button type="button" id="btn-show-all-logs" onclick="showAllAttendanceRows()" class="hidden px-2.5 py-1 rounded-lg bg-office-soft text-office-accent font-extrabold hover:underline cursor-pointer">
+              Tampilkan Semua
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="scrollTableContainer('pres-log-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+              <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+            </button>
+            <button type="button" onclick="scrollTableContainer('pres-log-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+              <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU 2: TABEL REKAP AGREGAT PER KARYAWAN -->
+      <div id="pres-recap-summary-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-users-viewfinder text-office-accent"></i>
+              <span>Rekapitulasi Kehadiran Per Karyawan</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Akumulasi hari hadir, keterlambatan, pulang awal, dan total lembur per pegawai (mengikuti Site & Periode di atas).</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="filter-recap-search" oninput="renderRecapSummaryTable()" placeholder="Cari nama / NIK / jabatan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-52">
+            </div>
+            <select id="filter-recap-flag" onchange="renderRecapSummaryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Kondisi</option>
+              <option value="LATE">Pernah Terlambat</option>
+              <option value="EARLY">Pernah Pulang Awal</option>
+              <option value="OT">Memiliki Lembur</option>
+            </select>
+            <select id="filter-recap-worktype" onchange="renderRecapSummaryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Kategori</option>
+              <option value="REGULER">Office / Reguler</option>
+              <option value="SHIFTER">Lapangan / Shifter</option>
+            </select>
+            <select id="filter-recap-project" onchange="onPresensiProjectDropdownChange(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Lokasi & Project</option>
+            </select>
+            <button type="button" onclick="resetRecapSummaryFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Filter Rekap">
+              <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+            </button>
+            <button type="button" onclick="exportRecapSummaryExcel()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i> Excel Rekap
+            </button>
+            <span id="pres-recap-count-badge" class="px-3 py-2 rounded-xl bg-office-soft text-office-accent font-extrabold">0 Pegawai</span>
+          </div>
+        </div>
+
+        <div id="pres-recap-table-scroll" class="overflow-x-auto overflow-y-auto max-h-[380px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+              <tr>
+                <th class="p-3 whitespace-nowrap">Karyawan & Jabatan</th>
+                <th class="p-3 whitespace-nowrap">Kategori & Penempatan</th>
+                <th class="p-3 text-center whitespace-nowrap">Total Hadir</th>
+                <th class="p-3 text-center whitespace-nowrap">Tepat Waktu</th>
+                <th class="p-3 text-center whitespace-nowrap">Terlambat</th>
+                <th class="p-3 text-center whitespace-nowrap">Pulang Awal</th>
+                <th class="p-3 text-right whitespace-nowrap">Total Lembur</th>
+              </tr>
+            </thead>
+            <tbody id="pres-recap-summary-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr><td colspan="7" class="p-6 text-center text-slate-400">Menghitung rekapitulasi karyawan...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span id="pres-recap-scroll-info">Menampilkan rekap 0 pegawai</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="scrollTableContainer('pres-recap-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+              <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+            </button>
+            <button type="button" onclick="scrollTableContainer('pres-recap-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+              <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SUB-TAB 2 (OWNER): PERSETUJUAN LEMBUR (FULL 12 KOLOM, TANPA FORM AJUKAN) -->
+    <div id="owner-subtab-lembur" class="hidden">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="pres-ot-list-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Daftar Pengajuan & Persetujuan Lembur</h3>
+            <span id="ot-count-badge" class="px-3 py-1 rounded-full bg-office-soft text-office-accent text-xs font-extrabold">0 Pengajuan</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="filter-ot-search" oninput="renderOvertimeTable()" placeholder="Cari nama, NIK, alasan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-48">
+            </div>
+            <input type="month" id="filter-ot-month" onchange="renderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Bulan Lembur">
+            <select id="filter-ot-status" onchange="renderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Status</option>
+              <option value="PENDING">PENDING (Menunggu)</option>
+              <option value="APPROVED">APPROVED (Disetujui)</option>
+              <option value="REJECTED">REJECTED (Ditolak)</option>
+            </select>
+            <select id="filter-ot-project" onchange="renderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+              <option value="ALL">Semua Lokasi & Project</option>
+            </select>
+            <button type="button" onclick="resetOvertimeFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Filter Lembur">
+              <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+            </button>
+            <button type="button" onclick="exportOvertimeExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i> Excel
+            </button>
+          </div>
+        </div>
+
+        <div id="pres-ot-table-scroll" class="overflow-x-auto overflow-y-auto max-h-[440px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+              <tr>
+                <th class="p-3 whitespace-nowrap">Tanggal & Karyawan</th>
+                <th class="p-3 whitespace-nowrap">Jam & Durasi</th>
+                <th class="p-3 whitespace-nowrap">Keterangan & Bukti</th>
+                <th class="p-3 whitespace-nowrap">Status</th>
+                <th class="p-3 text-right whitespace-nowrap">Persetujuan</th>
+              </tr>
+            </thead>
+            <tbody id="pres-overtime-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat daftar pengajuan lembur...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span id="pres-ot-scroll-info">Menampilkan 0 pengajuan lembur</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="scrollTableContainer('pres-ot-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+              <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+            </button>
+            <button type="button" onclick="scrollTableContainer('pres-ot-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+              <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENU NAVIGASI BAWAH KHUSUS OWNER / OFFICE -->
+    <div class="fixed bottom-2 left-3 right-3 z-30 lg:static bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 p-1.5 shadow-xl lg:shadow-sm flex items-center justify-between gap-1.5">
+      <div class="flex flex-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm overflow-x-auto no-scrollbar">
+        <button type="button" onclick="switchOwnerPresensiSubTab('riwayat')" id="owner-tab-riwayat" class="flex-1 px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap">
+          <i class="fa-solid fa-map-location-dot mr-1 text-office-accent"></i> Rekap Per Site
+        </button>
+        <button type="button" onclick="switchOwnerPresensiSubTab('lembur')" id="owner-tab-lembur" class="flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
+          <i class="fa-solid fa-business-time mr-1"></i> Lembur & Approval
+        </button>
+      </div>
+      <button type="button" onclick="initPresensiModule(true)" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Presensi">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- INCLUDE PRESENSI2.HTML (KHUSUS TAMPILAN KARYAWAN)                            -->
+  <!-- ============================================================================ -->
+  <?!= include('Presensi2'); ?>
+
+  <!-- ============================================================================ -->
+  <!-- MODAL POP-UP PREVIEW FOTO PRESENSI & BUKTI LEMBUR (BERSAMA)                  -->
+  <!-- ============================================================================ -->
+  <div id="pres-photo-preview-modal" onclick="if (event.target === this) closePresensiPhotoModal();" class="hidden fixed inset-0 z-[90] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
+      <!-- Header Modal -->
+      <div class="flex items-start justify-between gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="pres-photo-modal-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">FOTO IN</span>
+            <span id="pres-photo-modal-time" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">-</span>
+          </div>
+          <h4 id="pres-photo-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate mt-1">Preview Foto Presensi</h4>
+          <p id="pres-photo-modal-sub" class="text-xs text-slate-500 dark:text-slate-400 truncate">-</p>
+        </div>
+        <button type="button" onclick="closePresensiPhotoModal()" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer" title="Tutup (Esc)">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Area Gambar -->
+      <div class="relative bg-slate-950 flex items-center justify-center min-h-[260px] max-h-[65vh] overflow-hidden">
+        <div id="pres-photo-modal-loading" class="flex flex-col items-center gap-2 text-slate-300 text-xs py-10">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-sky-400"></i>
+          <span>Memuat foto...</span>
+        </div>
+        <img id="pres-photo-modal-img" src="" alt="Bukti Foto Presensi" class="hidden max-w-full max-h-[65vh] object-contain select-none" onload="handlePresensiModalImgLoad()" onerror="handlePresensiModalImgError(this)">
+        <div id="pres-photo-modal-error" class="hidden flex flex-col items-center justify-center text-center gap-2 p-6 text-slate-300 text-xs">
+          <i class="fa-solid fa-image-slash text-3xl text-amber-400"></i>
+          <p class="font-bold text-white">Pratinjau foto tidak dapat dimuat langsung.</p>
+          <p class="text-[11px] text-slate-400">Gunakan tombol Download Gambar di bawah untuk mengunduh foto.</p>
+        </div>
+      </div>
+
+      <!-- Footer Modal: Hanya Download Gambar & Tutup (Tanpa redirect ke Google Drive) -->
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80">
+        <button type="button" id="pres-photo-modal-download-btn" onclick="downloadPresensiModalPhoto()" class="px-3.5 py-2 rounded-xl bg-office-primary hover:opacity-90 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-download"></i> Download Gambar
+        </button>
+        <button type="button" onclick="closePresensiPhotoModal()" class="ml-auto px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  window.presensiState = window.presensiState || {
+    todayDate: '',
+    userWorkType: 'REGULER',
+    userProjectId: 'PRJ-OFFICE',
+    rosterValidFrom: '',
+    rosterValidTo: '',
+    isRosterExpired: false,
+    isCrossDaySession: false,
+    scheduleSource: 'DEFAULT',
+    officeWorkRules: null,
+    weeklySchedule: [],
+    activeShiftId: 'SH-01',
+    activeShift: null,
+    assignedProject: null,
+    allProjects: [],
+    todayMyLog: null,
+    pendingCrossDayLog: null,
+    pendingCrossDayShift: null,
+    attendanceLogs: [],
+    overtimeLogs: [],
+    filteredLogsCache: [],
+    filteredRecapCache: [],
+    filteredOvertimeCache: [],
+    selectedSiteFilter: 'ALL',
+    periodFilterMode: 'month',
+    showAllLogRows: false,
+    forceAdminEmployeeView: false,
+    userCoords: null,
+    isWithinRadius: false,
+    nearestDistance: null,
+    nearestPointLabel: '',
+    mapInstance: null,
+    userMarker: null,
+    cameraStream: null,
+    isCapturingNow: false,
+    clockInterval: null,
+    progressTimer: null,
+    currentProgress: 0,
+    initializedForUsername: ''
+  };
+
+  window.__activePresensiPhotoModalData = null;
+
+  // ============================================================================
+  // HELPER FOTO DRIVE, POP-UP MODAL & CATATAN KONDISI PRESENSI
+  // ============================================================================
+
+  function escapeHtmlSafe(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function extractDriveFileId(rawUrl) {
+    const str = String(rawUrl || '').trim();
+    if (!str) return '';
+    const matchD = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (matchD && matchD[1]) return matchD[1];
+    const matchId = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (matchId && matchId[1]) return matchId[1];
+    const matchLh = str.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+    if (matchLh && matchLh[1]) return matchLh[1];
+    return '';
+  }
+
+  function getDriveThumbnailUrl(rawUrl, size) {
+    const fileId = extractDriveFileId(rawUrl);
+    if (!fileId) return String(rawUrl || '').trim();
+    const w = size || 1200;
+    return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w' + w;
+  }
+
+  function getDriveFallbackUrl(rawUrl) {
+    const fileId = extractDriveFileId(rawUrl);
+    if (!fileId) return String(rawUrl || '').trim();
+    return 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fileId);
+  }
+
+  function getDriveDirectDownloadUrl(rawUrl) {
+    const fileId = extractDriveFileId(rawUrl);
+    if (!fileId) return String(rawUrl || '').trim();
+    return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId);
+  }
+
+  function handlePresensiThumbError(imgEl) {
+    if (!imgEl) return;
+    const fb = imgEl.getAttribute('data-fallback') || '';
+    if (fb && imgEl.getAttribute('data-tried-fb') !== '1') {
+      imgEl.setAttribute('data-tried-fb', '1');
+      imgEl.src = fb;
+      return;
+    }
+    imgEl.style.display = 'none';
+  }
+
+  function handlePresensiModalImgLoad() {
+    const imgEl = document.getElementById('pres-photo-modal-img');
+    const loadEl = document.getElementById('pres-photo-modal-loading');
+    const errEl = document.getElementById('pres-photo-modal-error');
+    if (loadEl) loadEl.classList.add('hidden');
+    if (errEl) errEl.classList.add('hidden');
+    if (imgEl) imgEl.classList.remove('hidden');
+  }
+
+  function handlePresensiModalImgError(imgEl) {
+    if (!imgEl) return;
+    const fb = imgEl.getAttribute('data-fallback') || '';
+    if (fb && imgEl.getAttribute('data-tried-fb') !== '1') {
+      imgEl.setAttribute('data-tried-fb', '1');
+      imgEl.src = fb;
+      return;
+    }
+    const loadEl = document.getElementById('pres-photo-modal-loading');
+    const errEl = document.getElementById('pres-photo-modal-error');
+    if (loadEl) loadEl.classList.add('hidden');
+    imgEl.classList.add('hidden');
+    if (errEl) errEl.classList.remove('hidden');
+  }
+
+  // Tidak memunculkan notifikasi sistem apa pun saat foto tidak absen diklik
+  function notifyMissingPresensiPhoto() {
+    return;
+  }
+
+  function openPresensiPhotoModal(opts) {
+    const modal = document.getElementById('pres-photo-preview-modal');
+    if (!modal || !opts || !opts.photoUrl) return;
+
+    const badgeEl = document.getElementById('pres-photo-modal-badge');
+    const timeEl = document.getElementById('pres-photo-modal-time');
+    const titleEl = document.getElementById('pres-photo-modal-title');
+    const subEl = document.getElementById('pres-photo-modal-sub');
+    const imgEl = document.getElementById('pres-photo-modal-img');
+    const loadEl = document.getElementById('pres-photo-modal-loading');
+    const errEl = document.getElementById('pres-photo-modal-error');
+
+    const kind = String(opts.kind || 'IN').toUpperCase();
+    if (badgeEl) {
+      if (kind === 'OUT') {
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
+        badgeEl.innerText = 'FOTO OUT';
+      } else if (kind === 'OVERTIME') {
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300';
+        badgeEl.innerText = 'BUKTI LEMBUR';
+      } else {
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300';
+        badgeEl.innerText = 'FOTO IN';
+      }
+    }
+
+    if (timeEl) timeEl.innerText = opts.timeLabel || '-';
+    if (titleEl) titleEl.innerText = opts.title || 'Preview Foto Presensi';
+    if (subEl) subEl.innerText = opts.subtitle || '-';
+
+    const safeTitle = String(opts.title || 'foto_presensi').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const safeKind = kind.toLowerCase();
+    window.__activePresensiPhotoModalData = {
+      photoUrl: opts.photoUrl,
+      thumbUrl: getDriveThumbnailUrl(opts.photoUrl, 1600),
+      fallbackUrl: getDriveFallbackUrl(opts.photoUrl),
+      fileName: `${safeKind}_${safeTitle}_${Date.now()}.jpg`
+    };
+
+    if (loadEl) loadEl.classList.remove('hidden');
+    if (errEl) errEl.classList.add('hidden');
+    if (imgEl) {
+      imgEl.classList.add('hidden');
+      imgEl.setAttribute('data-tried-fb', '0');
+      imgEl.setAttribute('data-fallback', getDriveFallbackUrl(opts.photoUrl));
+      imgEl.src = getDriveThumbnailUrl(opts.photoUrl, 1200);
+    }
+
+    modal.classList.remove('hidden');
+  }
+
+  async function downloadPresensiModalPhoto() {
+    const data = window.__activePresensiPhotoModalData;
+    const imgEl = document.getElementById('pres-photo-modal-img');
+    if (!data) return;
+
+    const fileName = data.fileName || 'foto_presensi.jpg';
+    const currentSrc = (imgEl && imgEl.src) ? imgEl.src : (data.thumbUrl || data.photoUrl);
+
+    if (currentSrc && currentSrc.startsWith('data:')) {
+      const a = document.createElement('a');
+      a.href = currentSrc;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+
+    const candidateUrls = [currentSrc, data.fallbackUrl, data.thumbUrl].filter(Boolean);
+    for (let i = 0; i < candidateUrls.length; i++) {
+      try {
+        const resp = await fetch(candidateUrls[i], { mode: 'cors' });
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const objUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = objUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // Fallback langsung ke URL unduhan langsung tanpa membuka tab viewer Drive
+    const directUrl = getDriveDirectDownloadUrl(data.photoUrl);
+    const a = document.createElement('a');
+    a.href = directUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function openPresensiPhotoFromEl(btnEl) {
+    if (!btnEl) return;
+    const raw = btnEl.getAttribute('data-photo-payload') || '';
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(decodeURIComponent(raw));
+      openPresensiPhotoModal(parsed);
+    } catch (e) {}
+  }
+
+  function notifyMissingPhotoFromEl() {
+    return;
+  }
+
+  function closePresensiPhotoModal() {
+    const modal = document.getElementById('pres-photo-preview-modal');
+    const imgEl = document.getElementById('pres-photo-modal-img');
+    if (modal) modal.classList.add('hidden');
+    if (imgEl) {
+      imgEl.src = '';
+      imgEl.classList.add('hidden');
+    }
+    window.__activePresensiPhotoModalData = null;
+  }
+
+  if (!window.__presensiEscListenerBound) {
+    window.__presensiEscListenerBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePresensiPhotoModal();
+    });
+  }
+
+  function buildPresensiPhotoActionHtml(logItem) {
+    const l = logItem || {};
+    const cleanIn = formatCleanTimeWIB(l.clockIn);
+    const cleanOut = formatCleanTimeWIB(l.clockOut);
+    const locLabel = l.projectId === 'PRJ-OFFICE'
+      ? 'PRJ-OFFICE • Kantor Pusat'
+      : `${l.projectId || '-'} • ${l.projectName || ''}`;
+
+    let inHtml = '';
+    if (l.inPhotoUrl) {
+      const thumbIn = getDriveThumbnailUrl(l.inPhotoUrl, 240);
+      const fbIn = getDriveFallbackUrl(l.inPhotoUrl);
+      const payloadIn = encodeURIComponent(JSON.stringify({
+        kind: 'IN',
+        photoUrl: l.inPhotoUrl,
+        title: l.fullName || l.username || 'Karyawan',
+        subtitle: `${l.date || '-'} • ${locLabel}`,
+        timeLabel: cleanIn ? `Masuk ${cleanIn} (${l.inDistM || 0}m)` : 'Absen Masuk'
+      }));
+      inHtml = `<button type="button" data-photo-payload="${payloadIn}" onclick="openPresensiPhotoFromEl(this)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] cursor-pointer transition">
+        <img src="${escapeHtmlSafe(thumbIn)}" data-fallback="${escapeHtmlSafe(fbIn)}" onerror="handlePresensiThumbError(this)" alt="Foto IN" class="w-5 h-5 rounded object-cover border border-emerald-300 dark:border-emerald-700 shrink-0">
+        <span>Foto IN</span>
+      </button>`;
+    } else {
+      inHtml = `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[11px] font-semibold select-none">
+        <i class="fa-regular fa-circle-xmark text-amber-500"></i>
+        <span>Tidak absen IN</span>
+      </span>`;
+    }
+
+    let outHtml = '';
+    if (l.outPhotoUrl) {
+      const thumbOut = getDriveThumbnailUrl(l.outPhotoUrl, 240);
+      const fbOut = getDriveFallbackUrl(l.outPhotoUrl);
+      const payloadOut = encodeURIComponent(JSON.stringify({
+        kind: 'OUT',
+        photoUrl: l.outPhotoUrl,
+        title: l.fullName || l.username || 'Karyawan',
+        subtitle: `${l.date || '-'} • ${locLabel}`,
+        timeLabel: cleanOut ? `Pulang ${cleanOut} (${l.outDistM || 0}m)` : 'Absen Pulang'
+      }));
+      outHtml = `<button type="button" data-photo-payload="${payloadOut}" onclick="openPresensiPhotoFromEl(this)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/70 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-bold text-[11px] cursor-pointer transition">
+        <img src="${escapeHtmlSafe(thumbOut)}" data-fallback="${escapeHtmlSafe(fbOut)}" onerror="handlePresensiThumbError(this)" alt="Foto OUT" class="w-5 h-5 rounded object-cover border border-amber-300 dark:border-amber-700 shrink-0">
+        <span>Foto OUT</span>
+      </button>`;
+    } else {
+      outHtml = `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[11px] font-semibold select-none">
+        <i class="fa-regular fa-circle-xmark text-amber-500"></i>
+        <span>Tidak absen OUT</span>
+      </span>`;
+    }
+
+    return `<div class="flex flex-col items-start gap-1">${inHtml}${outHtml}</div>`;
+  }
+
+  function buildPresensiNotesSummaryHtml(logItem) {
+    const l = logItem || {};
+    const cleanIn = formatCleanTimeWIB(l.clockIn);
+    const cleanOut = formatCleanTimeWIB(l.clockOut);
+    const stUpper = String(l.status || '').toUpperCase();
+    const rawNotes = String(l.notes || '').trim();
+    const tags = [];
+
+    if (!cleanIn) {
+      tags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-bold">Tidak Absen Masuk</span>`);
+    }
+    if (Number(l.lateMin) > 0 || stUpper.indexOf('TERLAMBAT') !== -1) {
+      const mntTxt = Number(l.lateMin) > 0 ? ` (${Number(l.lateMin)} mnt)` : '';
+      tags.push(`<span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-bold">Telat${mntTxt}</span>`);
+    }
+    if (!cleanOut) {
+      tags.push(`<span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold">Tidak Absen Pulang</span>`);
+    } else if (stUpper.indexOf('PULANG AWAL') !== -1 || stUpper.indexOf('PULANG LEBIH AWAL') !== -1 || rawNotes.toLowerCase().indexOf('pulang lebih awal') !== -1) {
+      tags.push(`<span class="px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300 font-bold">Pulang Lebih Awal</span>`);
+    } else {
+      tags.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-bold">Pulang</span>`);
+    }
+
+    const tagsHtml = `<div class="flex flex-wrap gap-1 mt-1">${tags.join('')}</div>`;
+    const noteTextHtml = rawNotes
+      ? `<span class="block text-[11px] text-slate-500 dark:text-slate-400 italic mt-0.5 break-words max-w-[240px]" title="${escapeHtmlSafe(rawNotes)}">Catatan: ${escapeHtmlSafe(rawNotes)}</span>`
+      : '';
+
+    return tagsHtml + noteTextHtml;
+  }
+
+  // ============================================================================
+  // SMART PERIOD FILTER (PER BULAN ATAU PER TANGGAL + TOMBOL ADAPTIF)
+  // ============================================================================
+
+  function syncPresensiPeriodControlsUI() {
+    const st = window.presensiState;
+    const mode = st.periodFilterMode || 'month';
+    const monthBtn = document.getElementById('btn-period-mode-month');
+    const dateBtn = document.getElementById('btn-period-mode-date');
+    const monthInp = document.getElementById('filter-pres-month');
+    const dateInp = document.getElementById('filter-pres-date');
+    const quickBtn = document.getElementById('btn-pres-period-quick');
+    const clearBtn = document.getElementById('btn-pres-period-clear');
+    const chipEl = document.getElementById('pres-active-period-chip');
+
+    const isMonth = mode === 'month';
+    if (monthBtn) {
+      monthBtn.className = isMonth
+        ? 'px-2.5 py-1 rounded-md font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer'
+        : 'px-2.5 py-1 rounded-md font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+    }
+    if (dateBtn) {
+      dateBtn.className = !isMonth
+        ? 'px-2.5 py-1 rounded-md font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer'
+        : 'px-2.5 py-1 rounded-md font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+    }
+
+    if (monthInp) monthInp.classList.toggle('hidden', !isMonth);
+    if (dateInp) dateInp.classList.toggle('hidden', isMonth);
+    if (quickBtn) quickBtn.innerText = isMonth ? 'Bulan Ini' : 'Hari Ini';
+
+    const activeVal = isMonth ? (monthInp?.value || '') : (dateInp?.value || '');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !activeVal);
+    if (chipEl) {
+      if (activeVal) {
+        chipEl.innerText = isMonth ? `Periode: ${activeVal}` : `Tanggal: ${activeVal}`;
+        chipEl.classList.remove('hidden');
+      } else {
+        chipEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function setPresensiPeriodMode(mode) {
+    const st = window.presensiState;
+    const nextMode = mode === 'date' ? 'date' : 'month';
+    st.periodFilterMode = nextMode;
+
+    const monthInp = document.getElementById('filter-pres-month');
+    const dateInp = document.getElementById('filter-pres-date');
+    let changed = false;
+    if (nextMode === 'month' && dateInp && dateInp.value) {
+      dateInp.value = '';
+      changed = true;
+    } else if (nextMode === 'date' && monthInp && monthInp.value) {
+      monthInp.value = '';
+      changed = true;
+    }
+
+    syncPresensiPeriodControlsUI();
+    if (changed) onPresensiDetailFilterChange();
+  }
+
+  function applyQuickPresensiPeriod() {
+    const st = window.presensiState;
+    const mode = st.periodFilterMode || 'month';
+    const baseYmd = st.todayDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    const monthInp = document.getElementById('filter-pres-month');
+    const dateInp = document.getElementById('filter-pres-date');
+
+    if (mode === 'month') {
+      if (monthInp) monthInp.value = baseYmd.slice(0, 7);
+      if (dateInp) dateInp.value = '';
+    } else {
+      if (dateInp) dateInp.value = baseYmd;
+      if (monthInp) monthInp.value = '';
+    }
+    syncPresensiPeriodControlsUI();
+    onPresensiDetailFilterChange();
+  }
+
+  function clearPresensiPeriodValue() {
+    const monthInp = document.getElementById('filter-pres-month');
+    const dateInp = document.getElementById('filter-pres-date');
+    if (monthInp) monthInp.value = '';
+    if (dateInp) dateInp.value = '';
+    syncPresensiPeriodControlsUI();
+    onPresensiDetailFilterChange();
+  }
+
+  // ============================================================================
+  // REAL-TIME LOADING PROGRESS BAR (0% - 100%)
+  // ============================================================================
+
+  function setPresensiLoadingProgress(pct, labelText) {
+    const wrap = document.getElementById('pres-loading-progress-wrap');
+    const bar = document.getElementById('pres-loading-progress-bar');
+    const pctEl = document.getElementById('pres-loading-progress-percent');
+    const lblEl = document.getElementById('pres-loading-progress-label');
+    if (!wrap || !bar || !pctEl) return;
+
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    window.presensiState.currentProgress = clamped;
+    wrap.classList.remove('hidden');
+    bar.style.width = clamped + '%';
+    pctEl.innerText = clamped + '%';
+    if (lblEl && labelText) {
+      lblEl.innerHTML = clamped >= 100
+        ? `<i class="fa-solid fa-circle-check text-emerald-500"></i> ${escapeHtmlSafe(labelText)}`
+        : `<i class="fa-solid fa-circle-notch fa-spin text-office-accent"></i> ${escapeHtmlSafe(labelText)}`;
+    }
+  }
+
+  function startPresensiLoadingProgress(startPct, labelText) {
+    if (window.presensiState.progressTimer) clearInterval(window.presensiState.progressTimer);
+    setPresensiLoadingProgress(startPct, labelText || 'Menghubungkan ke server presensi...');
+
+    window.presensiState.progressTimer = setInterval(() => {
+      const cur = window.presensiState.currentProgress;
+      if (cur >= 88) return;
+      const step = cur < 40 ? 7 : (cur < 70 ? 4 : 1.5);
+      const next = Math.min(88, cur + step);
+      let statusMsg = labelText || 'Memuat data presensi...';
+      if (next >= 30 && next < 60) statusMsg = 'Mengambil log kehadiran & jadwal site...';
+      else if (next >= 60) statusMsg = 'Menyusun rekap per site & karyawan...';
+      setPresensiLoadingProgress(next, statusMsg);
+    }, 180);
+  }
+
+  function finishPresensiLoadingProgress(finalMsg) {
+    if (window.presensiState.progressTimer) {
+      clearInterval(window.presensiState.progressTimer);
+      window.presensiState.progressTimer = null;
+    }
+    setPresensiLoadingProgress(100, finalMsg || 'Data presensi siap (100%)');
+    setTimeout(() => {
+      const wrap = document.getElementById('pres-loading-progress-wrap');
+      if (wrap && window.presensiState.currentProgress >= 100) {
+        wrap.classList.add('hidden');
+      }
+    }, 650);
+  }
+
+  // ============================================================================
+  // HELPER ROLE & ROUTING SHELL (OWNER/OFFICE VS KARYAWAN)
+  // ============================================================================
+
+  function isPureOwnerRole() {
+    const u = window.DB.currentUser;
+    if (!u) return false;
+    const r = String(u.role || '').toUpperCase();
+    return r === 'OWNER' || r === 'OFFICE';
+  }
+
+  function canMonitorAllAttendance() {
+    const u = window.DB.currentUser;
+    return Boolean(u && ['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'FINANCE'].includes(String(u.role || '').toUpperCase()));
+  }
+
+  function shouldRenderOwnerShell() {
+    if (isPureOwnerRole()) return true;
+    if (canMonitorAllAttendance() && !window.presensiState.forceAdminEmployeeView) return true;
+    return false;
+  }
+
+  function toggleAdminPersonalPresensiMode(useEmployeeShell) {
+    if (isPureOwnerRole()) return;
+    window.presensiState.forceAdminEmployeeView = Boolean(useEmployeeShell);
+    renderPresensiShellRouting();
+    if (useEmployeeShell && typeof window.renderPresensiEmployeeUI === 'function') {
+      window.renderPresensiEmployeeUI();
+    } else {
+      renderOwnerPresensiUI();
+    }
+  }
+
+  function renderPresensiShellRouting() {
+    const ownerShell = document.getElementById('pres-owner-shell');
+    const empShell = document.getElementById('pres-employee-shell');
+    const switchEmpBtn = document.getElementById('btn-switch-to-emp-mode');
+    const switchOwnerBtn = document.getElementById('btn-switch-to-owner-mode');
+    const useOwner = shouldRenderOwnerShell();
+
+    if (ownerShell) ownerShell.classList.toggle('hidden', !useOwner);
+    if (empShell) empShell.classList.toggle('hidden', useOwner);
+
+    if (switchEmpBtn) {
+      const canToggle = !isPureOwnerRole() && canMonitorAllAttendance() && useOwner;
+      switchEmpBtn.classList.toggle('hidden', !canToggle);
+    }
+    if (switchOwnerBtn) {
+      const canBack = !isPureOwnerRole() && canMonitorAllAttendance() && !useOwner;
+      switchOwnerBtn.classList.toggle('hidden', !canBack);
+    }
+  }
+
+  function formatCleanTimeWIB(rawVal) {
+    if (!rawVal) return '';
+    const str = String(rawVal).trim();
+    const match = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (match) {
+      return `${String(match[1]).padStart(2, '0')}:${String(match[2]).padStart(2, '0')}:${String(match[3] || '00').padStart(2, '0')}`;
+    }
+    return str;
+  }
+
+  function scrollTableContainer(containerId, direction) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.scrollTo({
+      top: direction === 'top' ? 0 : el.scrollHeight,
+      behavior: 'smooth'
+    });
+  }
+
+  function applyDashboardPayloadToState(res, u) {
+    const st = window.presensiState;
+    st.todayDate = res.todayDate;
+    st.userWorkType = res.userWorkType || u.workType || 'REGULER';
+    st.userProjectId = res.userProjectId || u.projectId || 'PRJ-OFFICE';
+    st.rosterValidFrom = res.rosterValidFrom || '';
+    st.rosterValidTo = res.rosterValidTo || '';
+    st.isRosterExpired = Boolean(res.isRosterExpired);
+    st.isCrossDaySession = Boolean(res.isCrossDaySession);
+    st.scheduleSource = res.scheduleSource || 'DEFAULT';
+    st.officeWorkRules = res.officeWorkRules || null;
+    st.weeklySchedule = res.weeklySchedule || [];
+    st.activeShiftId = res.activeShiftId;
+    st.activeShift = res.activeShift;
+    st.assignedProject = res.assignedProject;
+    st.allProjects = res.allProjects || [];
+    st.todayMyLog = res.todayMyLog;
+    st.pendingCrossDayLog = res.pendingCrossDayLog || null;
+    st.pendingCrossDayShift = res.pendingCrossDayShift || null;
+    st.attendanceLogs = res.attendanceLogs || [];
+    st.overtimeLogs = res.overtimeLogs || [];
+  }
+
+  function initPresensiModule(forceRefresh) {
+    if (!window.DB.currentUser) return;
+
+    const u = window.DB.currentUser;
+    const st = window.presensiState;
+    const pureOwner = isPureOwnerRole();
+
+    if (st.initializedForUsername !== u.username) {
+      st.initializedForUsername = u.username;
+      st.selectedSiteFilter = 'ALL';
+      st.showAllLogRows = false;
+      st.forceAdminEmployeeView = false;
+      if (shouldRenderOwnerShell()) {
+        switchOwnerPresensiSubTab('riwayat');
+      } else if (typeof window.switchPresensiSubTab === 'function') {
+        window.switchPresensiSubTab('absen');
+      }
+    }
+
+    renderPresensiShellRouting();
+
+    if (!pureOwner && typeof window.initPresensiEmployeeBoot === 'function') {
+      window.initPresensiEmployeeBoot();
+    } else if (pureOwner && st.clockInterval) {
+      clearInterval(st.clockInterval);
+      st.clockInterval = null;
+    }
+
+    if (!AppCore.isGAS) {
+      startPresensiLoadingProgress(25, 'Memuat data preview...');
+      const todayYmd = new Date().toISOString().slice(0, 10);
+      st.todayDate = todayYmd;
+      st.userWorkType = u.workType || 'REGULER';
+      st.userProjectId = u.projectId || (st.userWorkType === 'REGULER' ? 'PRJ-OFFICE' : 'PRJ-01');
+      st.rosterValidFrom = u.rosterValidFrom || '';
+      st.rosterValidTo = u.rosterValidTo || '';
+      st.isCrossDaySession = false;
+      st.pendingCrossDayLog = null;
+      st.pendingCrossDayShift = null;
+      st.activeShiftId = st.userWorkType === 'REGULER' ? 'OFFICE-REG' : 'SH-01';
+      st.activeShift = st.userWorkType === 'REGULER'
+        ? { id: 'OFFICE-REG', name: 'Jam Kerja Kantor Reguler', start: '08:00', end: '17:00', spareHours: 2, lateToleranceMin: 15 }
+        : { id: 'SH-01', name: 'Shift Pagi', start: '07:00', end: '15:00', spareHours: 2, lateToleranceMin: 0 };
+
+      const matchedPrj = (window.DB.projects || []).find(p => p.id === st.userProjectId);
+      st.assignedProject = matchedPrj || {
+        id: st.userProjectId,
+        name: st.userProjectId === 'PRJ-OFFICE' ? 'Kantor Pusat (PRJ-OFFICE)' : 'Site Klien Batam Center',
+        isOffice: st.userProjectId === 'PRJ-OFFICE',
+        isUnconfiguredOffice: false,
+        geofencePoints: [{ id: 'PT-01', label: 'Titik Utama', lat: 1.1304, lng: 104.0530, radius: 150 }]
+      };
+      st.allProjects = Array.isArray(window.DB.projects) && window.DB.projects.length > 0
+        ? window.DB.projects
+        : [st.assignedProject];
+
+      renderActivePresensiView();
+      finishPresensiLoadingProgress('Data preview siap (100%)');
+      return;
+    }
+
+    // Instant Hydration dari LocalStorage V2 (0ms render)
+    const localCacheKey = `PRES_FAST_V3_${window.DB.companyId}_${u.username}`;
+    let hasWarmCache = false;
+    if (!forceRefresh) {
+      try {
+        const cachedRaw = localStorage.getItem(localCacheKey);
+        if (cachedRaw) {
+          const parsedCache = JSON.parse(cachedRaw);
+          if (parsedCache && parsedCache.todayDate === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })) {
+            applyDashboardPayloadToState(parsedCache, u);
+            renderActivePresensiView();
+            hasWarmCache = true;
+          }
+        }
+      } catch (e) {}
+    }
+
+    startPresensiLoadingProgress(
+      hasWarmCache ? 20 : 8,
+      hasWarmCache ? 'Menyinkronkan data terbaru di latar belakang...' : 'Menghubungi server presensi...'
+    );
+
+    AppCore.setSyncIndicator('saving');
+    google.script.run
+      .withSuccessHandler((res) => {
+        AppCore.setSyncIndicator('synced');
+        if (res && res.success) {
+          setPresensiLoadingProgress(94, 'Memproses tampilan rekap per site...');
+          applyDashboardPayloadToState(res, u);
+          try {
+            localStorage.setItem(localCacheKey, JSON.stringify({
+              todayDate: res.todayDate,
+              userWorkType: res.userWorkType,
+              userProjectId: res.userProjectId,
+              rosterValidFrom: res.rosterValidFrom,
+              rosterValidTo: res.rosterValidTo,
+              isRosterExpired: res.isRosterExpired,
+              isCrossDaySession: res.isCrossDaySession,
+              scheduleSource: res.scheduleSource,
+              officeWorkRules: res.officeWorkRules,
+              weeklySchedule: res.weeklySchedule,
+              activeShiftId: res.activeShiftId,
+              activeShift: res.activeShift,
+              assignedProject: res.assignedProject,
+              allProjects: res.allProjects,
+              todayMyLog: res.todayMyLog,
+              pendingCrossDayLog: res.pendingCrossDayLog,
+              pendingCrossDayShift: res.pendingCrossDayShift,
+              attendanceLogs: (res.attendanceLogs || []).slice(0, 350),
+              overtimeLogs: (res.overtimeLogs || []).slice(0, 150)
+            }));
+          } catch (e) {}
+
+          requestAnimationFrame(() => {
+            renderActivePresensiView();
+            if (!pureOwner && st.userCoords && typeof window.evaluateGpsCoordsAgainstProject === 'function') {
+              window.evaluateGpsCoordsAgainstProject(st.userCoords.lat, st.userCoords.lng);
+            }
+            finishPresensiLoadingProgress('Sinkronisasi selesai (100%)');
+          });
+        } else {
+          finishPresensiLoadingProgress('Gagal memuat data');
+          AppNotify.toast('Gagal Memuat Presensi', res?.message || 'Tidak dapat memuat data presensi.', 'error');
+        }
+      })
+      .withFailureHandler((err) => {
+        AppCore.setSyncIndicator('sandbox');
+        finishPresensiLoadingProgress('Koneksi gagal');
+        AppNotify.toast('Error Server', String(err), 'error');
+      })
+      .loadPresensiDashboard(window.DB.companyId, u.username, u.role);
+  }
+
+  function renderActivePresensiView() {
+    renderPresensiShellRouting();
+    if (shouldRenderOwnerShell()) {
+      renderOwnerPresensiUI();
+    } else if (typeof window.renderPresensiEmployeeUI === 'function') {
+      window.renderPresensiEmployeeUI();
+    }
+  }
+
+  function switchOwnerPresensiSubTab(tab) {
+    ['riwayat', 'lembur'].forEach(k => {
+      const panel = document.getElementById(`owner-subtab-${k}`);
+      const btn = document.getElementById(`owner-tab-${k}`);
+      const active = k === tab;
+      if (panel) panel.classList.toggle('hidden', !active);
+      if (btn) {
+        btn.className = active
+          ? 'flex-1 px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap'
+          : 'flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap';
+      }
+    });
+  }
+
+  function populateProjectDropdownOptions(selectId) {
+    const selEl = document.getElementById(selectId);
+    const allPrj = window.presensiState.allProjects;
+    if (!selEl || !Array.isArray(allPrj)) return;
+    const prevVal = selEl.value;
+    selEl.innerHTML = `<option value="ALL">Semua Lokasi & Project</option>` +
+      allPrj.map(p => `<option value="${escapeHtmlSafe(p.id)}">${escapeHtmlSafe(p.id)} — ${escapeHtmlSafe(p.name)}</option>`).join('');
+    if (prevVal) selEl.value = prevVal;
+  }
+
+  // ============================================================================
+  // KARTU PEMILIH PER SITE (SEMUA SITE + SITE A, SITE B, SITE C, DST.)
+  // ============================================================================
+
+  function selectSiteForRecap(projectId) {
+    const st = window.presensiState;
+    st.selectedSiteFilter = projectId || 'ALL';
+    st.showAllLogRows = false;
+
+    const prjSel = document.getElementById('filter-pres-project');
+    const recapSel = document.getElementById('filter-recap-project');
+    if (prjSel) prjSel.value = st.selectedSiteFilter;
+    if (recapSel) recapSel.value = st.selectedSiteFilter;
+
+    renderSiteSelectorCards();
+    renderAttendanceHistoryTable();
+    renderRecapSummaryTable();
+  }
+
+  function onPresensiProjectDropdownChange(projectId) {
+    selectSiteForRecap(projectId || 'ALL');
+  }
+
+  function renderSiteSelectorCards() {
+    const section = document.getElementById('pres-site-selector-section');
+    const grid = document.getElementById('pres-site-cards-grid');
+    const activeLbl = document.getElementById('pres-active-site-label');
+    if (!section || !grid) return;
+
+    const st = window.presensiState;
+    const monthFilter = document.getElementById('filter-pres-month')?.value || '';
+    const dateFilter = document.getElementById('filter-pres-date')?.value || '';
+    const logs = (st.attendanceLogs || []).filter(l => {
+      if (monthFilter && !String(l.date || '').startsWith(monthFilter)) return false;
+      if (dateFilter && String(l.date || '') !== dateFilter) return false;
+      return true;
+    });
+
+    const siteMap = {};
+    (st.allProjects || []).forEach(p => {
+      siteMap[p.id] = {
+        id: p.id,
+        name: p.name || p.id,
+        isOffice: p.id === 'PRJ-OFFICE' || Boolean(p.isOffice),
+        totalLogs: 0,
+        onTime: 0,
+        issues: 0,
+        usersSet: new Set()
+      };
+    });
+
+    let globalOnTime = 0;
+    let globalIssues = 0;
+    const globalUsers = new Set();
+
+    logs.forEach(l => {
+      const pid = l.projectId || 'PRJ-OFFICE';
+      if (!siteMap[pid]) {
+        siteMap[pid] = {
+          id: pid,
+          name: l.projectName || pid,
+          isOffice: pid === 'PRJ-OFFICE',
+          totalLogs: 0,
+          onTime: 0,
+          issues: 0,
+          usersSet: new Set()
+        };
+      }
+      const item = siteMap[pid];
+      item.totalLogs += 1;
+      const stUpper = String(l.status || 'HADIR').toUpperCase();
+      if (stUpper === 'HADIR') {
+        item.onTime += 1;
+        globalOnTime += 1;
+      } else {
+        item.issues += 1;
+        globalIssues += 1;
+      }
+      if (l.username) {
+        item.usersSet.add(l.username);
+        globalUsers.add(l.username);
+      }
+    });
+
+    const selected = st.selectedSiteFilter || 'ALL';
+    if (activeLbl) {
+      if (selected === 'ALL') {
+        activeLbl.innerText = 'Aktif: Semua Site';
+      } else {
+        const chosen = siteMap[selected];
+        activeLbl.innerText = `Aktif: ${chosen ? chosen.name : selected}`;
+      }
+    }
+
+    const siteList = Object.values(siteMap).sort((a, b) => {
+      if (a.isOffice && !b.isOffice) return -1;
+      if (!a.isOffice && b.isOffice) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    const renderCardHtml = (opts) => {
+      const isActive = selected === opts.id;
+      const activeCls = isActive
+        ? 'bg-office-primary text-white border-office-primary shadow-md ring-2 ring-offset-1 ring-sky-400 dark:ring-offset-slate-900'
+        : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700';
+      const subCls = isActive ? 'text-white/80' : 'text-slate-500 dark:text-slate-400';
+      const pillCls = isActive
+        ? 'bg-white/20 text-white'
+        : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200';
+
+      return `
+        <button type="button" onclick="selectSiteForRecap('${escapeHtmlSafe(opts.id)}')" class="text-left p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-2 ${activeCls}">
+          <div class="flex items-start justify-between gap-1.5 w-full">
+            <div class="min-w-0">
+              <span class="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded ${pillCls}">${escapeHtmlSafe(opts.badgeText)}</span>
+              <p class="text-xs sm:text-sm font-extrabold truncate mt-1.5" title="${escapeHtmlSafe(opts.title)}">${escapeHtmlSafe(opts.title)}</p>
+            </div>
+            <i class="fa-solid ${opts.icon} text-sm shrink-0 opacity-85 mt-0.5"></i>
+          </div>
+          <div class="flex items-center justify-between text-[11px] pt-1.5 border-t ${isActive ? 'border-white/20' : 'border-slate-200 dark:border-slate-700'} w-full">
+            <span class="font-mono font-extrabold">${opts.totalLogs} Log</span>
+            <span class="${subCls} font-semibold">${opts.userCount} Org</span>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] font-mono ${subCls}">
+            <span><i class="fa-solid fa-check mr-0.5"></i>${opts.onTime}</span>
+            <span><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>${opts.issues}</span>
+          </div>
+        </button>
+      `;
+    };
+
+    const allCardHtml = renderCardHtml({
+      id: 'ALL',
+      badgeText: 'SEMUA SITE',
+      title: 'Semua Site & Office',
+      icon: 'fa-layer-group',
+      totalLogs: logs.length,
+      userCount: globalUsers.size,
+      onTime: globalOnTime,
+      issues: globalIssues
+    });
+
+    const perSiteHtml = siteList.map(s => renderCardHtml({
+      id: s.id,
+      badgeText: s.id,
+      title: s.name,
+      icon: s.isOffice ? 'fa-building' : 'fa-location-dot',
+      totalLogs: s.totalLogs,
+      userCount: s.usersSet.size,
+      onTime: s.onTime,
+      issues: s.issues
+    })).join('');
+
+    grid.innerHTML = allCardHtml + perSiteHtml;
+  }
+
+  function renderOwnerPresensiUI() {
+    const st = window.presensiState;
+    const badgeEl = document.getElementById('pres-mode-badge');
+    const sitePillEl = document.getElementById('pres-site-pill');
+    const headEl = document.getElementById('pres-main-heading');
+    const subEl = document.getElementById('pres-main-subdesc');
+    const todayEl = document.getElementById('pres-today-badge');
+
+    if (badgeEl) {
+      badgeEl.className = 'px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 text-[10px] sm:text-xs font-extrabold uppercase';
+      badgeEl.innerText = isPureOwnerRole()
+        ? 'MONITORING OWNER / OFFICE • REKAP LINTAS SITE'
+        : 'MANAJEMEN • REKAP LINTAS SITE';
+    }
+    if (sitePillEl) sitePillEl.classList.add('hidden');
+    if (headEl) headEl.innerText = 'Rekap Kehadiran Per Site & Persetujuan Lembur';
+    if (subEl) subEl.innerText = 'Pilih kotak Site di bawah untuk memantau kehadiran karyawan Office maupun Lapangan beserta ekspor Excel.';
+    if (todayEl) todayEl.innerText = `Tanggal: ${st.todayDate || '-'}`;
+
+    populateProjectDropdownOptions('filter-pres-project');
+    populateProjectDropdownOptions('filter-recap-project');
+    populateProjectDropdownOptions('filter-ot-project');
+
+    if (st.selectedSiteFilter) {
+      const prjSel = document.getElementById('filter-pres-project');
+      const recapSel = document.getElementById('filter-recap-project');
+      if (prjSel) prjSel.value = st.selectedSiteFilter;
+      if (recapSel) recapSel.value = st.selectedSiteFilter;
+    }
+
+    syncPresensiPeriodControlsUI();
+    renderSiteSelectorCards();
+    onPresensiDetailFilterChange();
+    renderOvertimeTable();
+  }
+
+  // ============================================================================
+  // FILTER, PENCARIAN & RENDER TABEL DETAIL LOG + REKAP PER KARYAWAN
+  // ============================================================================
+
+  function onPresensiDetailFilterChange() {
+    window.presensiState.showAllLogRows = false;
+    syncPresensiPeriodControlsUI();
+    renderSiteSelectorCards();
+    renderAttendanceHistoryTable();
+    renderRecapSummaryTable();
+  }
+
+  function showAllAttendanceRows() {
+    window.presensiState.showAllLogRows = true;
+    renderAttendanceHistoryTable();
+  }
+
+  function resetPresensiFilters() {
+    const s = document.getElementById('filter-pres-search');
+    const m = document.getElementById('filter-pres-month');
+    const d = document.getElementById('filter-pres-date');
+    const st = document.getElementById('filter-pres-status');
+    const wt = document.getElementById('filter-pres-worktype');
+    const prj = document.getElementById('filter-pres-project');
+    if (s) s.value = '';
+    if (m) m.value = '';
+    if (d) d.value = '';
+    if (st) st.value = 'ALL';
+    if (wt) wt.value = 'ALL';
+    if (prj) prj.value = 'ALL';
+    syncPresensiPeriodControlsUI();
+    selectSiteForRecap('ALL');
+  }
+
+  function renderAttendanceHistoryTable() {
+    const tbody = document.getElementById('pres-attendance-table-body');
+    const badge = document.getElementById('pres-log-count-badge');
+    const scrollInfo = document.getElementById('pres-log-scroll-info');
+    const showAllBtn = document.getElementById('btn-show-all-logs');
+    if (!tbody) return;
+
+    const st = window.presensiState;
+    const searchQ = (document.getElementById('filter-pres-search')?.value || '').trim().toLowerCase();
+    const monthFilter = document.getElementById('filter-pres-month')?.value || '';
+    const dateFilter = document.getElementById('filter-pres-date')?.value || '';
+    const statusFilter = document.getElementById('filter-pres-status')?.value || 'ALL';
+    const wtFilter = document.getElementById('filter-pres-worktype')?.value || 'ALL';
+    const prjFilter = document.getElementById('filter-pres-project')?.value || st.selectedSiteFilter || 'ALL';
+
+    const allTotal = (st.attendanceLogs || []).length;
+    const logs = (st.attendanceLogs || []).filter(l => {
+      if (wtFilter !== 'ALL' && l.workType !== wtFilter) return false;
+      if (prjFilter !== 'ALL' && l.projectId !== prjFilter) return false;
+      if (monthFilter && !String(l.date || '').startsWith(monthFilter)) return false;
+      if (dateFilter && String(l.date || '') !== dateFilter) return false;
+
+      const stUpper = String(l.status || 'HADIR').toUpperCase();
+      if (statusFilter === 'HADIR' && stUpper !== 'HADIR') return false;
+      if (statusFilter === 'TERLAMBAT' && stUpper.indexOf('TERLAMBAT') === -1) return false;
+      if (statusFilter === 'PULANG_AWAL' && stUpper.indexOf('PULANG') === -1) return false;
+
+      if (searchQ) {
+        const hay = `${l.fullName} ${l.username} ${l.jabatan} ${l.projectName} ${l.shiftId} ${l.notes} ${l.date}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    st.filteredLogsCache = logs;
+    if (badge) badge.innerText = `${logs.length} Log`;
+
+    const kpiTotal = document.getElementById('kpi-pres-total');
+    const kpiOntime = document.getElementById('kpi-pres-ontime');
+    const kpiLate = document.getElementById('kpi-pres-late');
+    const kpiOt = document.getElementById('kpi-pres-otmin');
+
+    let cntOnTime = 0;
+    let cntLate = 0;
+    let totalOt = 0;
+    for (let i = 0; i < logs.length; i++) {
+      const item = logs[i];
+      if (String(item.status || '').toUpperCase() === 'HADIR') cntOnTime++;
+      else cntLate++;
+      totalOt += Number(item.overtimeMin) || 0;
+    }
+
+    if (kpiTotal) kpiTotal.innerText = String(logs.length);
+    if (kpiOntime) kpiOntime.innerText = String(cntOnTime);
+    if (kpiLate) kpiLate.innerText = String(cntLate);
+    if (kpiOt) kpiOt.innerText = `${totalOt} mnt`;
+
+    if (logs.length === 0) {
+      if (scrollInfo) scrollInfo.innerText = `Menampilkan 0 dari ${allTotal} catatan presensi`;
+      if (showAllBtn) showAllBtn.classList.add('hidden');
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada catatan presensi pada filter yang dipilih.</td></tr>`;
+      return;
+    }
+
+    const MAX_INITIAL_ROWS = 150;
+    const isCapped = !st.showAllLogRows && logs.length > MAX_INITIAL_ROWS;
+    const visibleLogs = isCapped ? logs.slice(0, MAX_INITIAL_ROWS) : logs;
+
+    if (scrollInfo) {
+      scrollInfo.innerText = isCapped
+        ? `Menampilkan ${visibleLogs.length} terbaru dari ${logs.length} log (Total DB: ${allTotal})`
+        : `Menampilkan ${logs.length} dari ${allTotal} catatan presensi`;
+    }
+    if (showAllBtn) {
+      showAllBtn.classList.toggle('hidden', !isCapped);
+      if (isCapped) showAllBtn.innerText = `Tampilkan Semua (${logs.length} Log)`;
+    }
+
+    tbody.innerHTML = visibleLogs.map(l => {
+      const stUpper = String(l.status || 'HADIR').toUpperCase();
+      let statusBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-xs">${escapeHtmlSafe(stUpper)}</span>`;
+      if (stUpper.indexOf('PULANG') !== -1 || stUpper.indexOf('TANPA MASUK') !== -1) {
+        statusBadge = `<span class="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-300 font-bold text-xs">${escapeHtmlSafe(stUpper)}</span>`;
+      } else if (stUpper === 'TERLAMBAT') {
+        statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs">TERLAMBAT</span>`;
+      }
+
+      const catBadge = l.workType === 'SHIFTER'
+        ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-bold">LAPANGAN • SHIFTER</span>`
+        : `<span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-[11px] font-bold">OFFICE • REGULER</span>`;
+
+      const locLabel = l.projectId === 'PRJ-OFFICE'
+        ? 'PRJ-OFFICE • Kantor Pusat'
+        : `${l.projectId} • ${l.projectName}`;
+
+      const cleanIn = formatCleanTimeWIB(l.clockIn);
+      const cleanOut = formatCleanTimeWIB(l.clockOut);
+      const photoActionsHtml = buildPresensiPhotoActionHtml(l);
+      const notesSummaryHtml = buildPresensiNotesSummaryHtml(l);
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3">
+            <span class="font-mono font-bold text-slate-900 dark:text-white block">${escapeHtmlSafe(l.date)}</span>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 block">${escapeHtmlSafe(l.fullName)}</span>
+            <span class="text-[11px] text-slate-400">${escapeHtmlSafe(l.jabatan || l.username)}</span>
+          </td>
+          <td class="p-3 text-xs space-y-1">
+            <div>${catBadge}</div>
+            <span class="block font-mono font-bold text-slate-700 dark:text-slate-300">${escapeHtmlSafe(locLabel)}</span>
+            <span class="text-slate-500">Jadwal: ${escapeHtmlSafe(l.shiftId)}</span>
+            ${notesSummaryHtml}
+          </td>
+          <td class="p-3 font-mono text-xs whitespace-nowrap">
+            <span class="block text-emerald-600 dark:text-emerald-400 font-bold">IN: ${cleanIn || '-'} ${cleanIn ? '(' + l.inDistM + 'm)' : ''}</span>
+            <span class="block text-amber-600 dark:text-amber-400 font-bold">OUT: ${cleanOut || '-'} ${cleanOut ? '(' + l.outDistM + 'm)' : ''}</span>
+          </td>
+          <td class="p-3 text-xs whitespace-nowrap">
+            <span class="block ${l.lateMin > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'}">Telat: ${l.lateMin} mnt</span>
+            <span class="block ${l.overtimeMin > 0 ? 'text-blue-600 font-bold' : 'text-slate-400'}">Lembur: ${l.overtimeMin} mnt</span>
+          </td>
+          <td class="p-3 text-xs whitespace-nowrap">${photoActionsHtml}</td>
+          <td class="p-3 whitespace-nowrap">${statusBadge}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function resetRecapSummaryFilters() {
+    const s = document.getElementById('filter-recap-search');
+    const f = document.getElementById('filter-recap-flag');
+    const wt = document.getElementById('filter-recap-worktype');
+    const prj = document.getElementById('filter-recap-project');
+    if (s) s.value = '';
+    if (f) f.value = 'ALL';
+    if (wt) wt.value = 'ALL';
+    if (prj) prj.value = 'ALL';
+    selectSiteForRecap('ALL');
+  }
+
+  function renderRecapSummaryTable() {
+    const tbody = document.getElementById('pres-recap-summary-body');
+    const badge = document.getElementById('pres-recap-count-badge');
+    const scrollInfo = document.getElementById('pres-recap-scroll-info');
+    if (!tbody) return;
+
+    const st = window.presensiState;
+    const monthFilter = document.getElementById('filter-pres-month')?.value || '';
+    const dateFilter = document.getElementById('filter-pres-date')?.value || '';
+
+    const recapSearch = (document.getElementById('filter-recap-search')?.value || '').trim().toLowerCase();
+    const recapFlag = document.getElementById('filter-recap-flag')?.value || 'ALL';
+    const recapWt = document.getElementById('filter-recap-worktype')?.value || 'ALL';
+    const recapPrj = document.getElementById('filter-recap-project')?.value || st.selectedSiteFilter || 'ALL';
+
+    const byUserMap = {};
+    (st.attendanceLogs || []).forEach(l => {
+      if (monthFilter && !String(l.date || '').startsWith(monthFilter)) return;
+      if (dateFilter && String(l.date || '') !== dateFilter) return;
+
+      const pid = l.projectId || 'PRJ-OFFICE';
+      const key = `${String(l.username || l.fullName || 'unknown').toLowerCase()}::${pid}`;
+      if (!byUserMap[key]) {
+        byUserMap[key] = {
+          username: l.username,
+          fullName: l.fullName || l.username,
+          jabatan: l.jabatan || '-',
+          workType: l.workType || 'REGULER',
+          projectId: pid,
+          projectName: l.projectName || 'Kantor Pusat (PRJ-OFFICE)',
+          totalDays: 0,
+          onTimeDays: 0,
+          lateDays: 0,
+          totalLateMin: 0,
+          earlyOutDays: 0,
+          totalOvertimeMin: 0
+        };
+      }
+
+      const acc = byUserMap[key];
+      acc.totalDays += 1;
+      const stUpper = String(l.status || 'HADIR').toUpperCase();
+      if (stUpper === 'HADIR') {
+        acc.onTimeDays += 1;
+      }
+      if (stUpper.indexOf('TERLAMBAT') !== -1 || Number(l.lateMin) > 0) {
+        acc.lateDays += 1;
+        acc.totalLateMin += Number(l.lateMin) || 0;
+      }
+      if (stUpper.indexOf('PULANG') !== -1) {
+        acc.earlyOutDays += 1;
+      }
+      acc.totalOvertimeMin += Number(l.overtimeMin) || 0;
+    });
+
+    const allRecaps = Object.values(byUserMap);
+    const filteredRecaps = allRecaps.filter(r => {
+      if (recapWt !== 'ALL' && r.workType !== recapWt) return false;
+      if (recapPrj !== 'ALL' && r.projectId !== recapPrj) return false;
+      if (recapFlag === 'LATE' && r.lateDays === 0) return false;
+      if (recapFlag === 'EARLY' && r.earlyOutDays === 0) return false;
+      if (recapFlag === 'OT' && r.totalOvertimeMin === 0) return false;
+      if (recapSearch) {
+        const hay = `${r.fullName} ${r.username} ${r.jabatan} ${r.projectName} ${r.projectId}`.toLowerCase();
+        if (!hay.includes(recapSearch)) return false;
+      }
+      return true;
+    }).sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+    st.filteredRecapCache = filteredRecaps;
+    if (badge) badge.innerText = `${filteredRecaps.length} Pegawai`;
+    if (scrollInfo) scrollInfo.innerText = `Menampilkan rekap ${filteredRecaps.length} dari ${allRecaps.length} entri pegawai`;
+
+    if (filteredRecaps.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data rekap karyawan pada site / filter yang dipilih.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filteredRecaps.map(r => {
+      const catBadge = r.workType === 'SHIFTER'
+        ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">SHIFTER</span>`
+        : `<span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-[10px] font-bold">REGULER</span>`;
+
+      const locText = r.projectId === 'PRJ-OFFICE' ? 'PRJ-OFFICE • Kantor Pusat' : `${r.projectId} • ${r.projectName}`;
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3">
+            <span class="font-bold text-slate-900 dark:text-white block">${escapeHtmlSafe(r.fullName)}</span>
+            <span class="text-[11px] text-slate-400 font-mono">${escapeHtmlSafe(r.username)} • ${escapeHtmlSafe(r.jabatan)}</span>
+          </td>
+          <td class="p-3 text-xs space-y-1">
+            <div>${catBadge}</div>
+            <span class="block font-mono text-slate-600 dark:text-slate-300">${escapeHtmlSafe(locText)}</span>
+          </td>
+          <td class="p-3 text-center font-mono font-extrabold text-slate-900 dark:text-white">${r.totalDays} hari</td>
+          <td class="p-3 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">${r.onTimeDays} hari</td>
+          <td class="p-3 text-center font-mono text-xs">
+            ${r.lateDays > 0
+              ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">${r.lateDays}x (${r.totalLateMin} mnt)</span>`
+              : `<span class="text-slate-400">0x</span>`}
+          </td>
+          <td class="p-3 text-center font-mono text-xs">
+            ${r.earlyOutDays > 0
+              ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-bold">${r.earlyOutDays}x</span>`
+              : `<span class="text-slate-400">0x</span>`}
+          </td>
+          <td class="p-3 text-right font-mono font-bold ${r.totalOvertimeMin > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">
+            ${r.totalOvertimeMin} mnt
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // ============================================================================
+  // EKSPOR EXCEL (.XLSX / EXCEL SPREADSHEETML .XLS TANPA CSV)
+  // ============================================================================
+
+  function escapeXmlExcelValue(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function downloadPresensiExcelFile(fileBaseName, sheetName, headers, dataRows) {
+    if (typeof window.XLSX !== 'undefined' && window.XLSX && window.XLSX.utils) {
+      const aoa = [headers].concat(dataRows);
+      const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+      const wb = window.XLSX.utils.book_new();
+      window.XLSX.utils.book_append_sheet(wb, ws, String(sheetName || 'Data').slice(0, 31));
+      window.XLSX.writeFile(wb, `${fileBaseName}.xlsx`);
+      return;
+    }
+
+    const safeSheet = escapeXmlExcelValue(String(sheetName || 'Data').slice(0, 31));
+    const headerRowXml = `<Row ss:AutoFitHeight="1" ss:Height="24">${
+      headers.map(h => `<Cell ss:StyleID="sHeader"><Data ss:Type="String">${escapeXmlExcelValue(h)}</Data></Cell>`).join('')
+    }</Row>`;
+
+    const bodyRowsXml = dataRows.map(row => {
+      const cells = row.map(val => {
+        if (typeof val === 'number' && !isNaN(val)) {
+          return `<Cell ss:StyleID="sNum"><Data ss:Type="Number">${val}</Data></Cell>`;
+        }
+        return `<Cell ss:StyleID="sText"><Data ss:Type="String">${escapeXmlExcelValue(val)}</Data></Cell>`;
+      }).join('');
+      return `<Row ss:AutoFitHeight="1">${cells}</Row>`;
+    }).join('');
+
+    const colDefs = headers.map(() => `<Column ss:AutoFitWidth="1" ss:Width="115"/>`).join('');
+
+    const xmlContent =
+      '<' + '?xml version="1.0" encoding="UTF-8"?' + '>\n' +
+      '<' + '?mso-application progid="Excel.Sheet"?' + '>\n' +
+      `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default" ss:Name="Normal">
+      <Alignment ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10"/>
+    </Style>
+    <Style ss:ID="sHeader">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+      </Borders>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0F172A" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="sText">
+      <Alignment ss:Vertical="Center"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+      <NumberFormat ss:Format="@"/>
+    </Style>
+    <Style ss:ID="sNum">
+      <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+      <NumberFormat ss:Format="0"/>
+    </Style>
+  </Styles>
+  <Worksheet ss:Name="${safeSheet}">
+    <Table>${colDefs}${headerRowXml}${bodyRowsXml}</Table>
+  </Worksheet>
+</Workbook>`;
+
+    const blob = new Blob(['\uFEFF' + xmlContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${fileBaseName}.xls`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPresensiExcel() {
+    const st = window.presensiState;
+    const rows = st.filteredLogsCache || [];
+    if (rows.length === 0) {
+      AppNotify.toast('Data Kosong', 'Tidak ada data presensi untuk diekspor.', 'warning');
+      return;
+    }
+    const headers = ['LOG_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'SHIFT', 'CLOCK_IN', 'JARAK_IN_M', 'FOTO_MASUK_URL', 'CLOCK_OUT', 'JARAK_OUT_M', 'FOTO_PULANG_URL', 'TELAT_MNT', 'LEMBUR_MNT', 'STATUS', 'CATATAN'];
+    const dataRows = rows.map(r => [
+      String(r.logId || ''),
+      String(r.date || ''),
+      String(r.username || ''),
+      String(r.fullName || ''),
+      String(r.workType || ''),
+      String(r.projectId || ''),
+      String(r.projectName || ''),
+      String(r.shiftId || ''),
+      formatCleanTimeWIB(r.clockIn) || '-',
+      Number(r.inDistM) || 0,
+      String(r.inPhotoUrl || ''),
+      formatCleanTimeWIB(r.clockOut) || '-',
+      Number(r.outDistM) || 0,
+      String(r.outPhotoUrl || ''),
+      Number(r.lateMin) || 0,
+      Number(r.overtimeMin) || 0,
+      String(r.status || ''),
+      String(r.notes || '')
+    ]);
+    const siteTag = (st.selectedSiteFilter && st.selectedSiteFilter !== 'ALL')
+      ? `_${st.selectedSiteFilter}`
+      : '';
+    downloadPresensiExcelFile(
+      `Detail_Log_Presensi${siteTag}_${st.todayDate || 'Export'}`,
+      'Detail Log Presensi',
+      headers,
+      dataRows
+    );
+  }
+
+  function exportRecapSummaryExcel() {
+    const st = window.presensiState;
+    const rows = st.filteredRecapCache || [];
+    if (rows.length === 0) {
+      AppNotify.toast('Data Kosong', 'Tidak ada data rekap karyawan untuk diekspor.', 'warning');
+      return;
+    }
+    const headers = ['USERNAME', 'NAMA_LENGKAP', 'JABATAN', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'TOTAL_HADIR_HARI', 'TEPAT_WAKTU_HARI', 'TERLAMBAT_KALI', 'TOTAL_TELAT_MNT', 'PULANG_AWAL_KALI', 'TOTAL_LEMBUR_MNT'];
+    const dataRows = rows.map(r => [
+      String(r.username || ''),
+      String(r.fullName || ''),
+      String(r.jabatan || ''),
+      String(r.workType || ''),
+      String(r.projectId || ''),
+      String(r.projectName || ''),
+      Number(r.totalDays) || 0,
+      Number(r.onTimeDays) || 0,
+      Number(r.lateDays) || 0,
+      Number(r.totalLateMin) || 0,
+      Number(r.earlyOutDays) || 0,
+      Number(r.totalOvertimeMin) || 0
+    ]);
+    const siteTag = (st.selectedSiteFilter && st.selectedSiteFilter !== 'ALL')
+      ? `_${st.selectedSiteFilter}`
+      : '';
+    downloadPresensiExcelFile(
+      `Rekap_Per_Karyawan${siteTag}_${st.todayDate || 'Export'}`,
+      'Rekap Per Karyawan',
+      headers,
+      dataRows
+    );
+  }
+
+  // ============================================================================
+  // FILTER, TABEL & PERSETUJUAN LEMBUR (OWNER / OFFICE / MANAJEMEN)
+  // ============================================================================
+
+  function resetOvertimeFilters() {
+    const s = document.getElementById('filter-ot-search');
+    const m = document.getElementById('filter-ot-month');
+    const st = document.getElementById('filter-ot-status');
+    const prj = document.getElementById('filter-ot-project');
+    if (s) s.value = '';
+    if (m) m.value = '';
+    if (st) st.value = 'ALL';
+    if (prj) prj.value = 'ALL';
+    renderOvertimeTable();
+  }
+
+  function renderOvertimeTable() {
+    const tbody = document.getElementById('pres-overtime-table-body');
+    const badge = document.getElementById('ot-count-badge');
+    const scrollInfo = document.getElementById('pres-ot-scroll-info');
+    if (!tbody) return;
+
+    const st = window.presensiState;
+    const searchQ = (document.getElementById('filter-ot-search')?.value || '').trim().toLowerCase();
+    const monthFilter = document.getElementById('filter-ot-month')?.value || '';
+    const statusFilter = document.getElementById('filter-ot-status')?.value || 'ALL';
+    const prjFilter = document.getElementById('filter-ot-project')?.value || 'ALL';
+
+    const allOt = st.overtimeLogs || [];
+    const list = allOt.filter(o => {
+      if (monthFilter && !String(o.date || '').startsWith(monthFilter)) return false;
+      if (statusFilter !== 'ALL' && String(o.status || '').toUpperCase() !== statusFilter) return false;
+      if (prjFilter !== 'ALL' && String(o.projectId || '') !== prjFilter) return false;
+      if (searchQ) {
+        const hay = `${o.fullName} ${o.username} ${o.reason} ${o.projectName || ''} ${o.otId}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    st.filteredOvertimeCache = list;
+    if (badge) badge.innerText = `${list.length} Pengajuan`;
+    if (scrollInfo) scrollInfo.innerText = `Menampilkan ${list.length} dari ${allOt.length} pengajuan lembur`;
+
+    const isApprover = window.DB.currentUser && ['OWNER', 'OFFICE', 'ADMIN', 'HRD'].includes(String(window.DB.currentUser.role || '').toUpperCase());
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada pengajuan lembur pada filter yang dipilih.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(o => {
+      const stColors = {
+        APPROVED: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
+        REJECTED: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300',
+        PENDING: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+      };
+      const stClass = stColors[o.status] || stColors.PENDING;
+
+      let proofHtml = '';
+      if (o.proofUrl) {
+        const otPayload = encodeURIComponent(JSON.stringify({
+          kind: 'OVERTIME',
+          photoUrl: o.proofUrl,
+          title: o.fullName || o.username || 'Bukti Lembur',
+          subtitle: `${o.date || '-'} • ${o.projectName || o.projectId || '-'}`,
+          timeLabel: `${o.startTime || '-'} - ${o.endTime || '-'} (${o.durationMin || 0} mnt)`
+        }));
+        proofHtml = `<button type="button" data-photo-payload="${otPayload}" onclick="openPresensiPhotoFromEl(this)" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-bold text-[11px] cursor-pointer transition"><i class="fa-solid fa-image"></i>Lihat Bukti</button>`;
+      }
+
+      const locTag = o.projectId
+        ? `<span class="text-[11px] font-mono text-slate-400 block">${escapeHtmlSafe(o.projectId)}${o.projectName ? ' • ' + escapeHtmlSafe(o.projectName) : ''}</span>`
+        : '';
+
+      const actionHtml = isApprover && o.status === 'PENDING'
+        ? `<div class="flex justify-end gap-1.5">
+            <button type="button" onclick="handleApproveOvertime('${escapeHtmlSafe(o.otId)}', 'APPROVED')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Setujui</button>
+            <button type="button" onclick="handleApproveOvertime('${escapeHtmlSafe(o.otId)}', 'REJECTED')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Tolak</button>
+           </div>`
+        : `<span class="text-xs text-slate-400">${o.approvedBy ? 'Oleh: ' + escapeHtmlSafe(o.approvedBy) : '-'}</span>`;
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3">
+            <span class="font-mono font-bold text-slate-900 dark:text-white block">${escapeHtmlSafe(o.date)}</span>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 block">${escapeHtmlSafe(o.fullName)}</span>
+            ${locTag}
+          </td>
+          <td class="p-3 font-mono text-xs whitespace-nowrap">
+            <span class="block font-bold">${escapeHtmlSafe(o.startTime)} - ${escapeHtmlSafe(o.endTime)}</span>
+            <span class="text-office-accent font-bold">${o.durationMin} Menit</span>
+          </td>
+          <td class="p-3 text-xs">
+            <span class="text-slate-700 dark:text-slate-200 block">${escapeHtmlSafe(o.reason)}</span>
+            ${proofHtml}
+          </td>
+          <td class="p-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${stClass}">${escapeHtmlSafe(o.status)}</span></td>
+          <td class="p-3 text-right whitespace-nowrap">${actionHtml}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportOvertimeExcel() {
+    const st = window.presensiState;
+    const rows = st.filteredOvertimeCache || [];
+    if (rows.length === 0) {
+      AppNotify.toast('Data Kosong', 'Tidak ada data lembur untuk diekspor.', 'warning');
+      return;
+    }
+    const headers = ['OT_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'PROJECT_ID', 'LOKASI', 'JAM_MULAI', 'JAM_SELESAI', 'DURASI_MNT', 'ALASAN', 'BUKTI_URL', 'STATUS', 'DISETUJUI_OLEH'];
+    const dataRows = rows.map(o => [
+      String(o.otId || ''),
+      String(o.date || ''),
+      String(o.username || ''),
+      String(o.fullName || ''),
+      String(o.projectId || ''),
+      String(o.projectName || ''),
+      String(o.startTime || ''),
+      String(o.endTime || ''),
+      Number(o.durationMin) || 0,
+      String(o.reason || ''),
+      String(o.proofUrl || ''),
+      String(o.status || ''),
+      String(o.approvedBy || '')
+    ]);
+    downloadPresensiExcelFile(
+      `Rekap_Lembur_${st.todayDate || 'Export'}`,
+      'Rekap Lembur',
+      headers,
+      dataRows
+    );
+  }
+
+  // Alias kompatibilitas
+  function exportPresensiCsv() { exportPresensiExcel(); }
+  function exportRecapSummaryCsv() { exportRecapSummaryExcel(); }
+  function exportOvertimeCsv() { exportOvertimeExcel(); }
+
+  function handleApproveOvertime(otId, decision) {
+    if (!AppCore.isGAS) return;
+    AppNotify.toast('Memproses Lembur', `Menyimpan keputusan ${decision}...`, 'info');
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.success) {
+          AppNotify.toast('Status Diperbarui', res.message, 'success');
+          initPresensiModule(true);
+        } else {
+          AppNotify.toast('Gagal', res?.message || 'Gagal memproses lembur.', 'error');
+        }
+      })
+      .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
+      .updateOvertimeApproval(window.DB.companyId, otId, decision, window.DB.currentUser.name);
+  }
+</script>

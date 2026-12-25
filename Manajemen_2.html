@@ -1,0 +1,3049 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: Manajemen_2.html (BAGIAN 2: SHIFT, JAM KERJA OFFICE, PROJECT SITE,    -->
+<!--            DATA KARYAWAN & PENJADWALAN SHIFTER / SINGLE SOURCE OF TRUTH)         -->
+<!-- ================================================================================ -->
+
+<!-- 3. MASTER PENGATURAN TIPE SHIFT, TOLERANSI SPARE & ATURAN JAM KERJA OFFICE -->
+<div id="section-master-shifts" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+        <i class="fa-solid fa-clock text-office-accent mr-1.5"></i> Master Pengaturan Tipe Shift, Toleransi Spare & Jam Kerja Office
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Format jam murni <code>HH:mm</code>. Atur shift lapangan (Shifter) dan jam kerja operasional kantor (Office/Reguler).</p>
+    </div>
+    <button type="button" onclick="openModalShift()" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+      <i class="fa-solid fa-plus"></i> Tambah Tipe Shift
+    </button>
+  </div>
+
+  <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="flex items-start sm:items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-building-user"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 text-xs font-extrabold uppercase">ATURAN OFFICE / REGULER</span>
+          <h4 class="text-xs sm:text-sm font-extrabold text-indigo-950 dark:text-indigo-100">Jam Kerja Operasional Kantor (PRJ-OFFICE)</h4>
+        </div>
+        <p class="text-xs text-indigo-800 dark:text-indigo-300 mt-0.5">Menjadi patokan presensi otomatis bagi seluruh karyawan bertipe <b>REGULER / OFFICE</b> (HRD, Finance, Admin, Staff Kantor).</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700">
+        <span class="text-xs font-bold text-slate-500">Masuk:</span>
+        <input type="time" id="office-work-start" value="08:00" class="text-xs font-mono font-bold text-slate-900 dark:text-white bg-transparent focus:outline-none">
+      </div>
+      <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700">
+        <span class="text-xs font-bold text-slate-500">Pulang:</span>
+        <input type="time" id="office-work-end" value="17:00" class="text-xs font-mono font-bold text-slate-900 dark:text-white bg-transparent focus:outline-none">
+      </div>
+      <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700">
+        <span class="text-xs font-bold text-slate-500">Spare:</span>
+        <select id="office-work-spare" class="text-xs font-bold text-slate-900 dark:text-white bg-transparent focus:outline-none">
+          <option value="1">± 1 Jam</option>
+          <option value="2" selected>± 2 Jam</option>
+          <option value="3">± 3 Jam</option>
+        </select>
+      </div>
+      <button type="button" onclick="saveOfficeWorkHoursRule()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+        <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Jam Office
+      </button>
+    </div>
+  </div>
+
+  <div class="max-h-[280px] overflow-y-auto pr-1">
+    <div id="master-shifts-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+  </div>
+</div>
+
+<!-- 4. MASTER PROJECT SITE KLIEN, OFFICE & MULTI-TITIK GEOFENCE + ATURAN SITE -->
+<div id="section-master-projects" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+        <i class="fa-solid fa-building-flag text-office-accent mr-1.5"></i> Master Project Site Klien & Kantor Pusat (Multi-Titik Geofence)
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Atur koordinat GPS via peta klik-pin, standar gaji site, dan aturan denda per site.</p>
+    </div>
+    <button type="button" onclick="openModalAddProject()" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+      <i class="fa-solid fa-plus"></i> Tambah Project Site
+    </button>
+  </div>
+
+  <div class="max-h-[300px] overflow-y-auto pr-1">
+    <div id="project-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+  </div>
+
+  <div class="bg-office-sidebar text-white rounded-2xl p-4 sm:p-5 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="active-prj-id" class="px-2.5 py-0.5 rounded bg-white/15 border border-white/20 text-sky-200 font-mono text-xs font-extrabold">PRJ-OFFICE</span>
+          <span id="active-prj-type-badge" class="px-2.5 py-0.5 rounded bg-indigo-500/30 border border-indigo-300/30 text-indigo-200 text-xs font-extrabold">OFFICE</span>
+          <h3 id="active-prj-name" class="text-base font-extrabold">-</h3>
+        </div>
+        <p id="active-prj-coords" class="text-xs sm:text-sm text-slate-300 mt-1">-</p>
+        <p id="active-prj-site-rules-summary" class="text-xs text-amber-200 font-mono mt-1">-</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+        <div class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/10">
+          <span class="text-slate-300 block text-xs">Headcount Site</span>
+          <b id="active-prj-headcount" class="text-white">0 Orang</b>
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/10">
+          <span class="text-slate-300 block text-xs">Mgmt Fee</span>
+          <b id="active-prj-fee" class="text-amber-300">0%</b>
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30">
+          <span class="text-emerald-200 block text-xs">Est. Tagihan Site</span>
+          <b id="active-prj-total-billing" class="text-emerald-300 font-mono">Rp 0</b>
+        </div>
+      </div>
+    </div>
+
+    <div id="active-prj-points-badges" class="flex flex-wrap gap-2 pt-2.5 border-t border-white/15"></div>
+  </div>
+</div>
+
+<!-- 5. DAFTAR PEKERJA & ATURAN POTONGAN / PTKP -->
+<div id="section-workers-list" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+        <i class="fa-solid fa-id-card-clip text-emerald-600 dark:text-emerald-400 mr-1.5"></i> Data Karyawan Perusahaan, PTKP & Aturan Denda
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Standar gaji dan denda otomatis mengikuti konfigurasi Site yang dipilih (tetap dapat disesuaikan per pekerja).</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl cursor-pointer">
+        <input type="checkbox" id="chk-show-all-workers" onchange="renderProjectWorkersTable()" class="accent-blue-600 w-4 h-4">
+        <span>Tampilkan Semua Site</span>
+      </label>
+      <button type="button" id="btn-bulk-upload-workers" onclick="openModalBulkUploadWorkers()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+        <i class="fa-solid fa-file-excel"></i> Upload Massal Excel
+      </button>
+      <button type="button" onclick="openModalAddUser()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-user-plus"></i> Tambah Pekerja Baru
+      </button>
+    </div>
+  </div>
+
+  <!-- Toolbar Pencarian & Filter Data Karyawan -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-slate-50/80 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
+    <div class="relative flex-1 min-w-[220px]">
+      <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+      <input type="text" id="workers-search-input" oninput="renderProjectWorkersTable()" placeholder="Cari nama pekerja, username, jabatan, atau site..." class="w-full pl-8 pr-8 py-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+      <button type="button" id="btn-clear-workers-search" onclick="clearWorkersSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Hapus pencarian">
+        <i class="fa-solid fa-circle-xmark text-xs"></i>
+      </button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-filter mr-1"></i>PTKP:</span>
+        <select id="workers-filter-ptkp" onchange="renderProjectWorkersTable()" class="px-2.5 py-1.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer">
+          <option value="ALL">Semua PTKP</option>
+          <option value="TK/0">TK/0</option>
+          <option value="K/0">K/0</option>
+          <option value="K/1">K/1</option>
+          <option value="K/2">K/2</option>
+          <option value="K/3">K/3</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Status:</span>
+        <select id="workers-filter-status" onchange="renderProjectWorkersTable()" class="px-2.5 py-1.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer">
+          <option value="ALL">Semua Status</option>
+          <option value="AKTIF">AKTIF</option>
+          <option value="NON-AKTIF">NON-AKTIF</option>
+        </select>
+      </div>
+      <span id="workers-count-badge" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300">0 Karyawan</span>
+    </div>
+  </div>
+
+  <div class="max-h-[380px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+      <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase select-none">
+        <tr>
+          <th class="p-3">
+            <button type="button" onclick="toggleWorkersSort('username')" class="inline-flex items-center gap-1.5 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+              <span>Username</span>
+              <span id="sort-icon-username" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+            </button>
+          </th>
+          <th class="p-3">
+            <button type="button" onclick="toggleWorkersSort('name')" class="inline-flex items-center gap-1.5 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+              <span>Nama Pekerja</span>
+              <span id="sort-icon-name" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+            </button>
+          </th>
+          <th class="p-3">
+            <div class="inline-flex items-center gap-2">
+              <button type="button" onclick="toggleWorkersSort('jabatan')" class="inline-flex items-center gap-1 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+                <span>Jabatan</span>
+                <span id="sort-icon-jabatan" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+              </button>
+              <span class="text-slate-300 dark:text-slate-600">/</span>
+              <button type="button" onclick="toggleWorkersSort('projectId')" class="inline-flex items-center gap-1 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+                <span>Site</span>
+                <span id="sort-icon-projectId" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+              </button>
+            </div>
+          </th>
+          <th class="p-3">
+            <button type="button" onclick="toggleWorkersSort('statusPTKP')" class="inline-flex items-center gap-1.5 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+              <span>PTKP</span>
+              <span id="sort-icon-statusPTKP" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+            </button>
+          </th>
+          <th class="p-3">
+            <button type="button" onclick="toggleWorkersSort('baseSalary')" class="inline-flex items-center gap-1.5 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+              <span>Gaji &amp; Tunjangan</span>
+              <span id="sort-icon-baseSalary" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+            </button>
+          </th>
+          <th class="p-3">Tipe &amp; Shift</th>
+          <th class="p-3">
+            <button type="button" onclick="toggleWorkersSort('status')" class="inline-flex items-center gap-1.5 font-extrabold hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer">
+              <span>Status</span>
+              <span id="sort-icon-status" class="text-[11px] text-slate-400"><i class="fa-solid fa-sort"></i></span>
+            </button>
+          </th>
+          <th class="p-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="project-workers-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 6. ATUR JADWAL PEKERJA SHIFTER (ALUR TERPADU: GENERATOR POLA + EDITOR HARIAN + ARSIP) -->
+<div id="section-shifter-matrix" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-5">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase">SINGLE SOURCE OF TRUTH</span>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-calendar-days text-amber-500 mr-1.5"></i> Penjadwalan Kerja Shifter (Patokan Utama Absensi & Gaji)
+        </h2>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+        Seluruh jadwal absensi GPS pekerja <b>SHIFTER</b> mengacu langsung ke tabel kalender harian di bawah. Gunakan tombol <b>Generator Pola Mingguan</b> untuk mengisi satu bulan dalam sekali klik.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="btn-open-weekly-generator" onclick="openModalShifterWeeklyGenerator()" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Generator Pola Mingguan
+      </button>
+      <button type="button" id="btn-save-shifter-schedules" onclick="saveShifterDailySchedules()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+        <i class="fa-solid fa-floppy-disk"></i> Simpan Jadwal Shifter
+      </button>
+    </div>
+  </div>
+
+  <!-- Panduan Alur Kerja Singkat 3 Langkah -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-full bg-amber-600 text-white font-extrabold flex items-center justify-center shrink-0">1</span>
+      <span class="text-slate-700 dark:text-slate-200">Pilih <b>Site</b>, rentang <b>Tanggal</b>, dan centang <b>Pekerja Shifter</b>.</span>
+    </div>
+    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-full bg-amber-600 text-white font-extrabold flex items-center justify-center shrink-0">2</span>
+      <span class="text-slate-700 dark:text-slate-200">Klik <b>Generator Pola Mingguan</b> untuk isi otomatis, lalu sesuaikan jika ada tukar shift.</span>
+    </div>
+    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center shrink-0">3</span>
+      <span class="text-slate-700 dark:text-slate-200">Klik <b>Simpan Jadwal Shifter</b> agar aktif di aplikasi absensi karyawan.</span>
+    </div>
+  </div>
+
+  <!-- Step 1 & Step 2: Pilih Site, Rentang Tanggal & Checklist Pekerja Shifter -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60">
+    <div class="lg:col-span-4 space-y-2">
+      <label class="block text-xs font-extrabold text-amber-950 dark:text-amber-200 uppercase">1. Pilih Site / Kantor</label>
+      <select id="shifter-scheduler-site-select" onchange="handleShifterSchedulerSiteChange()" class="w-full p-2.5 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm font-bold">
+        <option value="">-- Pilih Site / Kantor Terlebih Dahulu --</option>
+      </select>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Dari Tanggal</label>
+          <input type="date" id="shifter-period-start" onchange="renderShifterDailyScheduleTable()" class="w-full p-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Sampai Tanggal</label>
+          <input type="date" id="shifter-period-end" onchange="renderShifterDailyScheduleTable()" class="w-full p-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono font-bold">
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-8 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <label class="block text-xs font-extrabold text-amber-950 dark:text-amber-200 uppercase">2. Pilih Pekerja Shifter di Site Ini</label>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleAllShifterWorkersSelection(true)" class="text-xs font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer">Pilih Semua</button>
+          <span class="text-slate-300">|</span>
+          <button type="button" onclick="toggleAllShifterWorkersSelection(false)" class="text-xs font-bold text-slate-500 hover:underline cursor-pointer">Kosongkan</button>
+        </div>
+      </div>
+      <div id="shifter-workers-selector-box" class="max-h-[115px] overflow-y-auto p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 flex flex-wrap gap-2">
+        <span class="text-xs text-slate-400 italic">Silakan pilih Site / Kantor terlebih dahulu untuk menampilkan daftar pekerja Shifter.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabel Editor Jadwal Harian Per Tanggal (Sumber Utama) -->
+  <div class="space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase">
+        <i class="fa-solid fa-table-list text-office-accent mr-1"></i> Kalender Jadwal Harian Per Tanggal (Sumber Utama Absensi GPS)
+      </p>
+      <div id="shifter-legend-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+    </div>
+
+    <div class="max-h-[360px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead id="shifter-daily-table-head" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+          <tr>
+            <th class="p-3 min-w-[140px]">Tanggal</th>
+            <th class="p-3 min-w-[100px]">Hari</th>
+            <th class="p-3">Jadwal Shift Pekerja Terpilih</th>
+          </tr>
+        </thead>
+        <tbody id="shifter-daily-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr>
+            <td colspan="3" class="p-8 text-center text-slate-400">
+              <i class="fa-solid fa-calendar-plus text-2xl mb-2 block text-slate-300"></i>
+              Pilih <b>Site / Kantor</b> dan centang <b>Pekerja Shifter</b> di atas untuk mulai menyusun jadwal harian.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUB-PANEL: DAFTAR JADWAL SHIFTER TERSIMPAN (EDIT, HAPUS, PDF/XLS + ARCHIVE LOADER) -->
+  <div class="pt-4 border-t-2 border-dashed border-slate-200 dark:border-slate-800 space-y-3.5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold uppercase">ARSIP JADWAL AKTIF</span>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+            <i class="fa-solid fa-folder-open text-emerald-600 dark:text-emerald-400 mr-1.5"></i> Daftar Jadwal Shifter Tersimpan
+          </h3>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Cek siapa saja yang sudah terjadwal, muat ulang untuk <b>Edit</b>, <b>Hapus</b> periode lama, atau unduh laporan rekap jadwal ke <b>PDF</b> & <b>Excel</b>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-load-archived-schedules" onclick="loadAllArchivedSchedulesFromServer()" class="hidden px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-clock-rotate-left"></i> Muat Arsip Bulan Lama
+        </button>
+        <select id="saved-sched-filter-site" onchange="renderSavedShifterSchedulesList()" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold">
+          <option value="ALL">Semua Site / Kantor</option>
+        </select>
+        <input type="text" id="saved-sched-filter-search" oninput="renderSavedShifterSchedulesList()" placeholder="Cari nama pekerja / periode..." class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs w-48 sm:w-56">
+      </div>
+    </div>
+
+    <div id="saved-shifter-schedules-container" class="max-h-[420px] overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div class="col-span-full p-6 text-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs text-slate-400">
+        Belum ada jadwal shifter yang tersimpan. Susun jadwal di atas lalu klik <b>Simpan Jadwal Shifter</b>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 1: TAMBAH / EDIT TIPE SHIFT -->
+<div id="modal-shift" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+      <h3 id="modal-shift-title" class="text-base font-extrabold text-slate-900 dark:text-white">Tambah Tipe Shift</h3>
+      <button type="button" onclick="closeManajemenModal('modal-shift')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <form onsubmit="handleSaveShift(event)" class="p-5 space-y-4 text-sm">
+      <input type="hidden" id="shift-edit-id">
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Shift</label>
+        <input type="text" id="shift-name" required placeholder="Contoh: Shift 1 Pagi" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Masuk (HH:mm)</label>
+          <input type="time" id="shift-start" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Pulang (HH:mm)</label>
+          <input type="time" id="shift-end" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Toleransi Spare Absensi (Jam)</label>
+        <select id="shift-spare" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+          <option value="1">± 1 Jam</option>
+          <option value="2" selected>± 2 Jam (Standar)</option>
+          <option value="3">± 3 Jam</option>
+        </select>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeManajemenModal('modal-shift')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl font-bold cursor-pointer">Simpan Shift</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 2: TAMBAH / EDIT PROJECT SITE, ATURAN SITE & PETA KLIK-PIN GPS LEAFLET -->
+<div id="modal-project" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
+      <h3 id="modal-project-title" class="text-base font-extrabold text-slate-900 dark:text-white">Tambah Project Site</h3>
+      <button type="button" onclick="closeManajemenModal('modal-project')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <form onsubmit="handleSaveProject(event)" class="p-5 space-y-4 text-sm overflow-y-auto">
+      <input type="hidden" id="prj-edit-id">
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Lokasi Site</label>
+          <select id="prj-site-type" onchange="handleProjectSiteTypeChange()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="PROJECT">SITE KLIEN (Outsourcing)</option>
+            <option value="OFFICE">OFFICE (Kantor Pusat)</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Perusahaan Klien / Lokasi Project</label>
+          <input type="text" id="prj-name" required placeholder="Contoh: PT Batamindo Industrial Park" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+      </div>
+
+      <div id="prj-billing-fields-row" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Rate Billing Klien per Kepala (Rp)</label>
+          <input type="number" id="prj-billing" required value="4500000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Management Fee (% atau Nominal)</label>
+          <input type="text" id="prj-mgmt-fee" required value="10%" placeholder="10% atau 350000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-extrabold text-indigo-950 dark:text-indigo-200 text-xs sm:text-sm">
+            <i class="fa-solid fa-scale-balanced mr-1"></i> Standar Gaji & Aturan Denda Default Site Ini
+          </p>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 dark:text-indigo-300 cursor-pointer">
+            <input type="checkbox" id="prj-sync-rules-to-workers" class="accent-indigo-600 w-3.5 h-3.5">
+            <span>Terapkan ke pekerja aktif di site ini saat simpan</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Gaji Pokok Site</label>
+            <input type="number" id="prj-def-salary" value="3800000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tunjangan Tetap</label>
+            <input type="number" id="prj-def-allowance" value="0" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Denda Telat/Mnt</label>
+            <input type="number" id="prj-def-late" value="2000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Masuk</label>
+            <input type="number" id="prj-def-noclockin" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Pulang</label>
+            <input type="number" id="prj-def-noclockout" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Mangkir / Hari</label>
+            <input type="number" id="prj-def-alpha" value="150000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-map-location-dot text-rose-600 mr-1"></i> Peta Klik-Pin Geofence GPS</span>
+            <span id="prj-points-count-badge" class="ml-1.5 px-2.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 text-xs font-bold">1 Titik</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="prj-map-active-point-select" onchange="selectMapActivePoint(parseInt(this.value))" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"></select>
+            <button type="button" onclick="captureGPSForProjectPoint(activeMapPointIdx)" class="px-3 py-1.5 rounded-lg bg-office-primary hover:bg-office-primary text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-location-crosshairs"></i> GPS Saya
+            </button>
+            <button type="button" onclick="addProjectPointRow()" class="px-3 py-1.5 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> Tambah Titik
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 relative">
+          <div id="prj-leaflet-map" class="w-full h-64 z-10 bg-slate-200 dark:bg-slate-800"></div>
+          <div class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
+            <span><i class="fa-solid fa-hand-pointer text-rose-500 mr-1"></i> Klik di mana saja pada peta (atau geser pin) untuk menetapkan koordinat titik aktif.</span>
+            <span id="prj-map-active-coords-readout" class="font-mono font-bold">-</span>
+          </div>
+        </div>
+
+        <div id="prj-points-editor-list" class="space-y-2.5"></div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <button type="button" id="btn-delete-project-modal" onclick="requestDeleteProjectFromModal()" class="hidden px-3.5 py-2 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i> Hapus Site Ini
+          </button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeManajemenModal('modal-project')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl font-bold cursor-pointer">Simpan Project &amp; Titik GPS</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 6: PRATINJAU DETAIL JADWAL SHIFTER TERSIMPAN -->
+<div id="modal-saved-schedule-detail" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="modal-sched-detail-site-badge" class="px-2.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 font-mono text-xs font-extrabold">PRJ-01</span>
+          <h3 id="modal-sched-detail-title" class="text-base font-extrabold text-slate-900 dark:text-white">Detail Jadwal Shifter</h3>
+        </div>
+        <p id="modal-sched-detail-subtitle" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">-</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportActiveSavedScheduleDetail('PDF')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-file-pdf"></i> Download PDF
+        </button>
+        <button type="button" onclick="exportActiveSavedScheduleDetail('EXCEL')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-file-excel"></i> Download Excel
+        </button>
+        <button type="button" onclick="closeManajemenModal('modal-saved-schedule-detail')" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+        <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase">
+          <i class="fa-solid fa-users text-office-accent mr-1"></i> Daftar Pekerja Terjadwal (<span id="modal-sched-detail-count">0</span> Orang)
+        </p>
+        <div id="modal-sched-detail-workers-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="max-h-[420px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl relative">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead id="modal-sched-detail-thead" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 uppercase"></thead>
+          <tbody id="modal-sched-detail-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
+      <button type="button" id="modal-sched-detail-edit-btn" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-pen-to-square"></i> Muat ke Editor untuk Edit Jadwal
+      </button>
+      <button type="button" onclick="closeManajemenModal('modal-saved-schedule-detail')" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 7: GENERATOR OTOMATIS POLA MINGGUAN KE KALENDER HARIAN -->
+<div id="modal-shifter-weekly-generator" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="px-5 py-4 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between shrink-0">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase">ALAT BANTU GENERATOR</span>
+          <h3 class="text-base font-extrabold"><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-1.5"></i> Generator Otomatis Pola Mingguan ke Kalender Harian</h3>
+        </div>
+        <p id="modal-weekly-gen-subtitle" class="text-xs text-slate-300 mt-0.5">Atur pola Senin–Minggu untuk pekerja terpilih, lalu klik tombol terapkan untuk mengisi kalender harian secara otomatis.</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-shifter-weekly-generator')" class="text-slate-400 hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+      <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+        <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
+        <div>
+          <b>Cara Kerja Terpadu:</b> Pola mingguan ini hanya berfungsi sebagai <b>pengisi cepat</b> (generator) ke dalam Kalender Jadwal Harian dan disimpan sebagai pola cadangan di profil pekerja. Jika di kemudian hari ada pekerja yang tukar shift pada tanggal tertentu, cukup ubah langsung di tabel kalender harian.
+        </div>
+      </div>
+
+      <div class="max-h-[340px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 uppercase">
+            <tr>
+              <th class="p-3 min-w-[160px]">Pekerja Shifter</th>
+              <th class="p-2 text-center min-w-[115px]">Senin</th>
+              <th class="p-2 text-center min-w-[115px]">Selasa</th>
+              <th class="p-2 text-center min-w-[115px]">Rabu</th>
+              <th class="p-2 text-center min-w-[115px]">Kamis</th>
+              <th class="p-2 text-center min-w-[115px]">Jumat</th>
+              <th class="p-2 text-center min-w-[115px]">Sabtu</th>
+              <th class="p-2 text-center min-w-[115px]">Minggu</th>
+            </tr>
+          </thead>
+          <tbody id="shifter-roster-matrix-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <button type="button" onclick="closeManajemenModal('modal-shifter-weekly-generator')" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
+      <button type="button" onclick="applyWeeklyTemplateToDateTable()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs">
+        <i class="fa-solid fa-calendar-check"></i> Terapkan Pola ke Kalender Harian
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 8: UPLOAD MASSAL KARYAWAN PER SITE VIA EXCEL -->
+<div id="modal-bulk-upload-workers" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-6xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-indigo-950 text-white border-b border-indigo-900 flex items-center justify-between shrink-0">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="bulk-upload-site-badge" class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-extrabold">SITE</span>
+          <h3 class="text-base font-extrabold"><i class="fa-solid fa-file-excel text-emerald-400 mr-1.5"></i> Upload Massal Karyawan (Excel .xlsx)</h3>
+        </div>
+        <p class="text-xs text-indigo-200 mt-0.5">Karyawan yang diunggah otomatis terhubung ke site aktif ini dan mengikuti standar gaji & potongan presensi site.</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-bulk-upload-workers')" class="text-indigo-200 hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+      <!-- PENGATURAN DEFAULT UPLOAD MASSAL -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-extrabold text-slate-800 dark:text-white text-xs sm:text-sm">
+            <i class="fa-solid fa-sliders text-indigo-600 dark:text-indigo-400 mr-1.5"></i> 1. Pengaturan Default Role, Jadwal & Template
+          </p>
+          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Role OWNER tidak tersedia pada upload massal</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Role Karyawan</label>
+            <select id="bulk-role" onchange="handleBulkUploadRoleChange()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-xs sm:text-sm">
+              <option value="KARYAWAN" selected>KARYAWAN (Lapangan / Staff)</option>
+              <option value="HRD">HRD (Admin HC)</option>
+              <option value="FINANCE">FINANCE (Keuangan)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Jadwal Default</label>
+            <select id="bulk-worktype" onchange="renderBulkUploadPreviewTable()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-xs sm:text-sm">
+              <option value="SHIFTER" selected>SHIFTER (Patokan Jadwal Harian)</option>
+              <option value="REGULER">REGULER (Patokan Jam Office)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Shift Cadangan Default</label>
+            <select id="bulk-default-shift" onchange="renderBulkUploadPreviewTable()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Aturan Libur Default</label>
+            <select id="bulk-default-offday" onchange="renderBulkUploadPreviewTable()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm">
+              <option value="WEEKEND" selected>Sabtu & Minggu (Weekend)</option>
+              <option value="NONE">Sesuai Jadwal Shifter</option>
+              <option value="0">Minggu Saja</option>
+              <option value="1">Senin</option>
+              <option value="2">Selasa</option>
+              <option value="3">Rabu</option>
+              <option value="4">Kamis</option>
+              <option value="5">Jumat</option>
+              <option value="6">Sabtu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+          <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
+          <span><b>Aturan Otomatis:</b> Role, Tipe Jadwal, Shift Cadangan, Aturan Libur, Status Akun (<code>AKTIF</code>), serta Potongan Presensi otomatis mengikuti pengaturan di atas &amp; standar site aktif (tidak perlu diisi di Excel, dan dapat disesuaikan lewat menu <b>Edit</b>).</span>
+        </div>
+      </div>
+
+      <!-- TEMPLATE & UPLOAD EXCEL -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/20 flex flex-col justify-between gap-3">
+          <div>
+            <h4 class="font-extrabold text-emerald-900 dark:text-emerald-200 text-sm">
+              <i class="fa-solid fa-download mr-1.5"></i> 2A. Download Template Upload (.xlsx)
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+              Berisi kolom ringkas: <b>Username</b>, <b>Password</b>, <b>Nama Lengkap</b>, <b>Jabatan</b>, <b>Status PTKP</b> (dropdown), <b>Gaji Pokok</b>, dan <b>Tunjangan Tetap</b>.
+            </p>
+          </div>
+          <button type="button" id="btn-download-bulk-template" onclick="downloadBulkWorkersTemplateXlsx()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-2xs">
+            <i class="fa-solid fa-file-arrow-down"></i> Download Template Excel (.xlsx)
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/20 flex flex-col justify-between gap-3">
+          <div>
+            <h4 class="font-extrabold text-indigo-900 dark:text-indigo-200 text-sm">
+              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> 2B. Upload File Excel Karyawan
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+              Unggah file <code>.xlsx</code> yang sudah diisi untuk langsung menampilkan <b>Preview Data</b> sebelum disimpan ke database.
+            </p>
+          </div>
+          <label class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-2xs">
+            <i class="fa-solid fa-upload"></i> Pilih &amp; Upload File Excel (.xlsx)
+            <input type="file" id="bulk-excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleBulkWorkersExcelFile(this)" class="hidden">
+          </label>
+        </div>
+      </div>
+
+      <!-- PREVIEW DATA HASIL UPLOAD -->
+      <div id="bulk-upload-preview-section" class="hidden space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h4 class="font-extrabold text-slate-900 dark:text-white text-sm">
+              <i class="fa-solid fa-table-list text-indigo-600 dark:text-indigo-400 mr-1.5"></i> 3. Preview Data Upload Massal
+            </h4>
+            <span id="bulk-preview-summary-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></span>
+          </div>
+          <button type="button" onclick="clearBulkUploadPreview()" class="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i> Batalkan / Hapus Data
+          </button>
+        </div>
+
+        <div id="bulk-preview-active-rules-bar" class="px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-xs text-indigo-900 dark:text-indigo-200 flex flex-wrap items-center gap-2"></div>
+
+        <div class="max-h-[300px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl relative">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 uppercase">
+              <tr>
+                <th class="p-2.5">Status</th>
+                <th class="p-2.5 min-w-[130px]">Username</th>
+                <th class="p-2.5 min-w-[120px]">Password</th>
+                <th class="p-2.5 min-w-[170px]">Nama Lengkap</th>
+                <th class="p-2.5 min-w-[140px]">Jabatan</th>
+                <th class="p-2.5 min-w-[95px]">Status PTKP</th>
+                <th class="p-2.5 min-w-[120px]">Gaji Pokok</th>
+                <th class="p-2.5 min-w-[120px]">Tunjangan Tetap</th>
+                <th class="p-2.5 text-right">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="bulk-preview-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <button type="button" onclick="closeManajemenModal('modal-bulk-upload-workers')" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer">Tutup</button>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-bulk-clear-bottom" onclick="clearBulkUploadPreview()" class="hidden px-4 py-2 bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-xmark mr-1"></i> Batalkan &amp; Hapus Preview
+        </button>
+        <button type="button" id="btn-bulk-save-commit" onclick="commitBulkUploadWorkers()" class="hidden px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Karyawan ke Site Ini
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 9: HAPUS PROJECT SITE (MIGRASI KARYAWAN / HAPUS PERMANEN + PIN 123) -->
+<div id="modal-delete-project" class="hidden fixed inset-0 z-[60] bg-slate-950/65 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-rose-50 dark:bg-rose-950/50 border-b border-rose-200 dark:border-rose-800 flex items-center justify-between shrink-0">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="del-prj-id-badge" class="px-2.5 py-0.5 rounded bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-100 font-mono text-xs font-extrabold">PRJ</span>
+          <h3 class="text-base font-extrabold text-rose-950 dark:text-rose-100"><i class="fa-solid fa-triangle-exclamation text-rose-600 mr-1.5"></i> Hapus Project Site</h3>
+        </div>
+        <p id="del-prj-name-sub" class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">-</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-delete-project')" class="text-rose-400 hover:text-rose-700 dark:hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+      <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200 space-y-1">
+        <p class="font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-exclamation text-rose-600"></i> Disclaimer Penghapusan Site
+        </p>
+        <p id="del-prj-disclaimer-text" class="text-xs leading-relaxed">
+          Jika Anda menghapus site ini tanpa migrasi, maka Anda akan menghapus seluruh karyawan yang terdaftar di site ini secara permanen.
+        </p>
+      </div>
+
+      <div id="del-prj-workers-options-wrap" class="space-y-3">
+        <label class="block p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/20 cursor-pointer space-y-2">
+          <div class="flex items-start gap-2.5">
+            <input type="radio" name="del-prj-mode" id="del-prj-mode-migrate" value="MIGRATE" onchange="handleDeleteProjectModeChange()" class="mt-0.5 accent-indigo-600 w-4 h-4">
+            <div class="flex-1">
+              <span class="font-extrabold text-indigo-950 dark:text-indigo-200 block">Migrasi Karyawan ke Site Lain (Non-HO)</span>
+              <span class="text-xs text-slate-600 dark:text-slate-300">Pindahkan seluruh karyawan ke site klien lain yang masih aktif (untuk pindah ke Head Office harus dilakukan manual per karyawan).</span>
+            </div>
+          </div>
+          <div id="del-prj-migrate-select-wrap" class="pl-6">
+            <select id="del-prj-migrate-target" class="w-full p-2.5 border border-indigo-300 dark:border-indigo-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm font-bold"></select>
+            <p id="del-prj-no-target-msg" class="hidden text-xs text-rose-600 font-semibold mt-1">Tidak ada site klien tambahan lain untuk tujuan migrasi.</p>
+          </div>
+        </label>
+
+        <label class="block p-3.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50/40 dark:bg-rose-950/20 cursor-pointer">
+          <div class="flex items-start gap-2.5">
+            <input type="radio" name="del-prj-mode" id="del-prj-mode-purge" value="PURGE" checked onchange="handleDeleteProjectModeChange()" class="mt-0.5 accent-rose-600 w-4 h-4">
+            <div class="flex-1">
+              <span class="font-extrabold text-rose-950 dark:text-rose-200 block">Hapus Site &amp; Semua Karyawan di Dalamnya</span>
+              <span class="text-xs text-slate-600 dark:text-slate-300">Tidak melakukan migrasi. Seluruh data karyawan di site ini akan ikut terhapus permanen (memerlukan konfirmasi PIN <b>123</b>).</span>
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+        <input type="checkbox" id="del-prj-agree-chk" class="mt-0.5 accent-rose-600 w-4 h-4">
+        <span id="del-prj-agree-label" class="text-xs font-bold text-slate-800 dark:text-slate-200">
+          Saya memahami risiko di atas dan setuju untuk melanjutkan penghapusan site ini.
+        </span>
+      </label>
+    </div>
+
+    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2 shrink-0">
+      <button type="button" onclick="closeManajemenModal('modal-delete-project')" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
+      <button type="button" onclick="proceedDeleteProjectAction()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-trash-can"></i> Lanjutkan Hapus Site
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================================================
+  // SCRIPT MANAJEMEN BAGIAN 2: SHIFT, OFFICE, PROJECT SITE, PEKERJA & SHIFTER
+  // ==========================================================================
+  let modalProjectPointsDraft = [];
+  let activeMapPointIdx = 0;
+  let prjLeafletMap = null;
+  let prjLeafletMarker = null;
+  let prjLeafletCircle = null;
+
+  let shifterSchedulerSiteId = '';
+  let selectedShifterUsernames = [];
+  let savedScheduleGroupsCache = [];
+  let activeDetailScheduleGroup = null;
+
+  // ==========================================================================
+  // 3. ATURAN JAM KERJA OFFICE & CRUD MASTER SHIFT
+  // ==========================================================================
+  function loadOfficeWorkHoursRuleToUI() {
+    const officePrj = window.DB.projects.find(p => p.id === 'PRJ-OFFICE' || (p.siteType || '').toUpperCase() === 'OFFICE');
+    const startEl = document.getElementById('office-work-start');
+    const endEl = document.getElementById('office-work-end');
+    const spareEl = document.getElementById('office-work-spare');
+    if (!officePrj || !startEl || !endEl || !spareEl) return;
+
+    startEl.value = officePrj.officeStart || '08:00';
+    endEl.value = officePrj.officeEnd || '17:00';
+    spareEl.value = String(officePrj.officeSpare || 2);
+  }
+
+  function saveOfficeWorkHoursRule() {
+    let officePrj = window.DB.projects.find(p => p.id === 'PRJ-OFFICE' || (p.siteType || '').toUpperCase() === 'OFFICE');
+    if (!officePrj) return;
+
+    const startVal = document.getElementById('office-work-start').value || '08:00';
+    const endVal = document.getElementById('office-work-end').value || '17:00';
+    const spareVal = parseInt(document.getElementById('office-work-spare').value) || 2;
+
+    officePrj.officeStart = startVal;
+    officePrj.officeEnd = endVal;
+    officePrj.officeSpare = spareVal;
+
+    persistManajemenToServer();
+    AppNotify.toast('Jam Kerja Office Disimpan', `Aturan presensi Office ditetapkan ${startVal} - ${endVal} WIB (Spare ±${spareVal} Jam).`, 'success');
+  }
+
+  function isCrossDayShift(startStr, endStr) {
+    const [sh, sm] = String(startStr || '07:00').split(':').map(Number);
+    const [eh, em] = String(endStr || '15:00').split(':').map(Number);
+    return (eh * 60 + em) <= (sh * 60 + sm);
+  }
+
+  function renderMasterShifts() {
+    const container = document.getElementById('master-shifts-container');
+    if (!container) return;
+
+    container.innerHTML = window.DB.shifts.map(s => {
+      const cross = isCrossDayShift(s.start, s.end);
+      return `
+        <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2.5">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 bg-office-soft text-office-accent rounded text-xs font-mono font-bold">${s.id}</span>
+              <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">${s.name}</h4>
+            </div>
+            <p class="text-xs sm:text-sm font-mono font-bold text-office-accent mt-1.5">
+              <i class="fa-regular fa-clock mr-1"></i>${s.start} - ${s.end} WIB
+              ${cross ? '<span class="ml-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 rounded text-xs font-sans font-bold">Lintas Hari</span>' : ''}
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Toleransi Spare: <b>±${s.spareHours} Jam</b></p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openModalShift('${s.id}')" class="p-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 text-xs cursor-pointer" title="Edit Shift">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button type="button" onclick="confirmDeleteShift('${s.id}')" class="p-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-300 dark:border-slate-600 hover:border-rose-300 rounded-lg text-rose-600 dark:text-rose-400 text-xs cursor-pointer" title="Hapus Shift">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openModalShift(shiftId = null) {
+    const titleEl = document.getElementById('modal-shift-title');
+    if (shiftId) {
+      const s = window.DB.shifts.find(item => item.id === shiftId);
+      if (!s) return;
+      titleEl.innerText = `Edit Tipe Shift (${s.id})`;
+      document.getElementById('shift-edit-id').value = s.id;
+      document.getElementById('shift-name').value = s.name;
+      document.getElementById('shift-start').value = s.start;
+      document.getElementById('shift-end').value = s.end;
+      document.getElementById('shift-spare').value = s.spareHours;
+    } else {
+      titleEl.innerText = 'Tambah Tipe Shift Baru';
+      document.getElementById('shift-edit-id').value = '';
+      document.getElementById('shift-name').value = `Shift ${window.DB.shifts.length + 1}`;
+      document.getElementById('shift-start').value = '08:00';
+      document.getElementById('shift-end').value = '16:00';
+      document.getElementById('shift-spare').value = '2';
+    }
+    document.getElementById('modal-shift').classList.remove('hidden');
+  }
+
+  function handleSaveShift(e) {
+    e.preventDefault();
+    const editId = document.getElementById('shift-edit-id').value;
+    const name = document.getElementById('shift-name').value.trim();
+    const start = document.getElementById('shift-start').value;
+    const end = document.getElementById('shift-end').value;
+    const spareHours = parseInt(document.getElementById('shift-spare').value) || 2;
+
+    if (editId) {
+      const existing = window.DB.shifts.find(s => s.id === editId);
+      if (existing) {
+        existing.name = name;
+        existing.start = start;
+        existing.end = end;
+        existing.spareHours = spareHours;
+      }
+      AppNotify.toast('Shift Diperbarui', `Pengaturan '${name}' berhasil disimpan.`, 'success');
+    } else {
+      const newId = `SH-0${window.DB.shifts.length + 1}`;
+      window.DB.shifts.push({ id: newId, name, start, end, spareHours });
+      AppNotify.toast('Shift Ditambahkan', `Tipe shift baru '${name}' siap digunakan.`, 'success');
+    }
+
+    closeManajemenModal('modal-shift');
+    persistManajemenToServer();
+  }
+
+  function confirmDeleteShift(shiftId) {
+    if (window.DB.shifts.length <= 1) {
+      AppNotify.toast('Tidak Dapat Dihapus', 'Minimal harus tersisa 1 tipe shift aktif di dalam sistem.', 'error');
+      return;
+    }
+    const target = window.DB.shifts.find(s => s.id === shiftId);
+    AppNotify.confirm({
+      title: 'Hapus Tipe Shift?',
+      message: `Tipe shift '${target ? target.name : shiftId}' akan dihapus dan pekerja terkait dialihkan ke shift utama.`,
+      confirmText: 'Hapus Shift',
+      danger: true,
+      onConfirm: () => {
+        window.DB.shifts = window.DB.shifts.filter(s => s.id !== shiftId);
+        const fallbackId = window.DB.shifts[0].id;
+        window.DB.users.forEach(u => {
+          if (u.shiftId === shiftId) u.shiftId = fallbackId;
+          if (u.weeklyRoster) {
+            Object.keys(u.weeklyRoster).forEach(k => {
+              if (u.weeklyRoster[k] === shiftId) u.weeklyRoster[k] = fallbackId;
+            });
+          }
+          if (u.dailyRoster) {
+            Object.keys(u.dailyRoster).forEach(dt => {
+              if (u.dailyRoster[dt] === shiftId) u.dailyRoster[dt] = fallbackId;
+            });
+          }
+        });
+        persistManajemenToServer();
+        AppNotify.toast('Shift Dihapus', `Tipe shift '${target ? target.name : shiftId}' telah dihapus.`, 'info');
+      }
+    });
+  }
+
+  // ==========================================================================
+  // 4. CRUD MASTER PROJECT SITE & PETA KLIK-PIN GPS LEAFLET
+  // ==========================================================================
+  function renderProjectCards() {
+    const container = document.getElementById('project-cards-container');
+    if (!container) return;
+
+    container.innerHTML = window.DB.projects.map(p => {
+      const count = window.DB.users.filter(u => u.projectId === p.id).length;
+      const pts = getProjectPoints(p);
+      const isSelected = p.id === selectedManajemenProjectId;
+      const isOffice = (p.siteType || '').toUpperCase() === 'OFFICE' || p.id === 'PRJ-OFFICE';
+
+      return `
+        <div onclick="selectManajemenProject('${p.id}')" class="project-card ${isSelected ? 'active' : ''} cursor-pointer bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100/80 dark:hover:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 transition space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${isOffice ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300' : 'bg-office-soft text-office-accent'} font-mono">${p.id}</span>
+              <span class="px-2 py-0.5 rounded text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                <i class="fa-solid fa-map-pin mr-1"></i>${pts.length} Titik
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">${count} Org</span>
+              <button type="button" onclick="event.stopPropagation(); openModalEditProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-pen"></i> Edit
+              </button>
+              ${!isOffice ? `
+                <button type="button" onclick="event.stopPropagation(); openModalDeleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" title="Hapus Site">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+          <div>
+            <h4 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${p.name}</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">${pts.map((pt, i) => `T${i + 1}: ${pt.label} (${pt.radius}m)`).join(' • ')}</p>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-700">
+            ${isOffice
+              ? `<span class="text-indigo-600 dark:text-indigo-400 font-bold"><i class="fa-solid fa-building mr-1"></i>Jam: ${p.officeStart || '08:00'}-${p.officeEnd || '17:00'}</span><span class="text-slate-500 font-mono">Gaji Std: Rp ${Number(p.defaultBaseSalary || 0).toLocaleString('id-ID')}</span>`
+              : `<span class="text-slate-500 dark:text-slate-400">Rate: <b class="text-slate-800 dark:text-slate-200 font-mono">Rp ${Number(p.billing).toLocaleString('id-ID')}</b></span><span class="text-slate-500 dark:text-slate-400">Fee: <b class="text-office-accent">${p.mgmtFee}</b></span>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectManajemenProject(projectId) {
+    selectedManajemenProjectId = projectId;
+    const prj = window.DB.projects.find(p => p.id === projectId) || window.DB.projects[0];
+    if (!prj) return;
+    const pts = getProjectPoints(prj);
+    const isOffice = (prj.siteType || '').toUpperCase() === 'OFFICE' || prj.id === 'PRJ-OFFICE';
+
+    renderProjectCards();
+    AppCore.saveSessionState();
+
+    document.getElementById('active-prj-id').innerText = prj.id;
+    const typeBadge = document.getElementById('active-prj-type-badge');
+    if (typeBadge) {
+      typeBadge.innerText = isOffice ? 'OFFICE (KANTOR PUSAT)' : 'SITE KLIEN';
+    }
+    document.getElementById('active-prj-name').innerText = prj.name;
+    document.getElementById('active-prj-coords').innerHTML = `<i class="fa-solid fa-location-dot mr-1.5 text-rose-400"></i>${pts.length} Titik Geofence Aktif (Utama: ${pts[0].lat.toFixed(4)}, ${pts[0].lng.toFixed(4)})`;
+
+    const rulesSummary = document.getElementById('active-prj-site-rules-summary');
+    if (rulesSummary) {
+      rulesSummary.innerText = `Standar Site: Gaji Rp ${Number(prj.defaultBaseSalary || 0).toLocaleString('id-ID')} • Tunj Rp ${Number(prj.defaultAllowance || 0).toLocaleString('id-ID')} • Telat Rp ${Number(prj.latePenaltyMin || 0).toLocaleString('id-ID')}/mnt • Mangkir Rp ${Number(prj.alphaPenaltyDay || 0).toLocaleString('id-ID')}/hr`;
+    }
+
+    document.getElementById('active-prj-fee').innerText = isOffice ? 'Internal' : prj.mgmtFee;
+
+    const badgesWrap = document.getElementById('active-prj-points-badges');
+    if (badgesWrap) {
+      badgesWrap.innerHTML = pts.map((pt, idx) => `
+        <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-mono text-sky-200">
+          <b>Titik ${idx + 1}:</b> ${pt.label} (${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)} • R:${pt.radius}m)
+        </span>
+      `).join('');
+    }
+
+    const assignedWorkers = window.DB.users.filter(u => u.projectId === projectId);
+    document.getElementById('active-prj-headcount').innerText = `${assignedWorkers.length} Orang`;
+
+    if (isOffice) {
+      document.getElementById('active-prj-total-billing').innerText = 'Non-Billable';
+    } else {
+      const billableCount = assignedWorkers.filter(w => w.role === 'KARYAWAN').length;
+      const baseBilling = billableCount * (Number(prj.billing) || 0);
+      const feeAmt = parseMgmtFeeAmount(prj.mgmtFee, baseBilling, billableCount);
+      document.getElementById('active-prj-total-billing').innerText = `Rp ${(baseBilling + feeAmt).toLocaleString('id-ID')}`;
+    }
+
+    renderProjectWorkersTable();
+  }
+
+  function handleProjectSiteTypeChange() {
+    const type = document.getElementById('prj-site-type').value;
+    const billingRow = document.getElementById('prj-billing-fields-row');
+    if (billingRow) billingRow.classList.toggle('hidden', type === 'OFFICE');
+  }
+
+  function openModalAddProject() {
+    document.getElementById('modal-project-title').innerText = 'Tambah Master Project Site Baru';
+    document.getElementById('prj-edit-id').value = '';
+    document.getElementById('prj-site-type').value = 'PROJECT';
+    document.getElementById('prj-site-type').disabled = false;
+    document.getElementById('prj-name').value = '';
+    document.getElementById('prj-billing').value = 4500000;
+    document.getElementById('prj-mgmt-fee').value = '10%';
+    document.getElementById('prj-def-salary').value = 3800000;
+    document.getElementById('prj-def-allowance').value = 0;
+    document.getElementById('prj-def-late').value = 2000;
+    document.getElementById('prj-def-noclockin').value = 50000;
+    document.getElementById('prj-def-noclockout').value = 50000;
+    document.getElementById('prj-def-alpha').value = 150000;
+    document.getElementById('prj-sync-rules-to-workers').checked = false;
+    const delPrjBtn = document.getElementById('btn-delete-project-modal');
+    if (delPrjBtn) delPrjBtn.classList.add('hidden');
+    handleProjectSiteTypeChange();
+
+    modalProjectPointsDraft = [
+      { id: 'PT-01', label: 'Titik Utama Site', lat: 1.1304, lng: 104.0530, radius: 120 }
+    ];
+    activeMapPointIdx = 0;
+    renderModalProjectPointsList();
+    document.getElementById('modal-project').classList.remove('hidden');
+    initOrUpdateProjectLeafletMap();
+  }
+
+  function openModalEditProject(projectId) {
+    const prj = window.DB.projects.find(p => p.id === projectId);
+    if (!prj) return;
+
+    const isOffice = (prj.siteType || '').toUpperCase() === 'OFFICE' || prj.id === 'PRJ-OFFICE';
+    document.getElementById('modal-project-title').innerText = `Edit Lokasi & Aturan Site (${prj.id})`;
+    document.getElementById('prj-edit-id').value = prj.id;
+    document.getElementById('prj-site-type').value = isOffice ? 'OFFICE' : 'PROJECT';
+    document.getElementById('prj-site-type').disabled = prj.id === 'PRJ-OFFICE';
+    document.getElementById('prj-name').value = prj.name;
+    document.getElementById('prj-billing').value = prj.billing || 4500000;
+    document.getElementById('prj-mgmt-fee').value = prj.mgmtFee || '10%';
+    document.getElementById('prj-def-salary').value = prj.defaultBaseSalary ?? 3800000;
+    document.getElementById('prj-def-allowance').value = prj.defaultAllowance ?? 0;
+    document.getElementById('prj-def-late').value = prj.latePenaltyMin ?? 2000;
+    document.getElementById('prj-def-noclockin').value = prj.noClockInPenalty ?? 50000;
+    document.getElementById('prj-def-noclockout').value = prj.noClockOutPenalty ?? 50000;
+    document.getElementById('prj-def-alpha').value = prj.alphaPenaltyDay ?? 150000;
+    document.getElementById('prj-sync-rules-to-workers').checked = false;
+    const delPrjBtn = document.getElementById('btn-delete-project-modal');
+    if (delPrjBtn) delPrjBtn.classList.toggle('hidden', isOffice);
+    handleProjectSiteTypeChange();
+
+    modalProjectPointsDraft = JSON.parse(JSON.stringify(getProjectPoints(prj)));
+    activeMapPointIdx = 0;
+    renderModalProjectPointsList();
+    document.getElementById('modal-project').classList.remove('hidden');
+    initOrUpdateProjectLeafletMap();
+  }
+
+  function selectMapActivePoint(idx) {
+    activeMapPointIdx = Math.max(0, Math.min(idx, modalProjectPointsDraft.length - 1));
+    initOrUpdateProjectLeafletMap();
+  }
+
+  function initOrUpdateProjectLeafletMap() {
+    setTimeout(() => {
+      const mapEl = document.getElementById('prj-leaflet-map');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      const pt = modalProjectPointsDraft[activeMapPointIdx] || modalProjectPointsDraft[0];
+      if (!pt) return;
+
+      const lat = Number(pt.lat) || 1.1304;
+      const lng = Number(pt.lng) || 104.0530;
+      const rad = Number(pt.radius) || 120;
+
+      const readout = document.getElementById('prj-map-active-coords-readout');
+      if (readout) readout.innerText = `Titik ${activeMapPointIdx + 1}: ${lat.toFixed(6)}, ${lng.toFixed(6)} (${rad}m)`;
+
+      if (!prjLeafletMap) {
+        prjLeafletMap = L.map('prj-leaflet-map').setView([lat, lng], 16);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(prjLeafletMap);
+
+        prjLeafletMarker = L.marker([lat, lng], { draggable: true }).addTo(prjLeafletMap);
+        prjLeafletCircle = L.circle([lat, lng], {
+          color: '#e11d48',
+          fillColor: '#fb7185',
+          fillOpacity: 0.22,
+          radius: rad
+        }).addTo(prjLeafletMap);
+
+        prjLeafletMap.on('click', (e) => {
+          updatePointCoordsFromMap(e.latlng.lat, e.latlng.lng);
+        });
+
+        prjLeafletMarker.on('dragend', () => {
+          const pos = prjLeafletMarker.getLatLng();
+          updatePointCoordsFromMap(pos.lat, pos.lng);
+        });
+      } else {
+        prjLeafletMap.invalidateSize();
+        prjLeafletMap.setView([lat, lng], prjLeafletMap.getZoom() || 16);
+        prjLeafletMarker.setLatLng([lat, lng]);
+        prjLeafletCircle.setLatLng([lat, lng]);
+        prjLeafletCircle.setRadius(rad);
+      }
+    }, 120);
+  }
+
+  function updatePointCoordsFromMap(newLat, newLng) {
+    if (!modalProjectPointsDraft[activeMapPointIdx]) return;
+    modalProjectPointsDraft[activeMapPointIdx].lat = Number(newLat.toFixed(6));
+    modalProjectPointsDraft[activeMapPointIdx].lng = Number(newLng.toFixed(6));
+    renderModalProjectPointsList();
+    initOrUpdateProjectLeafletMap();
+  }
+
+  function renderModalProjectPointsList() {
+    const container = document.getElementById('prj-points-editor-list');
+    const countBadge = document.getElementById('prj-points-count-badge');
+    const pointSel = document.getElementById('prj-map-active-point-select');
+
+    if (countBadge) countBadge.innerText = `${modalProjectPointsDraft.length} Titik`;
+    if (pointSel) {
+      pointSel.innerHTML = modalProjectPointsDraft.map((pt, i) =>
+        `<option value="${i}" ${i === activeMapPointIdx ? 'selected' : ''}>Pin Aktif: Titik ${i + 1} (${pt.label || 'Lokasi'})</option>`
+      ).join('');
+    }
+    if (!container) return;
+
+    container.innerHTML = modalProjectPointsDraft.map((pt, idx) => `
+      <div onclick="selectMapActivePoint(${idx})" class="p-3.5 rounded-xl border transition cursor-pointer ${idx === activeMapPointIdx ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-400' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'} space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-extrabold text-xs">TITIK ${idx + 1} ${idx === activeMapPointIdx ? '(AKTIF DI PETA)' : ''}</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="event.stopPropagation(); captureGPSForProjectPoint(${idx})" class="px-2.5 py-1 rounded-lg bg-office-primary hover:bg-office-primary text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-location-crosshairs"></i> GPS Saya
+            </button>
+            ${modalProjectPointsDraft.length > 1 ? `
+              <button type="button" onclick="event.stopPropagation(); removeProjectPointRow(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama / Label Titik</label>
+            <input type="text" value="${pt.label}" oninput="modalProjectPointsDraft[${idx}].label = this.value" required class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Latitude</label>
+            <input type="number" step="any" value="${pt.lat}" oninput="modalProjectPointsDraft[${idx}].lat = parseFloat(this.value); initOrUpdateProjectLeafletMap();" required class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Longitude</label>
+            <input type="number" step="any" value="${pt.lng}" oninput="modalProjectPointsDraft[${idx}].lng = parseFloat(this.value); initOrUpdateProjectLeafletMap();" required class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm font-mono">
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Radius Geofence (Meter):</label>
+          <input type="number" min="10" max="5000" value="${pt.radius}" oninput="modalProjectPointsDraft[${idx}].radius = parseInt(this.value) || 100; initOrUpdateProjectLeafletMap();" required class="w-28 p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm font-mono font-bold">
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addProjectPointRow() {
+    const nextNum = modalProjectPointsDraft.length + 1;
+    const base = modalProjectPointsDraft[modalProjectPointsDraft.length - 1] || { lat: 1.1304, lng: 104.0530, radius: 120 };
+    modalProjectPointsDraft.push({
+      id: `PT-0${nextNum}`,
+      label: `Pos / Titik Lokasi ${nextNum}`,
+      lat: Number((base.lat + 0.0007).toFixed(6)),
+      lng: Number((base.lng + 0.0007).toFixed(6)),
+      radius: base.radius || 120
+    });
+    activeMapPointIdx = modalProjectPointsDraft.length - 1;
+    renderModalProjectPointsList();
+    initOrUpdateProjectLeafletMap();
+  }
+
+  function removeProjectPointRow(idx) {
+    if (modalProjectPointsDraft.length <= 1) return;
+    modalProjectPointsDraft.splice(idx, 1);
+    activeMapPointIdx = Math.max(0, activeMapPointIdx - 1);
+    renderModalProjectPointsList();
+    initOrUpdateProjectLeafletMap();
+  }
+
+  function captureGPSForProjectPoint(idx) {
+    if (!navigator.geolocation) {
+      AppNotify.toast('GPS Tidak Didukung', 'Perangkat atau browser ini tidak mendukung geolocation.', 'error');
+      return;
+    }
+    AppNotify.toast('Mengambil Koordinat GPS', 'Menentukan posisi akurat perangkat Anda...', 'info');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (!modalProjectPointsDraft[idx]) return;
+        activeMapPointIdx = idx;
+        modalProjectPointsDraft[idx].lat = Number(pos.coords.latitude.toFixed(6));
+        modalProjectPointsDraft[idx].lng = Number(pos.coords.longitude.toFixed(6));
+        renderModalProjectPointsList();
+        initOrUpdateProjectLeafletMap();
+        AppNotify.toast('Koordinat Diperbarui', `Titik ${idx + 1} berhasil diisi dari GPS perangkat.`, 'success');
+      },
+      () => AppNotify.toast('Gagal Mengambil GPS', 'Pastikan izin lokasi pada browser sudah diaktifkan.', 'error'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function handleSaveProject(e) {
+    e.preventDefault();
+    const editId = document.getElementById('prj-edit-id').value;
+    const siteType = document.getElementById('prj-site-type').value;
+    const isOffice = siteType === 'OFFICE' || editId === 'PRJ-OFFICE';
+    const name = document.getElementById('prj-name').value.trim();
+    const billing = isOffice ? 0 : (parseInt(document.getElementById('prj-billing').value) || 4500000);
+    const mgmtFee = isOffice ? '0%' : (document.getElementById('prj-mgmt-fee').value.trim() || '10%');
+
+    const defaultBaseSalary = parseInt(document.getElementById('prj-def-salary').value) || 0;
+    const defaultAllowance = parseInt(document.getElementById('prj-def-allowance').value) || 0;
+    const latePenaltyMin = parseInt(document.getElementById('prj-def-late').value) || 0;
+    const noClockInPenalty = parseInt(document.getElementById('prj-def-noclockin').value) || 0;
+    const noClockOutPenalty = parseInt(document.getElementById('prj-def-noclockout').value) || 0;
+    const alphaPenaltyDay = parseInt(document.getElementById('prj-def-alpha').value) || 0;
+    const syncToWorkers = document.getElementById('prj-sync-rules-to-workers').checked;
+
+    const cleanedPoints = modalProjectPointsDraft.map((pt, idx) => ({
+      id: `PT-0${idx + 1}`,
+      label: (pt.label || `Titik ${idx + 1}`).trim(),
+      lat: Number(pt.lat) || 1.1304,
+      lng: Number(pt.lng) || 104.0530,
+      radius: Number(pt.radius) || 120
+    }));
+
+    let targetPrjId = editId;
+    if (editId) {
+      const existing = window.DB.projects.find(p => p.id === editId);
+      if (existing) {
+        Object.assign(existing, {
+          name, billing, mgmtFee,
+          siteType: isOffice ? 'OFFICE' : 'PROJECT',
+          defaultBaseSalary, defaultAllowance,
+          latePenaltyMin, noClockInPenalty, noClockOutPenalty, alphaPenaltyDay,
+          geofencePoints: cleanedPoints,
+          lat: cleanedPoints[0].lat,
+          lng: cleanedPoints[0].lng,
+          radius: cleanedPoints[0].radius
+        });
+      }
+    } else {
+      const clientSitesCount = window.DB.projects.filter(p => p.id !== 'PRJ-OFFICE').length;
+      targetPrjId = isOffice ? 'PRJ-OFFICE' : `PRJ-0${clientSitesCount + 1}`;
+      window.DB.projects.push({
+        id: targetPrjId,
+        name,
+        lat: cleanedPoints[0].lat,
+        lng: cleanedPoints[0].lng,
+        radius: cleanedPoints[0].radius,
+        billing,
+        mgmtFee,
+        siteType: isOffice ? 'OFFICE' : 'PROJECT',
+        officeStart: isOffice ? '08:00' : '',
+        officeEnd: isOffice ? '17:00' : '',
+        officeSpare: isOffice ? 2 : 0,
+        defaultBaseSalary,
+        defaultAllowance,
+        latePenaltyMin,
+        noClockInPenalty,
+        noClockOutPenalty,
+        alphaPenaltyDay,
+        shifterPeriodStart: '',
+        shifterPeriodEnd: '',
+        geofencePoints: cleanedPoints
+      });
+      selectedManajemenProjectId = targetPrjId;
+    }
+
+    if (syncToWorkers && targetPrjId) {
+      window.DB.users.forEach(u => {
+        if (u.projectId === targetPrjId && u.role !== 'OWNER') {
+          u.baseSalary = defaultBaseSalary;
+          u.allowanceFixed = defaultAllowance;
+          u.latePenaltyMin = latePenaltyMin;
+          u.noClockInPenalty = noClockInPenalty;
+          u.noClockOutPenalty = noClockOutPenalty;
+          u.alphaPenaltyDay = alphaPenaltyDay;
+        }
+      });
+    }
+
+    closeManajemenModal('modal-project');
+    persistManajemenToServer();
+    AppNotify.toast('Site Disimpan', `Konfigurasi '${name}', aturan site, & titik GPS berhasil diperbarui.`, 'success');
+  }
+
+  let pendingDeleteProjectId_ = '';
+
+  function requestDeleteProjectFromModal() {
+    const pid = document.getElementById('prj-edit-id')?.value;
+    if (!pid) return;
+    closeManajemenModal('modal-project');
+    openModalDeleteProject(pid);
+  }
+
+  function openModalDeleteProject(projectId) {
+    const prj = window.DB.projects.find(p => p.id === projectId);
+    if (!prj) return;
+
+    const isOffice = (prj.siteType || '').toUpperCase() === 'OFFICE' || prj.id === 'PRJ-OFFICE';
+    if (isOffice) {
+      AppNotify.toast('Head Office Dilindungi', 'Site Head Office (PRJ-OFFICE) tidak dapat dihapus.', 'error');
+      return;
+    }
+
+    pendingDeleteProjectId_ = prj.id;
+    const siteWorkers = window.DB.users.filter(u => u.projectId === prj.id);
+    const otherClientSites = window.DB.projects.filter(
+      p => p.id !== prj.id && p.id !== 'PRJ-OFFICE' && (p.siteType || '').toUpperCase() !== 'OFFICE'
+    );
+
+    document.getElementById('del-prj-id-badge').innerText = prj.id;
+    document.getElementById('del-prj-name-sub').innerText = `${prj.name} • ${siteWorkers.length} Karyawan Terdaftar`;
+    document.getElementById('del-prj-agree-chk').checked = false;
+
+    const disclaimerEl = document.getElementById('del-prj-disclaimer-text');
+    const optionsWrap = document.getElementById('del-prj-workers-options-wrap');
+    const migrateRadio = document.getElementById('del-prj-mode-migrate');
+    const purgeRadio = document.getElementById('del-prj-mode-purge');
+    const targetSel = document.getElementById('del-prj-migrate-target');
+    const noTargetMsg = document.getElementById('del-prj-no-target-msg');
+
+    if (siteWorkers.length === 0) {
+      disclaimerEl.innerHTML = `Site <b>${prj.name}</b> saat ini tidak memiliki karyawan terdaftar (0 orang). Menghapus site ini akan menghapus konfigurasi lokasi &amp; jadwal shifter terkait.`;
+      optionsWrap.classList.add('hidden');
+      purgeRadio.checked = true;
+    } else {
+      disclaimerEl.innerHTML = `Jika Anda menghapus site <b>${prj.name}</b> tanpa migrasi, maka Anda akan menghapus seluruh <b>${siteWorkers.length} karyawan</b> yang terdaftar di site ini secara permanen. Apakah Anda setuju atau ingin memigrasikan karyawan ke site lain?`;
+      optionsWrap.classList.remove('hidden');
+
+      if (otherClientSites.length > 0) {
+        migrateRadio.disabled = false;
+        targetSel.disabled = false;
+        targetSel.classList.remove('hidden');
+        noTargetMsg.classList.add('hidden');
+        targetSel.innerHTML = otherClientSites.map(s => `<option value="${s.id}">${s.id} - ${s.name}</option>`).join('');
+        migrateRadio.checked = true;
+      } else {
+        migrateRadio.disabled = true;
+        targetSel.disabled = true;
+        targetSel.classList.add('hidden');
+        noTargetMsg.classList.remove('hidden');
+        purgeRadio.checked = true;
+      }
+    }
+
+    handleDeleteProjectModeChange();
+    document.getElementById('modal-delete-project').classList.remove('hidden');
+  }
+
+  function handleDeleteProjectModeChange() {
+    const mode = document.querySelector('input[name="del-prj-mode"]:checked')?.value || 'PURGE';
+    const migrateWrap = document.getElementById('del-prj-migrate-select-wrap');
+    const agreeLabel = document.getElementById('del-prj-agree-label');
+    if (migrateWrap) {
+      migrateWrap.classList.toggle('opacity-50', mode !== 'MIGRATE');
+    }
+    if (agreeLabel) {
+      agreeLabel.innerText = mode === 'MIGRATE'
+        ? 'Saya setuju menghapus site ini dan memigrasikan seluruh karyawannya ke site tujuan.'
+        : 'Saya setuju jika menghapus site ini maka seluruh karyawan di dalamnya akan ikut terhapus.';
+    }
+  }
+
+  function executeDeleteProjectCommit_(mode, targetSiteId) {
+    const prj = window.DB.projects.find(p => p.id === pendingDeleteProjectId_);
+    if (!prj) return;
+
+    const firstOwner = window.DB.users.find(u => (u.role || '').toUpperCase() === 'OWNER');
+    const primaryOwnerUsername = firstOwner ? firstOwner.username : '';
+
+    if (mode === 'MIGRATE' && targetSiteId) {
+      let movedCount = 0;
+      window.DB.users.forEach(u => {
+        if (u.projectId === prj.id) {
+          u.projectId = targetSiteId;
+          movedCount++;
+        }
+      });
+      if (Array.isArray(window.DB.shifterDailySchedules)) {
+        window.DB.shifterDailySchedules = window.DB.shifterDailySchedules.filter(s => s.projectId !== prj.id);
+      }
+      window.DB.projects = window.DB.projects.filter(p => p.id !== prj.id);
+      if (selectedManajemenProjectId === prj.id) {
+        selectedManajemenProjectId = targetSiteId;
+      }
+      closeManajemenModal('modal-delete-project');
+      persistManajemenToServer();
+      const targetPrj = window.DB.projects.find(p => p.id === targetSiteId);
+      AppNotify.toast('Site Dihapus & Karyawan Dimigrasi', `${movedCount} karyawan dipindahkan ke '${targetPrj ? targetPrj.name : targetSiteId}' dan site '${prj.name}' telah dihapus.`, 'success');
+      return;
+    }
+
+    let deletedUsersCount = 0;
+    window.DB.users = window.DB.users.filter(u => {
+      if (u.projectId !== prj.id) return true;
+      if (primaryOwnerUsername && u.username === primaryOwnerUsername) {
+        u.projectId = 'PRJ-OFFICE';
+        return true;
+      }
+      deletedUsersCount++;
+      return false;
+    });
+
+    if (Array.isArray(window.DB.shifterDailySchedules)) {
+      window.DB.shifterDailySchedules = window.DB.shifterDailySchedules.filter(s => s.projectId !== prj.id);
+    }
+    window.DB.projects = window.DB.projects.filter(p => p.id !== prj.id);
+
+    if (selectedManajemenProjectId === prj.id) {
+      const officePrj = window.DB.projects.find(p => p.id === 'PRJ-OFFICE') || window.DB.projects[0];
+      selectedManajemenProjectId = officePrj ? officePrj.id : '';
+    }
+
+    closeManajemenModal('modal-delete-project');
+    persistManajemenToServer();
+    AppNotify.toast('Site & Karyawan Dihapus', `Site '${prj.name}' beserta ${deletedUsersCount} karyawan di dalamnya telah dihapus.`, 'info');
+  }
+
+  function proceedDeleteProjectAction() {
+    const prj = window.DB.projects.find(p => p.id === pendingDeleteProjectId_);
+    if (!prj) return;
+
+    const agreed = document.getElementById('del-prj-agree-chk')?.checked;
+    if (!agreed) {
+      AppNotify.toast('Persetujuan Diperlukan', 'Centang kotak persetujuan terlebih dahulu sebelum melanjutkan.', 'warning');
+      return;
+    }
+
+    const siteWorkers = window.DB.users.filter(u => u.projectId === prj.id);
+    const mode = siteWorkers.length === 0
+      ? 'PURGE'
+      : (document.querySelector('input[name="del-prj-mode"]:checked')?.value || 'PURGE');
+
+    if (mode === 'MIGRATE') {
+      const targetSiteId = document.getElementById('del-prj-migrate-target')?.value;
+      if (!targetSiteId) {
+        AppNotify.toast('Site Tujuan Kosong', 'Pilih site tujuan migrasi karyawan terlebih dahulu.', 'warning');
+        return;
+      }
+      executeDeleteProjectCommit_('MIGRATE', targetSiteId);
+      return;
+    }
+
+    if (typeof openPinDeleteModal === 'function') {
+      openPinDeleteModal({
+        title: 'Konfirmasi PIN Hapus Site',
+        message: siteWorkers.length > 0
+          ? `Jika Anda yakin ingin menghapus site <b>${prj.name}</b> beserta seluruh <b>${siteWorkers.length} karyawan</b> di dalamnya tanpa migrasi, silakan masukkan PIN <b>123</b>.`
+          : `Jika Anda yakin ingin menghapus site <b>${prj.name}</b> secara permanen, silakan masukkan PIN <b>123</b>.`,
+        onConfirm: () => executeDeleteProjectCommit_('PURGE', '')
+      });
+    } else {
+      executeDeleteProjectCommit_('PURGE', '');
+    }
+  }
+
+  // ==========================================================================
+  // 5. DAFTAR PEKERJA PERUSAHAAN (RENDER TABEL)
+  // ==========================================================================
+  let workersSortState = { key: 'name', dir: 'asc' };
+
+  function clearWorkersSearch() {
+    const inp = document.getElementById('workers-search-input');
+    if (inp) inp.value = '';
+    renderProjectWorkersTable();
+  }
+
+  function toggleWorkersSort(key) {
+    if (workersSortState.key === key) {
+      workersSortState.dir = workersSortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      workersSortState.key = key;
+      workersSortState.dir = key === 'baseSalary' ? 'desc' : 'asc';
+    }
+    renderProjectWorkersTable();
+  }
+
+  function updateWorkersSortIcons_() {
+    const keys = ['username', 'name', 'jabatan', 'projectId', 'statusPTKP', 'baseSalary', 'status'];
+    keys.forEach(k => {
+      const el = document.getElementById('sort-icon-' + k);
+      if (!el) return;
+      if (workersSortState.key !== k) {
+        el.className = 'text-[11px] text-slate-400';
+        el.innerHTML = '<i class="fa-solid fa-sort"></i>';
+      } else {
+        el.className = 'text-[11px] text-emerald-600 dark:text-emerald-400 font-extrabold';
+        el.innerHTML = workersSortState.dir === 'asc'
+          ? '<i class="fa-solid fa-sort-up"></i>'
+          : '<i class="fa-solid fa-sort-down"></i>';
+      }
+    });
+  }
+
+  function renderProjectWorkersTable() {
+    const tbody = document.getElementById('project-workers-table-body');
+    if (!tbody) return;
+
+    const showAll = document.getElementById('chk-show-all-workers')?.checked;
+    const bulkBtn = document.getElementById('btn-bulk-upload-workers');
+    if (bulkBtn) {
+      bulkBtn.classList.toggle('hidden', Boolean(showAll) || !selectedManajemenProjectId);
+    }
+
+    const searchInp = document.getElementById('workers-search-input');
+    const kw = (searchInp?.value || '').trim().toLowerCase();
+    const clearSearchBtn = document.getElementById('btn-clear-workers-search');
+    if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', kw.length === 0);
+
+    const filterPtkp = document.getElementById('workers-filter-ptkp')?.value || 'ALL';
+    const filterStatus = document.getElementById('workers-filter-status')?.value || 'ALL';
+
+    const baseList = showAll
+      ? window.DB.users
+      : window.DB.users.filter(u => u.projectId === selectedManajemenProjectId);
+
+    let list = baseList.filter(w => {
+      if (filterPtkp !== 'ALL' && (w.statusPTKP || 'TK/0') !== filterPtkp) return false;
+      if (filterStatus !== 'ALL' && (w.status || 'AKTIF') !== filterStatus) return false;
+      if (!kw) return true;
+      const hay = `${w.username || ''} ${w.name || ''} ${w.jabatan || ''} ${w.projectId || ''} ${w.role || ''} ${w.statusPTKP || ''}`.toLowerCase();
+      return hay.includes(kw);
+    });
+
+    const sortKey = workersSortState.key;
+    const sortDir = workersSortState.dir === 'asc' ? 1 : -1;
+    list = [...list].sort((a, b) => {
+      if (sortKey === 'baseSalary') {
+        const diff = (Number(a.baseSalary || 0) - Number(b.baseSalary || 0));
+        return diff * sortDir;
+      }
+      const valA = String(a[sortKey] || '').toLowerCase();
+      const valB = String(b[sortKey] || '').toLowerCase();
+      return valA.localeCompare(valB, 'id') * sortDir;
+    });
+
+    updateWorkersSortIcons_();
+
+    const countBadge = document.getElementById('workers-count-badge');
+    if (countBadge) {
+      countBadge.innerText = list.length === baseList.length
+        ? `${list.length} Karyawan`
+        : `${list.length} / ${baseList.length} Karyawan`;
+    }
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">${baseList.length === 0 ? 'Belum ada pekerja ditugaskan di lokasi ini. Klik <b>Tambah Pekerja Baru</b> atau <b>Upload Massal Excel</b>.' : 'Tidak ada data karyawan yang cocok dengan pencarian atau filter.'}</td></tr>`;
+      return;
+    }
+
+    const officePrj = window.DB.projects.find(p => p.id === 'PRJ-OFFICE' || (p.siteType || '').toUpperCase() === 'OFFICE');
+    const officeStart = officePrj?.officeStart || '08:00';
+    const officeEnd = officePrj?.officeEnd || '17:00';
+
+    tbody.innerHTML = list.map(w => {
+      const isShifter = (w.workType || 'SHIFTER') === 'SHIFTER';
+      const isAktif = (w.status || 'AKTIF') === 'AKTIF';
+      const scheduleDesc = isShifter ? `Sesuai Jadwal Shifter` : `Office (${officeStart}-${officeEnd})`;
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3 font-mono font-bold text-slate-800 dark:text-slate-200">${w.username}</td>
+          <td class="p-3">
+            <span class="font-bold text-slate-900 dark:text-white">${w.name}</span>
+            <span class="block text-xs text-slate-400">Role: ${w.role}</span>
+          </td>
+          <td class="p-3">
+            <span class="font-semibold text-slate-800 dark:text-slate-200">${w.jabatan}</span>
+            <span class="block text-xs text-office-accent font-mono">${w.projectId || 'PRJ-OFFICE'}</span>
+          </td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-xs">${w.statusPTKP || 'TK/0'}</span></td>
+          <td class="p-3 font-mono">
+            <span class="font-bold text-slate-800 dark:text-slate-200">Rp ${Number(w.baseSalary || 0).toLocaleString('id-ID')}</span>
+            ${Number(w.allowanceFixed) > 0 ? `<span class="block text-xs text-emerald-600 dark:text-emerald-400">+Tunj: Rp ${Number(w.allowanceFixed).toLocaleString('id-ID')}</span>` : ''}
+          </td>
+          <td class="p-3 text-xs">
+            <span class="px-2 py-0.5 rounded text-xs font-extrabold ${isShifter ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300'}">${w.workType || 'SHIFTER'}</span>
+            <span class="block text-slate-600 dark:text-slate-400 mt-1">${scheduleDesc}</span>
+          </td>
+          <td class="p-3">
+            <span class="px-2.5 py-0.5 rounded font-bold text-xs ${isAktif ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'}">${w.status || 'AKTIF'}</span>
+          </td>
+          <td class="p-3 text-right">
+            <button type="button" onclick="openModalEditUser('${w.username}')" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-bold transition cursor-pointer">
+              <i class="fa-solid fa-pen mr-1"></i> Edit
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // ==========================================================================
+  // 6. ATUR JADWAL PEKERJA (SHIFTER PER TANGGAL KALENDER + MODAL GENERATOR)
+  // ==========================================================================
+  function populateShifterSchedulerSiteDropdown() {
+    const sel = document.getElementById('shifter-scheduler-site-select');
+    if (!sel) return;
+
+    const currentVal = shifterSchedulerSiteId;
+    sel.innerHTML = `<option value="">-- Pilih Site / Kantor Terlebih Dahulu --</option>` +
+      window.DB.projects.map(p => {
+        const shifterCount = window.DB.users.filter(u => u.projectId === p.id && (u.workType || 'SHIFTER') === 'SHIFTER' && (u.status || 'AKTIF') === 'AKTIF').length;
+        return `<option value="${p.id}" ${p.id === currentVal ? 'selected' : ''}>${p.id} - ${p.name} (${shifterCount} Shifter)</option>`;
+      }).join('');
+
+    renderShifterLegendBadges();
+    renderShifterWorkersSelector();
+    renderShifterDailyScheduleTable();
+  }
+
+  function renderShifterLegendBadges() {
+    const wrap = document.getElementById('shifter-legend-badges');
+    if (!wrap) return;
+    wrap.innerHTML = window.DB.shifts.map(s => `
+      <span class="px-2 py-0.5 rounded bg-office-soft text-office-accent font-mono font-bold">
+        ${s.name}: ${s.start}-${s.end}
+      </span>
+    `).join('');
+  }
+
+  function handleShifterSchedulerSiteChange(preserveSelection = false) {
+    const sel = document.getElementById('shifter-scheduler-site-select');
+    shifterSchedulerSiteId = sel ? sel.value : '';
+    if (!preserveSelection) {
+      selectedShifterUsernames = [];
+    }
+
+    const prj = window.DB.projects.find(p => p.id === shifterSchedulerSiteId);
+    const startInp = document.getElementById('shifter-period-start');
+    const endInp = document.getElementById('shifter-period-end');
+
+    if (prj && startInp && endInp && !preserveSelection) {
+      if (prj.shifterPeriodStart && prj.shifterPeriodEnd) {
+        startInp.value = prj.shifterPeriodStart;
+        endInp.value = prj.shifterPeriodEnd;
+      } else {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const lastDay = new Date(yyyy, now.getMonth() + 1, 0).getDate();
+        startInp.value = `${yyyy}-${mm}-01`;
+        endInp.value = `${yyyy}-${mm}-${String(lastDay).padStart(2, '0')}`;
+      }
+    }
+
+    renderShifterWorkersSelector();
+    renderShifterDailyScheduleTable();
+  }
+
+  function renderShifterWorkersSelector() {
+    const box = document.getElementById('shifter-workers-selector-box');
+    if (!box) return;
+
+    if (!shifterSchedulerSiteId) {
+      box.innerHTML = `<span class="text-xs text-slate-400 italic">Silakan pilih Site / Kantor terlebih dahulu untuk menampilkan daftar pekerja Shifter.</span>`;
+      return;
+    }
+
+    const siteShifters = window.DB.users.filter(
+      u => u.projectId === shifterSchedulerSiteId && (u.workType || 'SHIFTER') === 'SHIFTER' && (u.status || 'AKTIF') === 'AKTIF'
+    );
+
+    if (siteShifters.length === 0) {
+      box.innerHTML = `<span class="text-xs text-rose-500 font-semibold">Tidak ada pekerja aktif bertipe SHIFTER pada site ini. Karyawan tipe REGULER otomatis mengikuti jam kerja Office.</span>`;
+      return;
+    }
+
+    box.innerHTML = siteShifters.map(w => {
+      const checked = selectedShifterUsernames.includes(w.username);
+      return `
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${checked ? 'bg-amber-100 dark:bg-amber-950 border-amber-400 text-amber-950 dark:text-amber-200' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+          <input type="checkbox" value="${w.username}" ${checked ? 'checked' : ''} onchange="toggleSingleShifterWorkerSelection('${w.username}', this.checked)" class="accent-amber-600 w-3.5 h-3.5">
+          <span>${w.name} <span class="font-normal text-slate-400">(${w.jabatan})</span></span>
+        </label>
+      `;
+    }).join('');
+  }
+
+  function toggleSingleShifterWorkerSelection(username, isChecked) {
+    if (isChecked) {
+      if (!selectedShifterUsernames.includes(username)) selectedShifterUsernames.push(username);
+    } else {
+      selectedShifterUsernames = selectedShifterUsernames.filter(u => u !== username);
+    }
+    renderShifterWorkersSelector();
+    renderShifterDailyScheduleTable();
+  }
+
+  function toggleAllShifterWorkersSelection(selectAll) {
+    if (!shifterSchedulerSiteId) return;
+    if (!selectAll) {
+      selectedShifterUsernames = [];
+    } else {
+      selectedShifterUsernames = window.DB.users
+        .filter(u => u.projectId === shifterSchedulerSiteId && (u.workType || 'SHIFTER') === 'SHIFTER' && (u.status || 'AKTIF') === 'AKTIF')
+        .map(u => u.username);
+    }
+    renderShifterWorkersSelector();
+    renderShifterDailyScheduleTable();
+  }
+
+  function ensureWorkerRoster(worker) {
+    if (!worker.weeklyRoster || Object.keys(worker.weeklyRoster).length === 0) {
+      const def = worker.shiftId || (window.DB.shifts[0]?.id || 'SH-01');
+      worker.weeklyRoster = { '1': def, '2': def, '3': def, '4': def, '5': def, '6': def, '0': 'OFF' };
+    }
+    if (!worker.dailyRoster || typeof worker.dailyRoster !== 'object') {
+      worker.dailyRoster = {};
+    }
+    return worker.weeklyRoster;
+  }
+
+  function openModalShifterWeeklyGenerator() {
+    if (!shifterSchedulerSiteId) {
+      AppNotify.toast('Pilih Site Terlebih Dahulu', 'Silakan pilih Site / Kantor pada langkah 1 sebelum membuka generator pola.', 'warning');
+      return;
+    }
+    const chosenWorkers = window.DB.users.filter(u => selectedShifterUsernames.includes(u.username));
+    if (chosenWorkers.length === 0) {
+      AppNotify.toast('Centang Pekerja Terlebih Dahulu', 'Centang minimal 1 pekerja shifter pada langkah 2 untuk diatur polanya.', 'warning');
+      return;
+    }
+
+    const startVal = document.getElementById('shifter-period-start')?.value || '';
+    const endVal = document.getElementById('shifter-period-end')?.value || '';
+    const subEl = document.getElementById('modal-weekly-gen-subtitle');
+    if (subEl) {
+      subEl.innerText = `Mengisi otomatis ${chosenWorkers.length} pekerja terpilih untuk rentang ${formatIndoShortDate(startVal)} s/d ${formatIndoShortDate(endVal)}.`;
+    }
+
+    renderShifterWeeklyTemplateTable();
+    document.getElementById('modal-shifter-weekly-generator').classList.remove('hidden');
+  }
+
+  function renderShifterWeeklyTemplateTable() {
+    const tbody = document.getElementById('shifter-roster-matrix-body');
+    if (!tbody) return;
+
+    const chosenWorkers = window.DB.users.filter(u => selectedShifterUsernames.includes(u.username));
+    if (!shifterSchedulerSiteId || chosenWorkers.length === 0) {
+      tbody.innerHTML = '';
+      return;
+    }
+
+    tbody.innerHTML = chosenWorkers.map(w => {
+      const roster = ensureWorkerRoster(w);
+      const cells = ROSTER_DAY_KEYS.map(dayKey => {
+        const val = roster[dayKey] || 'OFF';
+        const isOff = val === 'OFF';
+        const opts = `<option value="OFF" ${isOff ? 'selected' : ''}>OFF / Libur</option>` +
+          window.DB.shifts.map(s => `<option value="${s.id}" ${val === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
+        return `
+          <td class="p-1.5 text-center">
+            <select onchange="updateWorkerWeeklyTemplateDay('${w.username}', '${dayKey}', this.value)" class="w-full p-1.5 rounded-lg border text-xs font-bold cursor-pointer ${isOff ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700' : 'bg-office-soft text-office-accent border-office-soft'}">
+              ${opts}
+            </select>
+          </td>
+        `;
+      }).join('');
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-2.5 font-extrabold text-slate-900 dark:text-white">
+            ${w.name}
+            <span class="block text-[11px] font-normal text-slate-400">${w.jabatan}</span>
+          </td>
+          ${cells}
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function updateWorkerWeeklyTemplateDay(username, dayKey, shiftVal) {
+    const worker = window.DB.users.find(u => u.username === username);
+    if (!worker) return;
+    const roster = ensureWorkerRoster(worker);
+    roster[dayKey] = shiftVal;
+    renderShifterWeeklyTemplateTable();
+  }
+
+  function generateDateRangeArray(startStr, endStr) {
+    if (!startStr || !endStr || endStr < startStr) return [];
+    const list = [];
+    const cur = new Date(startStr + 'T00:00:00');
+    const end = new Date(endStr + 'T00:00:00');
+    let guard = 0;
+    while (cur <= end && guard < 62) {
+      const yyyy = cur.getFullYear();
+      const mm = String(cur.getMonth() + 1).padStart(2, '0');
+      const dd = String(cur.getDate()).padStart(2, '0');
+      list.push({
+        iso: `${yyyy}-${mm}-${dd}`,
+        display: `${dd}/${mm}/${yyyy}`,
+        dayIdx: cur.getDay(),
+        dayName: INDONESIAN_DAYS[cur.getDay()]
+      });
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    return list;
+  }
+
+  function applyWeeklyTemplateToDateTable() {
+    const startVal = document.getElementById('shifter-period-start')?.value;
+    const endVal = document.getElementById('shifter-period-end')?.value;
+    const dates = generateDateRangeArray(startVal, endVal);
+    if (dates.length === 0) {
+      AppNotify.toast('Rentang Tanggal Kosong', 'Isi tanggal mulai dan tanggal akhir terlebih dahulu.', 'warning');
+      return;
+    }
+
+    const chosenWorkers = window.DB.users.filter(u => selectedShifterUsernames.includes(u.username));
+    chosenWorkers.forEach(w => {
+      const weekly = ensureWorkerRoster(w);
+      dates.forEach(d => {
+        w.dailyRoster[d.iso] = weekly[String(d.dayIdx)] || 'OFF';
+      });
+    });
+
+    closeManajemenModal('modal-shifter-weekly-generator');
+    renderShifterDailyScheduleTable();
+    AppNotify.toast('Pola Diterapkan ke Kalender', `Jadwal ${formatIndoShortDate(startVal)} s/d ${formatIndoShortDate(endVal)} terisi otomatis. Klik Simpan Jadwal Shifter untuk mengunci.`, 'info');
+  }
+
+  function renderShifterDailyScheduleTable() {
+    const thead = document.getElementById('shifter-daily-table-head');
+    const tbody = document.getElementById('shifter-daily-table-body');
+    if (!thead || !tbody) return;
+
+    const chosenWorkers = window.DB.users.filter(u => selectedShifterUsernames.includes(u.username));
+    if (!shifterSchedulerSiteId || chosenWorkers.length === 0) {
+      thead.innerHTML = `
+        <tr>
+          <th class="p-3 min-w-[140px]">Tanggal</th>
+          <th class="p-3 min-w-[100px]">Hari</th>
+          <th class="p-3">Jadwal Shift Pekerja Terpilih</th>
+        </tr>
+      `;
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3" class="p-8 text-center text-slate-400">
+            <i class="fa-solid fa-calendar-plus text-2xl mb-2 block text-slate-300"></i>
+            Pilih <b>Site / Kantor</b> dan centang <b>Pekerja Shifter</b> di atas untuk mulai menyusun jadwal harian.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    const startVal = document.getElementById('shifter-period-start')?.value;
+    const endVal = document.getElementById('shifter-period-end')?.value;
+    const dates = generateDateRangeArray(startVal, endVal);
+
+    thead.innerHTML = `
+      <tr>
+        <th class="p-3 min-w-[120px]">Tanggal</th>
+        <th class="p-3 min-w-[95px]">Hari</th>
+        ${chosenWorkers.map(w => `
+          <th class="p-3 min-w-[165px]">
+            <span class="block text-slate-900 dark:text-white">${w.name}</span>
+            <span class="block text-[11px] font-normal text-slate-400">${w.jabatan}</span>
+          </th>
+        `).join('')}
+      </tr>
+    `;
+
+    if (dates.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${chosenWorkers.length + 2}" class="p-6 text-center text-slate-400">Tentukan rentang <b>Dari Tanggal</b> dan <b>Sampai Tanggal</b> yang valid.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = dates.map(d => {
+      const isWeekend = d.dayIdx === 0 || d.dayIdx === 6;
+      const workerCols = chosenWorkers.map(w => {
+        ensureWorkerRoster(w);
+        const currentShiftId = w.dailyRoster[d.iso] !== undefined
+          ? w.dailyRoster[d.iso]
+          : (w.weeklyRoster[String(d.dayIdx)] || 'OFF');
+        const isOff = currentShiftId === 'OFF';
+
+        const opts = `<option value="OFF" ${isOff ? 'selected' : ''}>OFF / Libur</option>` +
+          window.DB.shifts.map(s => `<option value="${s.id}" ${currentShiftId === s.id ? 'selected' : ''}>${s.name} (${s.start}-${s.end})</option>`).join('');
+
+        return `
+          <td class="p-2">
+            <select onchange="updateWorkerDailyDateShift('${w.username}', '${d.iso}', this.value)" class="w-full p-2 rounded-lg border text-xs font-bold cursor-pointer ${isOff ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}">
+              ${opts}
+            </select>
+          </td>
+        `;
+      }).join('');
+
+      return `
+        <tr class="${isWeekend ? 'bg-rose-50/30 dark:bg-rose-950/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'}">
+          <td class="p-2.5 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">${d.display}</td>
+          <td class="p-2.5 text-xs font-bold ${isWeekend ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}">${d.dayName}</td>
+          ${workerCols}
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function updateWorkerDailyDateShift(username, isoDate, shiftId) {
+    const worker = window.DB.users.find(u => u.username === username);
+    if (!worker) return;
+    ensureWorkerRoster(worker);
+    worker.dailyRoster[isoDate] = shiftId;
+    renderShifterDailyScheduleTable();
+  }
+
+  function saveShifterDailySchedules() {
+    if (!shifterSchedulerSiteId) {
+      AppNotify.toast('Site Belum Dipilih', 'Pilih Site / Kantor terlebih dahulu sebelum menyimpan jadwal.', 'warning');
+      return;
+    }
+    const chosenWorkers = window.DB.users.filter(u => selectedShifterUsernames.includes(u.username));
+    if (chosenWorkers.length === 0) {
+      AppNotify.toast('Pekerja Belum Dipilih', 'Centang minimal 1 pekerja Shifter untuk disimpan jadwalnya.', 'warning');
+      return;
+    }
+
+    const startVal = document.getElementById('shifter-period-start')?.value || '';
+    const endVal = document.getElementById('shifter-period-end')?.value || '';
+    const dates = generateDateRangeArray(startVal, endVal);
+    if (dates.length === 0) {
+      AppNotify.toast('Tanggal Tidak Valid', 'Pastikan rentang tanggal mulai dan akhir sudah benar.', 'warning');
+      return;
+    }
+
+    const prj = window.DB.projects.find(p => p.id === shifterSchedulerSiteId);
+    if (prj) {
+      prj.shifterPeriodStart = startVal;
+      prj.shifterPeriodEnd = endVal;
+    }
+
+    const weeklyMap = {};
+    const dailyEntries = [];
+
+    chosenWorkers.forEach(w => {
+      const weekly = ensureWorkerRoster(w);
+      weeklyMap[w.username] = weekly;
+      dates.forEach(d => {
+        const chosenShift = w.dailyRoster[d.iso] !== undefined
+          ? w.dailyRoster[d.iso]
+          : (weekly[String(d.dayIdx)] || 'OFF');
+        w.dailyRoster[d.iso] = chosenShift;
+        dailyEntries.push({
+          tanggal: d.iso,
+          dayName: d.dayName,
+          username: w.username,
+          name: w.name,
+          shiftId: chosenShift
+        });
+      });
+    });
+
+    const shiftLookup = {};
+    window.DB.shifts.forEach(s => { shiftLookup[s.id] = s; });
+
+    const targetSet = new Set(selectedShifterUsernames);
+    const preserved = (window.DB.shifterDailySchedules || []).filter(item => {
+      const sameSite = item.projectId === shifterSchedulerSiteId;
+      const sameWorker = targetSet.has(item.username);
+      const inRange = item.tanggal >= startVal && item.tanggal <= endVal;
+      return !(sameSite && sameWorker && inRange);
+    });
+
+    const newlyNormalized = dailyEntries.map(entry => {
+      const shfObj = shiftLookup[entry.shiftId];
+      const isOff = entry.shiftId === 'OFF' || !shfObj;
+      return {
+        scheduleId: `${shifterSchedulerSiteId}_${entry.username}_${entry.tanggal}`,
+        monthKey: entry.tanggal.slice(0, 7),
+        tanggal: entry.tanggal,
+        dayName: entry.dayName,
+        projectId: shifterSchedulerSiteId,
+        username: entry.username,
+        name: entry.name,
+        shiftId: isOff ? 'OFF' : shfObj.id,
+        shiftName: isOff ? 'OFF / Libur' : shfObj.name,
+        start: isOff ? '' : shfObj.start,
+        end: isOff ? '' : shfObj.end,
+        spareHours: isOff ? 0 : (shfObj.spareHours || 2)
+      };
+    });
+
+    window.DB.shifterDailySchedules = [...preserved, ...newlyNormalized];
+    renderSavedShifterSchedulesList();
+    AppCore.saveSessionState();
+
+    const compId = window.DB.companyId;
+    saveManajemenBrowserCache(compId);
+
+    if (!AppCore.isGAS || !compId || compId === 'DEMO-SANDBOX' || compId === 'PREVIEW-01') {
+      AppNotify.toast('Jadwal Shifter Tersimpan', `${dailyEntries.length} jadwal harian untuk ${chosenWorkers.length} pekerja aktif digunakan.`, 'success');
+      return;
+    }
+
+    const btnSave = document.getElementById('btn-save-shifter-schedules');
+    if (btnSave) {
+      btnSave.disabled = true;
+      btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+    }
+
+    AppCore.setSyncIndicator('saving');
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (btnSave) {
+          btnSave.disabled = false;
+          btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Jadwal Shifter';
+        }
+        if (res && res.success) {
+          if (Array.isArray(res.shifterDailySchedules)) {
+            hydrateUsersDailyRosterFromServer(res.shifterDailySchedules);
+            hasArchivedSchedulesFlag = Boolean(res.hasArchivedSchedules);
+            saveManajemenBrowserCache(compId);
+            renderSavedShifterSchedulesList();
+          }
+          AppCore.setSyncIndicator('synced');
+          AppNotify.toast('Jadwal Shifter Tersimpan', `Jadwal ${chosenWorkers.length} pekerja (${startVal} s/d ${endVal}) tersimpan ke database dan aktif untuk absensi GPS.`, 'success');
+        } else {
+          AppCore.setSyncIndicator('sandbox');
+          AppNotify.toast('Gagal Simpan Jadwal', res?.message || 'Terjadi kesalahan server.', 'error');
+        }
+      })
+      .withFailureHandler((err) => {
+        if (btnSave) {
+          btnSave.disabled = false;
+          btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Jadwal Shifter';
+        }
+        AppCore.setSyncIndicator('sandbox');
+        AppNotify.toast('Error Server', String(err), 'error');
+      })
+      .saveShifterScheduleBatch(compId, {
+        projectId: shifterSchedulerSiteId,
+        startDate: startVal,
+        endDate: endVal,
+        monthKey: startVal.slice(0, 7),
+        selectedUsernames: selectedShifterUsernames,
+        weeklyMap: weeklyMap,
+        dailyEntries: dailyEntries
+      });
+  }
+
+  // ==========================================================================
+  // 6B. DAFTAR JADWAL SHIFTER TERSIMPAN (EDIT, HAPUS & EXPORT PDF/EXCEL)
+  // ==========================================================================
+  function populateSavedScheduleFilterDropdown() {
+    const sel = document.getElementById('saved-sched-filter-site');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    sel.innerHTML = `<option value="ALL">Semua Site / Kantor</option>` +
+      window.DB.projects.map(p => `<option value="${p.id}" ${p.id === prev ? 'selected' : ''}>${p.id} - ${p.name}</option>`).join('');
+  }
+
+  function formatIndoShortDate(isoStr) {
+    if (!isoStr || isoStr.length < 10) return isoStr || '-';
+    const [y, m, d] = isoStr.slice(0, 10).split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return `${d} ${months[parseInt(m, 10) - 1] || m} ${y}`;
+  }
+
+  function buildSavedScheduleGroups() {
+    const allItems = Array.isArray(window.DB.shifterDailySchedules) ? window.DB.shifterDailySchedules : [];
+    if (allItems.length === 0) return [];
+
+    const bySiteMonth = {};
+    allItems.forEach(item => {
+      if (!item.projectId || !item.tanggal) return;
+      const mKey = item.monthKey || item.tanggal.slice(0, 7);
+      const groupKey = `${item.projectId}__${mKey}`;
+      if (!bySiteMonth[groupKey]) {
+        bySiteMonth[groupKey] = {
+          groupKey,
+          projectId: item.projectId,
+          monthKey: mKey,
+          items: []
+        };
+      }
+      bySiteMonth[groupKey].items.push(item);
+    });
+
+    return Object.values(bySiteMonth).map(g => {
+      const prj = window.DB.projects.find(p => p.id === g.projectId);
+      const sortedDates = [...new Set(g.items.map(x => x.tanggal))].sort();
+      const startDate = sortedDates[0] || '';
+      const endDate = sortedDates[sortedDates.length - 1] || '';
+
+      const workerMap = {};
+      g.items.forEach(x => {
+        if (!workerMap[x.username]) {
+          const usrObj = window.DB.users.find(u => u.username === x.username);
+          workerMap[x.username] = {
+            username: x.username,
+            name: x.name || usrObj?.name || x.username,
+            jabatan: usrObj?.jabatan || 'Shifter',
+            workDaysCount: 0,
+            offDaysCount: 0
+          };
+        }
+        if (x.shiftId === 'OFF') workerMap[x.username].offDaysCount++;
+        else workerMap[x.username].workDaysCount++;
+      });
+
+      const workers = Object.values(workerMap).sort((a, b) => a.name.localeCompare(b.name));
+      return {
+        groupKey: g.groupKey,
+        projectId: g.projectId,
+        projectName: prj ? prj.name : g.projectId,
+        monthKey: g.monthKey,
+        startDate,
+        endDate,
+        totalDays: sortedDates.length,
+        dates: sortedDates,
+        workers,
+        items: g.items
+      };
+    }).sort((a, b) => b.startDate.localeCompare(a.startDate));
+  }
+
+  function renderSavedShifterSchedulesList() {
+    const container = document.getElementById('saved-shifter-schedules-container');
+    if (!container) return;
+
+    savedScheduleGroupsCache = buildSavedScheduleGroups();
+    const filterSite = document.getElementById('saved-sched-filter-site')?.value || 'ALL';
+    const kw = (document.getElementById('saved-sched-filter-search')?.value || '').trim().toLowerCase();
+
+    const filtered = savedScheduleGroupsCache.filter(grp => {
+      if (filterSite !== 'ALL' && grp.projectId !== filterSite) return false;
+      if (!kw) return true;
+      const workerNames = grp.workers.map(w => `${w.name} ${w.username}`).join(' ').toLowerCase();
+      return (
+        grp.projectId.toLowerCase().includes(kw) ||
+        grp.projectName.toLowerCase().includes(kw) ||
+        grp.monthKey.toLowerCase().includes(kw) ||
+        workerNames.includes(kw)
+      );
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="col-span-full p-6 text-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs text-slate-400">
+          ${savedScheduleGroupsCache.length === 0
+            ? 'Belum ada jadwal shifter yang tersimpan. Susun jadwal di atas lalu klik <b>Simpan Jadwal Shifter</b>.'
+            : 'Tidak ada arsip jadwal shifter yang cocok dengan filter pencarian.'}
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map(grp => {
+      const workerBadges = grp.workers.slice(0, 6).map(w => `
+        <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          ${w.name} <span class="text-emerald-600 dark:text-emerald-400 font-mono">(${w.workDaysCount}H)</span>
+        </span>
+      `).join('');
+      const extraCount = grp.workers.length > 6 ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-bold">+${grp.workers.length - 6} lainnya</span>` : '';
+
+      return `
+        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-office-soft text-office-accent font-mono text-xs font-extrabold">${grp.projectId}</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
+                    <i class="fa-solid fa-users mr-1"></i>${grp.workers.length} Pekerja
+                  </span>
+                  <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold">
+                    ${grp.totalDays} Hari
+                  </span>
+                </div>
+                <h4 class="font-extrabold text-sm text-slate-900 dark:text-white mt-1.5">${grp.projectName}</h4>
+                <p class="text-xs font-mono font-bold text-amber-700 dark:text-amber-300 mt-0.5">
+                  <i class="fa-regular fa-calendar mr-1"></i>Periode: ${formatIndoShortDate(grp.startDate)} s/d ${formatIndoShortDate(grp.endDate)}
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">Pekerja Terjadwal:</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${workerBadges}${extraCount}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openSavedScheduleDetailModal('${grp.groupKey}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-eye mr-1"></i> Detail
+              </button>
+              <button type="button" onclick="loadSavedScheduleGroupToEditor('${grp.groupKey}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 hover:bg-amber-200 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+              </button>
+              <button type="button" onclick="confirmDeleteSavedScheduleGroup('${grp.groupKey}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold cursor-pointer" title="Hapus Paket Jadwal Ini">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="exportSavedScheduleGroupByKey('${grp.groupKey}', 'PDF')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer" title="Download PDF Jadwal">
+                <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+              </button>
+              <button type="button" onclick="exportSavedScheduleGroupByKey('${grp.groupKey}', 'EXCEL')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer" title="Download Excel Jadwal">
+                <i class="fa-solid fa-file-excel mr-1"></i> Excel
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function loadSavedScheduleGroupToEditor(groupKey) {
+    const grp = savedScheduleGroupsCache.find(g => g.groupKey === groupKey);
+    if (!grp) return;
+
+    shifterSchedulerSiteId = grp.projectId;
+    selectedShifterUsernames = grp.workers.map(w => w.username);
+
+    const siteSel = document.getElementById('shifter-scheduler-site-select');
+    if (siteSel) siteSel.value = grp.projectId;
+
+    const startInp = document.getElementById('shifter-period-start');
+    const endInp = document.getElementById('shifter-period-end');
+    if (startInp) startInp.value = grp.startDate;
+    if (endInp) endInp.value = grp.endDate;
+
+    grp.items.forEach(item => {
+      const usr = window.DB.users.find(u => u.username === item.username);
+      if (usr) {
+        ensureWorkerRoster(usr);
+        usr.dailyRoster[item.tanggal] = item.shiftId || 'OFF';
+      }
+    });
+
+    closeManajemenModal('modal-saved-schedule-detail');
+    renderShifterWorkersSelector();
+    renderShifterDailyScheduleTable();
+
+    const secEl = document.getElementById('section-shifter-matrix');
+    if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    AppNotify.toast('Jadwal Dimuat ke Editor', `Jadwal ${grp.projectName} (${formatIndoShortDate(grp.startDate)} - ${formatIndoShortDate(grp.endDate)}) siap diedit.`, 'info');
+  }
+
+  function openSavedScheduleDetailModal(groupKey) {
+    const grp = savedScheduleGroupsCache.find(g => g.groupKey === groupKey);
+    if (!grp) return;
+    activeDetailScheduleGroup = grp;
+
+    document.getElementById('modal-sched-detail-site-badge').innerText = grp.projectId;
+    document.getElementById('modal-sched-detail-title').innerText = `Rekap Jadwal Shifter — ${grp.projectName}`;
+    document.getElementById('modal-sched-detail-subtitle').innerText = `Periode: ${formatIndoShortDate(grp.startDate)} s/d ${formatIndoShortDate(grp.endDate)} (${grp.totalDays} Hari Kalender)`;
+    document.getElementById('modal-sched-detail-count').innerText = grp.workers.length;
+
+    const chipsWrap = document.getElementById('modal-sched-detail-workers-chips');
+    if (chipsWrap) {
+      chipsWrap.innerHTML = grp.workers.map(w => `
+        <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200">
+          ${w.name} <span class="font-normal text-slate-400">(${w.jabatan})</span> • <span class="text-emerald-600 dark:text-emerald-400 font-mono">${w.workDaysCount} Masuk</span> / <span class="text-slate-400 font-mono">${w.offDaysCount} OFF</span>
+        </span>
+      `).join('');
+    }
+
+    const editBtn = document.getElementById('modal-sched-detail-edit-btn');
+    if (editBtn) {
+      editBtn.onclick = () => loadSavedScheduleGroupToEditor(grp.groupKey);
+    }
+
+    const lookup = {};
+    grp.items.forEach(it => {
+      lookup[`${it.tanggal}__${it.username}`] = it;
+    });
+
+    const thead = document.getElementById('modal-sched-detail-thead');
+    const tbody = document.getElementById('modal-sched-detail-tbody');
+
+    thead.innerHTML = `
+      <tr>
+        <th class="p-2.5 min-w-[110px]">Tanggal</th>
+        <th class="p-2.5 min-w-[85px]">Hari</th>
+        ${grp.workers.map(w => `<th class="p-2.5 min-w-[145px]">${w.name}</th>`).join('')}
+      </tr>
+    `;
+
+    tbody.innerHTML = grp.dates.map(dt => {
+      const dObj = new Date(dt + 'T00:00:00');
+      const dayIdx = dObj.getDay();
+      const dayName = INDONESIAN_DAYS[dayIdx];
+      const isWeekend = dayIdx === 0 || dayIdx === 6;
+
+      const cols = grp.workers.map(w => {
+        const entry = lookup[`${dt}__${w.username}`];
+        if (!entry || entry.shiftId === 'OFF') {
+          return `<td class="p-2 text-slate-400 font-mono">OFF / Libur</td>`;
+        }
+        return `
+          <td class="p-2">
+            <span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 font-bold">${entry.shiftName}</span>
+            <span class="block text-[11px] font-mono text-slate-500 mt-0.5">${entry.start}-${entry.end}</span>
+          </td>
+        `;
+      }).join('');
+
+      return `
+        <tr class="${isWeekend ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''}">
+          <td class="p-2.5 font-mono font-bold text-slate-800 dark:text-slate-200">${dt.split('-').reverse().join('/')}</td>
+          <td class="p-2.5 font-bold ${isWeekend ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}">${dayName}</td>
+          ${cols}
+        </tr>
+      `;
+    }).join('');
+
+    document.getElementById('modal-saved-schedule-detail').classList.remove('hidden');
+  }
+
+  function confirmDeleteSavedScheduleGroup(groupKey) {
+    const grp = savedScheduleGroupsCache.find(g => g.groupKey === groupKey);
+    if (!grp) return;
+
+    AppNotify.confirm({
+      title: 'Hapus Jadwal Shifter Tersimpan?',
+      message: `Seluruh jadwal Shifter pada site '${grp.projectName}' periode ${formatIndoShortDate(grp.startDate)} s/d ${formatIndoShortDate(grp.endDate)} (${grp.workers.length} pekerja) akan dihapus permanen.`,
+      confirmText: 'Hapus Jadwal',
+      danger: true,
+      onConfirm: () => {
+        const userSet = new Set(grp.workers.map(w => w.username));
+        window.DB.shifterDailySchedules = (window.DB.shifterDailySchedules || []).filter(item => {
+          const matchSite = item.projectId === grp.projectId;
+          const matchDate = item.tanggal >= grp.startDate && item.tanggal <= grp.endDate;
+          const matchUser = userSet.has(item.username);
+          return !(matchSite && matchDate && matchUser);
+        });
+
+        grp.workers.forEach(w => {
+          const usr = window.DB.users.find(u => u.username === w.username);
+          if (usr && usr.dailyRoster) {
+            grp.dates.forEach(dt => { delete usr.dailyRoster[dt]; });
+          }
+        });
+
+        renderSavedShifterSchedulesList();
+        renderShifterDailyScheduleTable();
+        AppCore.saveSessionState();
+
+        const compId = window.DB.companyId;
+        saveManajemenBrowserCache(compId);
+
+        if (!AppCore.isGAS || !compId || compId === 'DEMO-SANDBOX' || compId === 'PREVIEW-01') {
+          AppNotify.toast('Jadwal Dihapus', 'Paket jadwal shifter dihapus dari sesi lokal.', 'info');
+          return;
+        }
+
+        AppCore.setSyncIndicator('saving');
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success) {
+              if (Array.isArray(res.shifterDailySchedules)) {
+                hydrateUsersDailyRosterFromServer(res.shifterDailySchedules);
+                hasArchivedSchedulesFlag = Boolean(res.hasArchivedSchedules);
+                saveManajemenBrowserCache(compId);
+                renderSavedShifterSchedulesList();
+              }
+              AppCore.setSyncIndicator('synced');
+              AppNotify.toast('Jadwal Dihapus', `Jadwal '${grp.projectName}' periode ${grp.monthKey} telah dihapus dari database.`, 'info');
+            } else {
+              AppCore.setSyncIndicator('sandbox');
+              AppNotify.toast('Gagal Hapus Jadwal', res?.message || 'Kesalahan server.', 'error');
+            }
+          })
+          .withFailureHandler((err) => {
+            AppCore.setSyncIndicator('sandbox');
+            AppNotify.toast('Error Server', String(err), 'error');
+          })
+          .deleteShifterScheduleBatch(compId, {
+            projectId: grp.projectId,
+            startDate: grp.startDate,
+            endDate: grp.endDate,
+            usernames: grp.workers.map(w => w.username)
+          });
+      }
+    });
+  }
+
+  function exportActiveSavedScheduleDetail(format) {
+    if (!activeDetailScheduleGroup) return;
+    exportSavedScheduleGroupToFile(activeDetailScheduleGroup, format);
+  }
+
+  function exportSavedScheduleGroupByKey(groupKey, format) {
+    const grp = savedScheduleGroupsCache.find(g => g.groupKey === groupKey);
+    if (!grp) return;
+    exportSavedScheduleGroupToFile(grp, format);
+  }
+
+  function exportSavedScheduleGroupToFile(grp, format) {
+    const compName = window.DB.companyName || 'PT Manajemen Tenaga Kerja';
+    const lookup = {};
+    grp.items.forEach(it => { lookup[`${it.tanggal}__${it.username}`] = it; });
+
+    const headerCols = ['Tanggal', 'Hari', ...grp.workers.map(w => `${w.name} (${w.jabatan})`)];
+    const bodyRows = grp.dates.map(dt => {
+      const dObj = new Date(dt + 'T00:00:00');
+      const dayName = INDONESIAN_DAYS[dObj.getDay()];
+      const cells = grp.workers.map(w => {
+        const entry = lookup[`${dt}__${w.username}`];
+        if (!entry || entry.shiftId === 'OFF') return 'OFF / Libur';
+        return `${entry.shiftName} (${entry.start}-${entry.end})`;
+      });
+      return [dt.split('-').reverse().join('/'), dayName, ...cells];
+    });
+
+    if (format === 'EXCEL') {
+      const htmlExcel = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="utf-8"></head>
+        <body>
+          <h3>JADWAL KERJA SHIFTER — ${compName}</h3>
+          <p>Site / Lokasi: <b>${grp.projectId} - ${grp.projectName}</b> | Periode: <b>${formatIndoShortDate(grp.startDate)} s/d ${formatIndoShortDate(grp.endDate)}</b></p>
+          <table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11px;">
+            <tr style="background:#0f172a;color:#ffffff;font-weight:bold;">
+              ${headerCols.map(h => `<th style="padding:6px;">${h}</th>`).join('')}
+            </tr>
+            ${bodyRows.map(r => `<tr>${r.map(c => `<td style="padding:5px;">${c}</td>`).join('')}</tr>`).join('')}
+          </table>
+        </body>
+        </html>
+      `;
+      triggerBlobDownload(htmlExcel, 'application/vnd.ms-excel', `Jadwal_Shifter_${grp.projectId}_${grp.monthKey}.xls`);
+      AppNotify.toast('Export Excel Berhasil', `Jadwal ${grp.projectName} diunduh sebagai Excel.`, 'success');
+      return;
+    }
+
+    const printHtml = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Jadwal Shifter ${grp.projectId} - ${grp.monthKey}</title>
+        <style>
+          @page { size: A4 landscape; margin: 12mm; }
+          body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; font-size: 10px; }
+          .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+          .title { font-size: 16px; font-weight: 800; margin: 0; }
+          .sub { color: #475569; margin: 2px 0 0; font-size: 11px; }
+          table { width: 100%; border-collapse: collapse; }
+          th { background: #1e293b; color: #fff; padding: 6px; border: 1px solid #334155; text-align: left; }
+          td { padding: 5px 6px; border: 1px solid #cbd5e1; }
+          tr:nth-child(even) td { background: #f8fafc; }
+          .off { color: #94a3b8; font-style: italic; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <h1 class="title">JADWAL OPERASIONAL PEKERJA SHIFTER</h1>
+            <p class="sub">${compName} • Site: <b>${grp.projectId} - ${grp.projectName}</b></p>
+          </div>
+          <div style="text-align:right;">
+            <b>Periode: ${formatIndoShortDate(grp.startDate)} s/d ${formatIndoShortDate(grp.endDate)}</b><br>
+            <span>Total Personil: ${grp.workers.length} Orang</span>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>${headerCols.map(h => `<th>${h}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${bodyRows.map(r => `<tr>${r.map(c => `<td class="${c === 'OFF / Libur' ? 'off' : ''}">${c}</td>`).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `;
+    const win = window.open('', '_blank', 'width=1050,height=740');
+    if (win) {
+      win.document.write(printHtml);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 350);
+    }
+  }
+
+  // ==========================================================================
+  // 5B. UPLOAD MASSAL PEKERJA PER SITE VIA EXCEL (.XLSX + DROPDOWN + PREVIEW)
+  // ==========================================================================
+  let bulkUploadDraftRows = [];
+
+  function ensureExcelJsLoaded_() {
+    if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-exceljs-cdn="1"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.ExcelJS));
+        existing.addEventListener('error', () => reject(new Error('Gagal memuat pustaka ExcelJS.')));
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+      s.dataset.exceljsCdn = '1';
+      s.onload = () => resolve(window.ExcelJS);
+      s.onerror = () => reject(new Error('Gagal memuat pustaka ExcelJS dari CDN. Periksa koneksi internet.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function populateBulkUploadShiftDropdown() {
+    const shfSel = document.getElementById('bulk-default-shift');
+    if (!shfSel) return;
+    const defShiftId = window.DB.shifts[0]?.id || 'SH-01';
+    shfSel.innerHTML = window.DB.shifts.map(s =>
+      `<option value="${s.id}" ${s.id === defShiftId ? 'selected' : ''}>${s.name} (${s.start} - ${s.end})</option>`
+    ).join('');
+  }
+
+  function handleBulkUploadRoleChange() {
+    const role = document.getElementById('bulk-role')?.value || 'KARYAWAN';
+    const wtSel = document.getElementById('bulk-worktype');
+    if (wtSel) {
+      wtSel.value = role === 'KARYAWAN' ? 'SHIFTER' : 'REGULER';
+    }
+    if (bulkUploadDraftRows.length > 0) {
+      renderBulkUploadPreviewTable();
+    }
+  }
+
+  function openModalBulkUploadWorkers() {
+    const showAll = document.getElementById('chk-show-all-workers')?.checked;
+    if (showAll || !selectedManajemenProjectId) {
+      AppNotify.toast('Pilih Satu Site', 'Matikan centang "Tampilkan Semua Site" dan pilih satu site untuk upload massal.', 'warning');
+      return;
+    }
+    const prj = window.DB.projects.find(p => p.id === selectedManajemenProjectId);
+    if (!prj) {
+      AppNotify.toast('Site Tidak Ditemukan', 'Pilih project site yang valid terlebih dahulu.', 'error');
+      return;
+    }
+
+    const badge = document.getElementById('bulk-upload-site-badge');
+    if (badge) badge.innerText = `${prj.id} — ${prj.name}`;
+
+    document.getElementById('bulk-role').value = 'KARYAWAN';
+    document.getElementById('bulk-worktype').value = 'SHIFTER';
+    populateBulkUploadShiftDropdown();
+    document.getElementById('bulk-default-offday').value = 'WEEKEND';
+
+    clearBulkUploadPreview();
+    document.getElementById('modal-bulk-upload-workers').classList.remove('hidden');
+  }
+
+  function clearBulkUploadPreview() {
+    bulkUploadDraftRows = [];
+    const fileInp = document.getElementById('bulk-excel-file-input');
+    if (fileInp) fileInp.value = '';
+    const sec = document.getElementById('bulk-upload-preview-section');
+    if (sec) sec.classList.add('hidden');
+    const btnClear = document.getElementById('btn-bulk-clear-bottom');
+    if (btnClear) btnClear.classList.add('hidden');
+    const btnSave = document.getElementById('btn-bulk-save-commit');
+    if (btnSave) btnSave.classList.add('hidden');
+    const tbody = document.getElementById('bulk-preview-table-body');
+    if (tbody) tbody.innerHTML = '';
+  }
+
+  async function downloadBulkWorkersTemplateXlsx() {
+    const prj = window.DB.projects.find(p => p.id === selectedManajemenProjectId);
+    if (!prj) return;
+
+    const btn = document.getElementById('btn-download-bulk-template');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyiapkan Template Excel...';
+    }
+
+    try {
+      const ExcelJS = await ensureExcelJsLoaded_();
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Gaka Taktis HR';
+      wb.created = new Date();
+
+      const defRole = document.getElementById('bulk-role')?.value || 'KARYAWAN';
+      const defSalary = Number(prj.defaultBaseSalary ?? 3800000);
+      const defAllowance = Number(prj.defaultAllowance ?? 0);
+
+      const ws = wb.addWorksheet('Template_Karyawan', {
+        views: [{ state: 'frozen', ySplit: 1 }]
+      });
+
+      const headers = [
+        'USERNAME', 'PASSWORD', 'NAMA_LENGKAP', 'JABATAN',
+        'STATUS_PTKP', 'GAJI_POKOK', 'TUNJANGAN_TETAP'
+      ];
+      ws.addRow(headers);
+
+      const headerRow = ws.getRow(1);
+      headerRow.height = 24;
+      headerRow.eachCell((cell) => {
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FF334155' } },
+          bottom: { style: 'thin', color: { argb: 'FF334155' } },
+          left: { style: 'thin', color: { argb: 'FF334155' } },
+          right: { style: 'thin', color: { argb: 'FF334155' } }
+        };
+      });
+
+      const widths = [20, 16, 26, 20, 15, 16, 18];
+      widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+      ws.addRow([
+        'contoh_budi', 'pass123', 'Budi Santoso',
+        defRole === 'KARYAWAN' ? 'Security' : (defRole === 'HRD' ? 'HRD Staff' : 'Finance Staff'),
+        'TK/0', defSalary, defAllowance
+      ]);
+
+      const maxRow = 201;
+      for (let r = 2; r <= maxRow; r++) {
+        ws.getCell(`E${r}`).dataValidation = {
+          type: 'list', allowBlank: true, formulae: ['"TK/0,K/0,K/1,K/2,K/3"'],
+          showErrorMessage: true, errorTitle: 'PTKP Tidak Valid', error: 'Pilih TK/0, K/0, K/1, K/2, atau K/3.'
+        };
+        ws.getCell(`F${r}`).numFmt = '#,##0';
+        ws.getCell(`G${r}`).numFmt = '#,##0';
+      }
+
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Template_Upload_Karyawan_${prj.id}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      AppNotify.toast('Template Excel Siap', `Template untuk site '${prj.name}' berhasil diunduh.`, 'success');
+    } catch (err) {
+      AppNotify.toast('Gagal Buat Template', String(err.message || err), 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-file-arrow-down"></i> Download Template Excel (.xlsx)';
+      }
+    }
+  }
+
+  function extractExcelCellText_(cellVal) {
+    if (cellVal === null || cellVal === undefined) return '';
+    if (typeof cellVal === 'object') {
+      if (cellVal.result !== undefined) return String(cellVal.result).trim();
+      if (cellVal.text !== undefined) return String(cellVal.text).trim();
+      if (Array.isArray(cellVal.richText)) return cellVal.richText.map(t => t.text || '').join('').trim();
+    }
+    return String(cellVal).trim();
+  }
+
+  async function handleBulkWorkersExcelFile(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+
+    const prj = window.DB.projects.find(p => p.id === selectedManajemenProjectId);
+    if (!prj) return;
+
+    const defRole = document.getElementById('bulk-role')?.value || 'KARYAWAN';
+    const defSalary = Number(prj.defaultBaseSalary ?? 3800000);
+    const defAllowance = Number(prj.defaultAllowance ?? 0);
+
+    try {
+      let rawRows = [];
+      if (file.name.toLowerCase().endsWith('.csv')) {
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+        rawRows = lines.map(l => l.split(/[,;]/).map(c => c.replace(/^"|"$/g, '').trim()));
+      } else {
+        const ExcelJS = await ensureExcelJsLoaded_();
+        const buf = await file.arrayBuffer();
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(buf);
+        const ws = wb.getWorksheet('Template_Karyawan') || wb.worksheets[0];
+        if (!ws) throw new Error('Worksheet tidak ditemukan di file Excel.');
+        ws.eachRow({ includeEmpty: false }, (row) => {
+          const vals = [];
+          for (let c = 1; c <= 7; c++) {
+            vals.push(extractExcelCellText_(row.getCell(c).value));
+          }
+          rawRows.push(vals);
+        });
+      }
+
+      if (rawRows.length < 2) {
+        AppNotify.toast('File Kosong', 'Tidak ada baris data karyawan di bawah header pada file Excel.', 'warning');
+        return;
+      }
+
+      const parsed = [];
+      for (let i = 1; i < rawRows.length; i++) {
+        const r = rawRows[i];
+        const joined = r.join('').trim();
+        if (!joined) continue;
+
+        const username = String(r[0] || '').trim().toLowerCase();
+        const pass = String(r[1] || '').trim() || 'pass123';
+        const name = String(r[2] || '').trim();
+        const jabatan = String(r[3] || (defRole === 'KARYAWAN' ? 'Security' : defRole)).trim();
+        const ptkpRaw = String(r[4] || '').trim().toUpperCase();
+        const statusPTKP = ['TK/0', 'K/0', 'K/1', 'K/2', 'K/3'].includes(ptkpRaw) ? ptkpRaw : 'TK/0';
+        const baseSalary = r[5] !== '' && !isNaN(Number(String(r[5]).replace(/[^\d.-]/g, '')))
+          ? parseInt(String(r[5]).replace(/[^\d.-]/g, ''), 10)
+          : defSalary;
+        const allowanceFixed = r[6] !== '' && !isNaN(Number(String(r[6]).replace(/[^\d.-]/g, '')))
+          ? parseInt(String(r[6]).replace(/[^\d.-]/g, ''), 10)
+          : defAllowance;
+
+        parsed.push({
+          username, pass, name, jabatan, statusPTKP, baseSalary, allowanceFixed
+        });
+      }
+
+      if (parsed.length === 0) {
+        AppNotify.toast('Data Tidak Ditemukan', 'Pastikan baris data diisi mulai baris ke-2 pada template Excel.', 'warning');
+        return;
+      }
+
+      bulkUploadDraftRows = parsed;
+      renderBulkUploadPreviewTable();
+      AppNotify.toast('File Dibaca', `${parsed.length} baris karyawan siap diperiksa pada tabel preview.`, 'success');
+    } catch (err) {
+      AppNotify.toast('Gagal Membaca Excel', String(err.message || err), 'error');
+    }
+  }
+
+  function validateBulkPreviewRows_() {
+    const existingSet = new Set(window.DB.users.map(u => String(u.username || '').toLowerCase()));
+    const seenInBatch = new Set();
+
+    return bulkUploadDraftRows.map(row => {
+      const errors = [];
+      const uname = String(row.username || '').trim().toLowerCase();
+      if (!uname) errors.push('Username kosong');
+      else if (existingSet.has(uname)) errors.push('Username sudah ada');
+      else if (seenInBatch.has(uname)) errors.push('Duplikat di file');
+      if (uname) seenInBatch.add(uname);
+
+      if (!String(row.name || '').trim()) errors.push('Nama kosong');
+
+      return { row, errors, isValid: errors.length === 0 };
+    });
+  }
+
+  function renderBulkUploadPreviewTable() {
+    const sec = document.getElementById('bulk-upload-preview-section');
+    const tbody = document.getElementById('bulk-preview-table-body');
+    const badgesEl = document.getElementById('bulk-preview-summary-badges');
+    const rulesBar = document.getElementById('bulk-preview-active-rules-bar');
+    const btnClear = document.getElementById('btn-bulk-clear-bottom');
+    const btnSave = document.getElementById('btn-bulk-save-commit');
+    if (!sec || !tbody) return;
+
+    if (bulkUploadDraftRows.length === 0) {
+      clearBulkUploadPreview();
+      return;
+    }
+
+    sec.classList.remove('hidden');
+    if (btnClear) btnClear.classList.remove('hidden');
+    if (btnSave) btnSave.classList.remove('hidden');
+
+    const activeRole = document.getElementById('bulk-role')?.value || 'KARYAWAN';
+    const activeWt = document.getElementById('bulk-worktype')?.value || 'SHIFTER';
+    const activeShiftId = document.getElementById('bulk-default-shift')?.value || (window.DB.shifts[0]?.id || 'SH-01');
+    const activeShiftName = window.DB.shifts.find(s => s.id === activeShiftId)?.name || activeShiftId;
+    const activeOffDay = document.getElementById('bulk-default-offday')?.value || 'WEEKEND';
+    const offDayLabelMap = {
+      'WEEKEND': 'Sabtu & Minggu',
+      'NONE': 'Sesuai Jadwal Shifter',
+      '0': 'Minggu Saja', '1': 'Senin', '2': 'Selasa',
+      '3': 'Rabu', '4': 'Kamis', '5': 'Jumat', '6': 'Sabtu'
+    };
+
+    if (rulesBar) {
+      rulesBar.innerHTML = `
+        <span class="font-bold"><i class="fa-solid fa-gear mr-1"></i>Aturan Diterapkan Otomatis:</span>
+        <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 font-bold">Role: ${activeRole}</span>
+        <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 font-bold">Jadwal: ${activeWt}</span>
+        <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 font-bold">Shift: ${activeShiftName}</span>
+        <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 font-bold">Libur: ${offDayLabelMap[activeOffDay] || activeOffDay}</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold">Status: AKTIF</span>
+      `;
+    }
+
+    const validated = validateBulkPreviewRows_();
+    const validCount = validated.filter(v => v.isValid).length;
+    const errorCount = validated.length - validCount;
+
+    if (badgesEl) {
+      badgesEl.innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold">Total: ${validated.length}</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold">Valid: ${validCount}</span>
+        ${errorCount > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">Perlu Perbaikan: ${errorCount}</span>` : ''}
+      `;
+    }
+
+    const ptkpOpts = ['TK/0', 'K/0', 'K/1', 'K/2', 'K/3'];
+
+    tbody.innerHTML = validated.map((item, idx) => {
+      const r = item.row;
+      return `
+        <tr class="${item.isValid ? 'hover:bg-slate-50 dark:hover:bg-slate-800/30' : 'bg-rose-50/60 dark:bg-rose-950/20'}">
+          <td class="p-2">
+            ${item.isValid
+              ? `<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold">Siap</span>`
+              : `<span class="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold" title="${item.errors.join(', ')}">${item.errors[0]}</span>`}
+          </td>
+          <td class="p-2">
+            <input type="text" value="${r.username}" oninput="updateBulkPreviewField(${idx}, 'username', this.value.trim().toLowerCase())" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono text-xs">
+          </td>
+          <td class="p-2">
+            <input type="text" value="${r.pass}" oninput="updateBulkPreviewField(${idx}, 'pass', this.value)" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono text-xs">
+          </td>
+          <td class="p-2">
+            <input type="text" value="${r.name}" oninput="updateBulkPreviewField(${idx}, 'name', this.value)" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-xs">
+          </td>
+          <td class="p-2">
+            <input type="text" value="${r.jabatan}" oninput="updateBulkPreviewField(${idx}, 'jabatan', this.value)" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-xs">
+          </td>
+          <td class="p-2">
+            <select onchange="updateBulkPreviewField(${idx}, 'statusPTKP', this.value)" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-xs font-bold">
+              ${ptkpOpts.map(p => `<option value="${p}" ${r.statusPTKP === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </td>
+          <td class="p-2">
+            <input type="number" value="${r.baseSalary}" oninput="updateBulkPreviewField(${idx}, 'baseSalary', parseInt(this.value) || 0)" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono text-xs text-right">
+          </td>
+          <td class="p-2">
+            <input type="number" value="${r.allowanceFixed}" oninput="updateBulkPreviewField(${idx}, 'allowanceFixed', parseInt(this.value) || 0)" class="w-full p-1.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono text-xs text-right">
+          </td>
+          <td class="p-2 text-right">
+            <button type="button" onclick="removeBulkPreviewRow(${idx})" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 cursor-pointer" title="Hapus Baris">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function updateBulkPreviewField(idx, field, val) {
+    if (!bulkUploadDraftRows[idx]) return;
+    bulkUploadDraftRows[idx][field] = val;
+    if (field === 'username' || field === 'name') {
+      renderBulkUploadPreviewTable();
+    }
+  }
+
+  function removeBulkPreviewRow(idx) {
+    bulkUploadDraftRows.splice(idx, 1);
+    renderBulkUploadPreviewTable();
+  }
+
+  function commitBulkUploadWorkers() {
+    const prj = window.DB.projects.find(p => p.id === selectedManajemenProjectId);
+    if (!prj) return;
+
+    const validated = validateBulkPreviewRows_();
+    if (validated.length === 0) {
+      AppNotify.toast('Preview Kosong', 'Unggah file Excel terlebih dahulu.', 'warning');
+      return;
+    }
+
+    const invalidRows = validated.filter(v => !v.isValid);
+    if (invalidRows.length > 0) {
+      AppNotify.toast('Masih Ada Data Bermasalah', `Perbaiki atau hapus ${invalidRows.length} baris yang ditandai merah sebelum menyimpan.`, 'error');
+      return;
+    }
+
+    const chosenRole = document.getElementById('bulk-role')?.value || 'KARYAWAN';
+    const role = ['KARYAWAN', 'HRD', 'FINANCE'].includes(chosenRole) ? chosenRole : 'KARYAWAN';
+    const workType = document.getElementById('bulk-worktype')?.value || (role === 'KARYAWAN' ? 'SHIFTER' : 'REGULER');
+    const shiftId = document.getElementById('bulk-default-shift')?.value || (window.DB.shifts[0]?.id || 'SH-01');
+    const offDayRule = document.getElementById('bulk-default-offday')?.value || 'WEEKEND';
+
+    const latePenaltyMin = Number(prj.latePenaltyMin ?? 2000);
+    const noClockInPenalty = Number(prj.noClockInPenalty ?? 50000);
+    const noClockOutPenalty = Number(prj.noClockOutPenalty ?? 50000);
+    const alphaPenaltyDay = Number(prj.alphaPenaltyDay ?? 150000);
+
+    validated.forEach(({ row }) => {
+      window.DB.users.push({
+        username: row.username.trim().toLowerCase(),
+        pass: row.pass || 'pass123',
+        role,
+        name: row.name.trim(),
+        statusPTKP: row.statusPTKP || 'TK/0',
+        jabatan: row.jabatan.trim() || 'Staff',
+        projectId: prj.id,
+        baseSalary: Number(row.baseSalary) || 0,
+        allowanceFixed: Number(row.allowanceFixed) || 0,
+        workType,
+        shiftId,
+        offDayRule,
+        weeklyRoster: { '1': shiftId, '2': shiftId, '3': shiftId, '4': shiftId, '5': shiftId, '6': shiftId, '0': 'OFF' },
+        dailyRoster: {},
+        latePenaltyMin,
+        noClockInPenalty,
+        noClockOutPenalty,
+        alphaPenaltyDay,
+        leaveQuota: 12,
+        status: 'AKTIF'
+      });
+    });
+
+    const addedCount = validated.length;
+    clearBulkUploadPreview();
+    closeManajemenModal('modal-bulk-upload-workers');
+    persistManajemenToServer();
+    AppNotify.toast('Upload Massal Berhasil', `${addedCount} karyawan (${role}) berhasil ditambahkan ke site '${prj.name}'.`, 'success');
+  }
+</script>

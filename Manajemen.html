@@ -1,0 +1,1724 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: Manajemen.html (BAGIAN 1: KPI, KONTROL AKUN PEGAWAI & INVOICE KLIEN)  -->
+<!--            Memanggil Manajemen_2.html via <?!= include('Manajemen_2'); ?>        -->
+<!-- ================================================================================ -->
+<div id="panel-fase2-manajemen" class="space-y-5">
+
+  <!-- 1. 4 KARTU KPI EKSEKUTIF -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Karyawan Aktif</p>
+        <h3 id="kpi-total-workers" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 Orang</h3>
+        <p id="kpi-workers-sub" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5 truncate">Terisolasi di DB Perusahaan</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-office-soft text-office-accent flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-users"></i>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Site Project & Office</p>
+        <h3 id="kpi-total-projects" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 Site</h3>
+        <p id="kpi-total-points" class="text-xs text-rose-600 dark:text-rose-400 font-semibold mt-0.5 truncate">0 Titik Geofence GPS</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-location-dot"></i>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Estimasi Invoicing / Bln</p>
+        <h3 id="kpi-est-billing" class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5 font-mono truncate">Rp 0</h3>
+        <p class="text-xs text-slate-400 font-semibold mt-0.5">Site Klien (Incl. Mgmt Fee)</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Nett Management Fee</p>
+        <h3 id="kpi-nett-fee" class="text-lg font-extrabold text-office-accent mt-0.5 font-mono truncate">Rp 0</h3>
+        <p class="text-xs text-slate-400 font-semibold mt-0.5">Margin Agensi</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-sack-dollar"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1B. KONTROL PEGAWAI & AKUN PERUSAHAAN TERPUSAT -->
+  <div id="section-owner-office-pair" class="hidden bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900/70 p-4 sm:p-5 shadow-2xs space-y-3.5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">KONTROL AKUN & PEGAWAI</span>
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+            <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400 mr-1"></i> Kontrol Semua Pegawai, Akun Jabatan & Akses Permanen
+          </h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Seluruh akun operasional kantor (HRD & Finance) maupun pekerja lapangan dikelompokkan dalam satu tabel kontrol lengkap dengan edit & hapus permanen.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="ctrl-emp-search" oninput="renderEmployeeControlTable()" placeholder="Cari nama / username / jabatan..." class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs w-48 sm:w-56">
+        <select id="ctrl-emp-role-filter" onchange="renderEmployeeControlTable()" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold">
+          <option value="ALL">Semua Role</option>
+          <option value="HRD">HRD</option>
+          <option value="FINANCE">FINANCE</option>
+          <option value="KARYAWAN">KARYAWAN</option>
+          <option value="OWNER">OWNER</option>
+        </select>
+        <button type="button" onclick="openModalOfficePair()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-user-shield"></i> Quick Setup HRD & Finance
+        </button>
+        <button type="button" onclick="openModalAddUser()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i> Tambah Akun
+        </button>
+      </div>
+    </div>
+
+    <div class="max-h-[340px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+          <tr>
+            <th class="p-3">Informasi Akun</th>
+            <th class="p-3">Nama Lengkap</th>
+            <th class="p-3">Role & Jabatan</th>
+            <th class="p-3">Penempatan Site</th>
+            <th class="p-3">Tipe Kerja</th>
+            <th class="p-3 text-center">Status</th>
+            <th class="p-3 text-right">Akses Edit & Hapus</th>
+          </tr>
+        </thead>
+        <tbody id="employee-control-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. GENERATOR INVOICE KLIEN (LAZY-LOAD SYNC KE DB KEUANGAN) -->
+  <div id="section-invoice-generator" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+          <i class="fa-solid fa-file-invoice-dollar text-emerald-600 dark:text-emerald-400 mr-1.5"></i> Generator Invoice Klien (Per Site / Global & Aspek Tagihan Lain-Lain)
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Buat tagihan klien per project site atau gabungan global, tambahkan aspek biaya tambahan, dan export ke <b>PDF, Excel, atau Word</b>.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openModalInvoiceGenerator('PER_SITE')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-file-circle-plus"></i> Buat Invoice Per Site
+        </button>
+        <button type="button" onclick="openModalInvoiceGenerator('GLOBAL')" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-layer-group"></i> Invoice Global Semua Site
+        </button>
+      </div>
+    </div>
+
+    <div class="max-h-[280px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+          <tr>
+            <th class="p-3">No. Invoice</th>
+            <th class="p-3">Klien / Target Site</th>
+            <th class="p-3">Periode</th>
+            <th class="p-3 text-right">Grand Total</th>
+            <th class="p-3 text-center">Status</th>
+            <th class="p-3 text-right">Export Dokumen</th>
+          </tr>
+        </thead>
+        <tbody id="manajemen-invoice-history-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr><td colspan="6" class="p-5 text-center text-slate-400">Memuat riwayat invoice di latar belakang...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- INCLUDE BAGIAN 2: SHIFT, JAM KERJA OFFICE, PROJECT SITE, KARYAWAN & SHIFTER SCHEDULER -->
+  <?!= include('Manajemen_2'); ?>
+
+</div>
+
+<!-- MODAL 3: TAMBAH / EDIT PEKERJA & ATURAN POTONGAN -->
+<div id="modal-user" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
+      <h3 id="modal-user-title" class="text-base font-extrabold text-slate-900 dark:text-white">Tambah Pekerja Baru</h3>
+      <button type="button" onclick="closeManajemenModal('modal-user')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <form onsubmit="handleSaveUser(event)" class="p-5 space-y-3.5 text-sm overflow-y-auto">
+      <input type="hidden" id="usr-edit-original-username">
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Username Login</label>
+          <input type="text" id="usr-username" required placeholder="sec_ahmad" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Password Login</label>
+          <input type="text" id="usr-password" required value="pass123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Role Sistem</label>
+          <select id="usr-role" onchange="handleUserRoleChangeInModal()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="KARYAWAN" selected>KARYAWAN (Lapangan / Staff)</option>
+            <option value="HRD">HRD (Admin HC)</option>
+            <option value="FINANCE">FINANCE (Keuangan)</option>
+            <option value="OWNER">OWNER (Direktur)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Pekerja</label>
+          <input type="text" id="usr-nama" required placeholder="Ahmad Fauzi" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Status PTKP (PPh 21)</label>
+          <select id="usr-ptkp" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="TK/0">TK/0 (Tidak Kawin)</option>
+            <option value="K/0">K/0 (Kawin 0 Tanggungan)</option>
+            <option value="K/1">K/1 (Kawin 1 Tanggungan)</option>
+            <option value="K/2">K/2 (Kawin 2 Tanggungan)</option>
+            <option value="K/3">K/3 (Kawin 3 Tanggungan)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jabatan</label>
+          <input type="text" id="usr-jabatan" required value="Security" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Project Site</label>
+          <select id="usr-project" onchange="applySelectedSiteDefaultsToUserForm(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Gaji Pokok (Rp)</label>
+          <input type="number" id="usr-salary" required value="3800000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tunjangan Tetap</label>
+          <input type="number" id="usr-allowance" value="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Jadwal Kerja</label>
+          <select id="usr-worktype" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="SHIFTER">SHIFTER (Patokan Jadwal Harian)</option>
+            <option value="REGULER">REGULER (Patokan Jam Office)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Shift Cadangan (Fallback)</label>
+          <select id="usr-shift" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Aturan Hari Libur</label>
+          <select id="usr-offday" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+            <option value="NONE">Sesuai Jadwal Shifter</option>
+            <option value="WEEKEND">Sabtu & Minggu (Weekend)</option>
+            <option value="0">Minggu Saja</option>
+            <option value="1">Senin</option>
+            <option value="2">Selasa</option>
+            <option value="3">Rabu</option>
+            <option value="4">Kamis</option>
+            <option value="5">Jumat</option>
+            <option value="6">Sabtu</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="usr-penalty-rules-section" class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-extrabold text-rose-900 dark:text-rose-300 text-xs sm:text-sm"><i class="fa-solid fa-gavel mr-1"></i> Aturan Potongan Presensi (Otomatis dari Site / Custom)</p>
+          <button type="button" onclick="applySelectedSiteDefaultsToUserForm(document.getElementById('usr-project').value, true)" class="text-xs font-bold text-office-accent hover:underline cursor-pointer">
+            Reset ke Standar Site
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Telat / Menit</label>
+            <input type="number" id="usr-late-penalty" value="2000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Masuk</label>
+            <input type="number" id="usr-noclockin-penalty" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tdk Absen Pulang</label>
+            <input type="number" id="usr-noclockout-penalty" value="50000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Mangkir / Hari</label>
+            <input type="number" id="usr-alpha-penalty" value="150000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="font-bold text-slate-700 dark:text-slate-200">Status Akun:</label>
+          <select id="usr-status" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="AKTIF">AKTIF</option>
+            <option value="NON-AKTIF">NON-AKTIF</option>
+          </select>
+          <button type="button" id="btn-delete-user-modal" onclick="requestDeleteUserFromModal()" class="hidden px-3 py-2 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i> Hapus Karyawan
+          </button>
+          <span id="usr-owner-protected-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">
+            <i class="fa-solid fa-shield-halved mr-1"></i>Owner Utama Terlindungi
+          </span>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeManajemenModal('modal-user')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold cursor-pointer">Simpan Data Pekerja</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL KONFIRMASI PIN 123 (Z-INDEX LEBIH TINGGI UNTUK HAPUS KARYAWAN / SITE) -->
+<div id="modal-confirm-pin-delete" class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border-2 border-rose-300 dark:border-rose-800 overflow-hidden">
+    <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        <h3 id="pin-delete-title" class="text-base font-extrabold">Konfirmasi PIN Penghapusan</h3>
+      </div>
+      <button type="button" onclick="closePinDeleteModal()" class="text-rose-100 hover:text-white cursor-pointer">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <form onsubmit="executePinDeleteAction(event)" class="p-5 space-y-4 text-sm">
+      <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-xs sm:text-sm text-rose-900 dark:text-rose-200 leading-relaxed" id="pin-delete-message">
+        Jika Anda yakin ingin menghapus data ini, silakan masukkan PIN konfirmasi.
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1.5">Masukkan PIN Konfirmasi (123)</label>
+        <input type="password" id="pin-delete-input" autocomplete="off" inputmode="numeric" required placeholder="Masukkan PIN: 123" class="w-full p-3 border-2 border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-center text-lg tracking-widest focus:outline-none focus:border-rose-500">
+        <p id="pin-delete-error" class="hidden text-xs font-bold text-rose-600 dark:text-rose-400 mt-1.5"></p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closePinDeleteModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-trash-can"></i> Ya, Hapus Permanen
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 4: QUICK SETUP PASANGAN USER KANTOR (HRD & FINANCE) -->
+<div id="modal-office-pair" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-indigo-50 dark:bg-indigo-950/50 border-b border-indigo-200 dark:border-indigo-800 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-base font-extrabold text-indigo-950 dark:text-indigo-100">Quick Setup Pasangan Akun Kantor Pusat (HRD & Finance)</h3>
+        <p class="text-xs text-indigo-700 dark:text-indigo-300">Kedua akun otomatis terdaftar di <code>PRJ-OFFICE</code> dengan tipe jadwal <b>REGULER</b>.</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-office-pair')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+
+    <form onsubmit="handleSaveOfficePair(event)" class="p-5 space-y-4 text-sm overflow-y-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 font-extrabold text-xs">AKUN 1 • ROLE HRD</span>
+            <select id="pair-hrd-status" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NON-AKTIF">NON-AKTIF</option>
+            </select>
+          </div>
+          <input type="hidden" id="pair-hrd-orig-username">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Lengkap PIC HRD</label>
+            <input type="text" id="pair-hrd-name" required placeholder="Contoh: Rina Marlina (HRD)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username HRD</label>
+              <input type="text" id="pair-hrd-username" required placeholder="hrd_kantor" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password HRD</label>
+              <input type="text" id="pair-hrd-pass" required value="hrd123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jabatan</label>
+              <input type="text" id="pair-hrd-jabatan" value="HRD & Operasional" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gaji Pokok (Rp)</label>
+              <input type="number" id="pair-hrd-salary" value="4500000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs">AKUN 2 • ROLE FINANCE</span>
+            <select id="pair-fin-status" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NON-AKTIF">NON-AKTIF</option>
+            </select>
+          </div>
+          <input type="hidden" id="pair-fin-orig-username">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Lengkap PIC Finance</label>
+            <input type="text" id="pair-fin-name" required placeholder="Contoh: Dewi Sartika (Finance)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username Finance</label>
+              <input type="text" id="pair-fin-username" required placeholder="finance_kantor" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password Finance</label>
+              <input type="text" id="pair-fin-pass" required value="fin123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jabatan</label>
+              <input type="text" id="pair-fin-jabatan" value="Finance & Billing" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gaji Pokok (Rp)</label>
+              <input type="number" id="pair-fin-salary" value="4500000" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+        <button type="button" onclick="closeManajemenModal('modal-office-pair')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer">Simpan Pasangan Akun Kantor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 5: GENERATOR INVOICE KLIEN -->
+<div id="modal-invoice-generator" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="px-5 py-4 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-base font-extrabold text-emerald-950 dark:text-emerald-100"><i class="fa-solid fa-file-invoice-dollar mr-1.5"></i> Generator Invoice Tagihan Klien</h3>
+        <p class="text-xs text-emerald-700 dark:text-emerald-300">Tersimpan ke <code>4_DB_Keuangan_Pajak &rarr; Client_Invoices</code> dan siap export PDF, Excel, & Word.</p>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-invoice-generator')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+
+    <div class="p-5 space-y-4 text-sm overflow-y-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Cakupan Tagihan</label>
+          <select id="inv-scope-type" onchange="handleInvoiceScopeChange()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="PER_SITE">Per Project Site</option>
+            <option value="GLOBAL">Global (Semua Site Klien Aktif)</option>
+          </select>
+        </div>
+        <div id="inv-site-select-wrap">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pilih Project Site Klien</label>
+          <select id="inv-project-id" onchange="recalculateInvoiceDraft()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nomor Invoice</label>
+          <input type="text" id="inv-number" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Kepada Yth (Nama Perusahaan Klien)</label>
+          <input type="text" id="inv-client-name" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Tanggal Terbit</label>
+          <input type="date" id="inv-date" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jatuh Tempo</label>
+          <input type="date" id="inv-due-date" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Periode Penagihan</label>
+        <input type="text" id="inv-period-label" placeholder="Contoh: Periode 01 - 30 November 2026" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+      </div>
+
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase">
+          Rincian Tagihan Jasa Tenaga Kerja & Management Fee
+        </div>
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700 text-xs">
+            <tr>
+              <th class="p-2.5">Deskripsi Layanan / Site</th>
+              <th class="p-2.5 text-center">Qty (Org)</th>
+              <th class="p-2.5 text-right">Rate / Unit</th>
+              <th class="p-2.5 text-right">Mgmt Fee</th>
+              <th class="p-2.5 text-right">Jumlah</th>
+            </tr>
+          </thead>
+          <tbody id="inv-base-lines-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase"><i class="fa-solid fa-list-check text-office-accent mr-1"></i> Aspek Tagihan Lain-Lain (Lembur, Seragam, BPJS, dll)</span>
+          <button type="button" onclick="addInvoiceExtraItemRow()" class="px-3 py-1.5 rounded-lg bg-office-primary hover:bg-office-primary text-white text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-plus mr-1"></i> Tambah Aspek Tagihan
+          </button>
+        </div>
+        <div id="inv-extra-items-list" class="space-y-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+          <p class="font-extrabold text-slate-700 dark:text-slate-200 uppercase">Pengaturan Pajak Invoice</p>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="inv-chk-ppn" onchange="recalculateInvoiceDraft()" class="accent-emerald-600 w-4 h-4">
+            <span>Tambahkan <b>PPN 11%</b> (atas Management Fee / Jasa)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="inv-chk-pph23" onchange="recalculateInvoiceDraft()" class="accent-emerald-600 w-4 h-4">
+            <span>Potong <b>PPh Pasal 23 (2%)</b> dari Management Fee</span>
+          </label>
+        </div>
+
+        <div class="p-4 rounded-xl bg-office-sidebar text-white space-y-1.5 font-mono text-xs sm:text-sm">
+          <div class="flex justify-between"><span>Subtotal Tenaga Kerja:</span><b id="inv-sum-base">Rp 0</b></div>
+          <div class="flex justify-between text-amber-300"><span>Total Management Fee:</span><b id="inv-sum-fee">Rp 0</b></div>
+          <div class="flex justify-between text-sky-300"><span>Aspek Tagihan Lain-Lain:</span><b id="inv-sum-extra">Rp 0</b></div>
+          <div class="flex justify-between text-slate-300"><span>PPN (11%):</span><b id="inv-sum-ppn">Rp 0</b></div>
+          <div class="flex justify-between text-rose-300"><span>Potongan PPh 23 (2%):</span><b id="inv-sum-pph23">- Rp 0</b></div>
+          <div class="flex justify-between text-base font-extrabold text-emerald-300 pt-2 border-t border-white/15">
+            <span>GRAND TOTAL TAGIHAN:</span><span id="inv-sum-grand">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportCurrentInvoiceDraft('PDF')" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-pdf"></i> Export PDF (A4)
+          </button>
+          <button type="button" onclick="exportCurrentInvoiceDraft('EXCEL')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Export Excel
+          </button>
+          <button type="button" onclick="exportCurrentInvoiceDraft('WORD')" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-word"></i> Export Word
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeManajemenModal('modal-invoice-generator')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">Tutup</button>
+          <button type="button" id="btn-save-invoice-db" onclick="saveCurrentInvoiceToDatabase()" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan ke Database Keuangan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================================================
+  // SCRIPT MANAJEMEN BAGIAN 1: STATE, CACHE, KPI, KONTROL AKUN & INVOICE
+  // ==========================================================================
+  let selectedManajemenProjectId = 'PRJ-01';
+  let manajemenInvoicesList = [];
+  let invoicesLoadedOnce = false;
+  let invoiceExtraItemsDraft = [];
+  let currentComputedInvoiceObj = null;
+  let hasArchivedSchedulesFlag = false;
+
+  const ROSTER_DAY_KEYS = ['1', '2', '3', '4', '5', '6', '0'];
+  const INDONESIAN_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+  const fallbackDefaultShifts = [
+    { id: 'SH-01', name: 'Shift 1 Pagi', start: '07:15', end: '15:15', spareHours: 2 },
+    { id: 'SH-02', name: 'Shift 2 Siang', start: '15:15', end: '23:15', spareHours: 2 },
+    { id: 'SH-03', name: 'Shift 3 Malam', start: '23:15', end: '07:15', spareHours: 2 }
+  ];
+
+  const fallbackDefaultProjects = [
+    {
+      id: 'PRJ-OFFICE', name: 'Kantor Pusat / Operasional Office', lat: 1.1304, lng: 104.0530, radius: 120,
+      billing: 0, mgmtFee: '0%', siteType: 'OFFICE',
+      officeStart: '08:00', officeEnd: '17:00', officeSpare: 2,
+      defaultBaseSalary: 4000000, defaultAllowance: 250000,
+      latePenaltyMin: 2000, noClockInPenalty: 50000, noClockOutPenalty: 50000, alphaPenaltyDay: 150000,
+      shifterPeriodStart: '', shifterPeriodEnd: '',
+      geofencePoints: [{ id: 'PT-01', label: 'Kantor Pusat (Geofence Utama)', lat: 1.1304, lng: 104.0530, radius: 120 }]
+    },
+    {
+      id: 'PRJ-01', name: 'PT Project A - Mall Grand Batam', lat: 1.1304, lng: 104.0530, radius: 120,
+      billing: 4500000, mgmtFee: '10%', siteType: 'PROJECT',
+      defaultBaseSalary: 3800000, defaultAllowance: 250000,
+      latePenaltyMin: 2000, noClockInPenalty: 50000, noClockOutPenalty: 50000, alphaPenaltyDay: 150000,
+      shifterPeriodStart: '', shifterPeriodEnd: '',
+      geofencePoints: [
+        { id: 'PT-01', label: 'Pos Utama Lobby Selatan', lat: 1.1304, lng: 104.0530, radius: 120 },
+        { id: 'PT-02', label: 'Gate Loading Dock Utara', lat: 1.1312, lng: 104.0538, radius: 100 }
+      ]
+    }
+  ];
+
+  const fallbackDefaultUsers = [
+    { username: 'owner', pass: 'pass123', name: 'Hj. Hendra Wijaya', role: 'OWNER', jabatan: 'Owner Agensi', projectId: 'PRJ-OFFICE', workType: 'REGULER', offDayRule: 'WEEKEND', statusPTKP: 'K/2', baseSalary: 0, allowanceFixed: 0, shiftId: 'SH-01', weeklyRoster: {}, dailyRoster: {}, latePenaltyMin: 0, noClockInPenalty: 0, noClockOutPenalty: 0, alphaPenaltyDay: 0, leaveQuota: 12, status: 'AKTIF' },
+    { username: 'hrd_kantor', pass: 'hrd123', name: 'Rina Marlina', role: 'HRD', jabatan: 'HRD & Operasional', projectId: 'PRJ-OFFICE', workType: 'REGULER', offDayRule: 'WEEKEND', statusPTKP: 'K/0', baseSalary: 4500000, allowanceFixed: 250000, shiftId: 'SH-01', weeklyRoster: {}, dailyRoster: {}, latePenaltyMin: 2000, noClockInPenalty: 50000, noClockOutPenalty: 50000, alphaPenaltyDay: 150000, leaveQuota: 12, status: 'AKTIF' },
+    { username: 'fin_kantor', pass: 'fin123', name: 'Dewi Sartika', role: 'FINANCE', jabatan: 'Finance & Billing', projectId: 'PRJ-OFFICE', workType: 'REGULER', offDayRule: 'WEEKEND', statusPTKP: 'TK/0', baseSalary: 4500000, allowanceFixed: 250000, shiftId: 'SH-01', weeklyRoster: {}, dailyRoster: {}, latePenaltyMin: 2000, noClockInPenalty: 50000, noClockOutPenalty: 50000, alphaPenaltyDay: 150000, leaveQuota: 12, status: 'AKTIF' },
+    { username: 'sec_budi', pass: 'pass123', name: 'Budi Santoso', role: 'KARYAWAN', jabatan: 'Security', projectId: 'PRJ-01', workType: 'SHIFTER', offDayRule: 'NONE', statusPTKP: 'K/1', baseSalary: 3800000, allowanceFixed: 250000, shiftId: 'SH-01', weeklyRoster: { '1': 'SH-01', '2': 'SH-01', '3': 'SH-02', '4': 'SH-02', '5': 'SH-03', '6': 'SH-03', '0': 'OFF' }, dailyRoster: {}, latePenaltyMin: 2000, noClockInPenalty: 50000, noClockOutPenalty: 50000, alphaPenaltyDay: 150000, leaveQuota: 12, status: 'AKTIF' }
+  ];
+
+  // ==========================================================================
+  // INSTANT BROWSER CACHE (STALE-WHILE-REVALIDATE 0ms)
+  // ==========================================================================
+  function getMgtBrowserCacheKey(compId) {
+    return 'GAKA_MGT_CACHE_V2_' + String(compId || 'DEFAULT').trim();
+  }
+
+  function saveManajemenBrowserCache(compId) {
+    try {
+      const payload = {
+        ts: Date.now(),
+        companyName: window.DB.companyName,
+        shifts: window.DB.shifts,
+        projects: window.DB.projects,
+        users: window.DB.users,
+        shifterDailySchedules: window.DB.shifterDailySchedules || [],
+        invoices: manajemenInvoicesList || [],
+        hasArchivedSchedules: hasArchivedSchedulesFlag
+      };
+      sessionStorage.setItem(getMgtBrowserCacheKey(compId), JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function restoreManajemenBrowserCache(compId) {
+    try {
+      const raw = sessionStorage.getItem(getMgtBrowserCacheKey(compId));
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0) return false;
+
+      if (parsed.companyName) window.DB.companyName = parsed.companyName;
+      window.DB.shifts = parsed.shifts || [];
+      window.DB.projects = parsed.projects || [];
+      window.DB.users = parsed.users || [];
+      hydrateUsersDailyRosterFromServer(parsed.shifterDailySchedules || []);
+      if (Array.isArray(parsed.invoices) && parsed.invoices.length > 0) {
+        manajemenInvoicesList = parsed.invoices;
+        invoicesLoadedOnce = true;
+      }
+      hasArchivedSchedulesFlag = Boolean(parsed.hasArchivedSchedules);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hydrateUsersDailyRosterFromServer(dailyList) {
+    if (!Array.isArray(window.DB.users)) return;
+    window.DB.shifterDailySchedules = Array.isArray(dailyList) ? dailyList : [];
+    const byUser = {};
+    window.DB.shifterDailySchedules.forEach(item => {
+      if (!byUser[item.username]) byUser[item.username] = {};
+      byUser[item.username][item.tanggal] = item.shiftId || 'OFF';
+    });
+    window.DB.users.forEach(u => {
+      u.dailyRoster = byUser[u.username] || u.dailyRoster || {};
+    });
+  }
+
+  function initManajemenModule() {
+    const compId = window.DB.companyId;
+    if (!AppCore.isGAS || !compId || compId === 'DEMO-SANDBOX' || compId === 'PREVIEW-01') {
+      window.DB.shifts = JSON.parse(JSON.stringify(fallbackDefaultShifts));
+      window.DB.projects = JSON.parse(JSON.stringify(fallbackDefaultProjects));
+      window.DB.users = JSON.parse(JSON.stringify(fallbackDefaultUsers));
+      if (!Array.isArray(window.DB.shifterDailySchedules)) window.DB.shifterDailySchedules = [];
+      AppCore.setSyncIndicator('sandbox');
+      refreshAllManajemenUI();
+      return;
+    }
+
+    const hadInstantCache = restoreManajemenBrowserCache(compId);
+    if (hadInstantCache) {
+      refreshAllManajemenUI();
+    }
+
+    AppCore.setSyncIndicator('saving');
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.success) {
+          if (res.companyName) window.DB.companyName = res.companyName;
+          window.DB.shifts = res.shifts.length ? res.shifts : JSON.parse(JSON.stringify(fallbackDefaultShifts));
+          window.DB.projects = res.projects.length ? res.projects : JSON.parse(JSON.stringify(fallbackDefaultProjects));
+          window.DB.users = res.users.length ? res.users : JSON.parse(JSON.stringify(fallbackDefaultUsers));
+          hydrateUsersDailyRosterFromServer(res.shifterDailySchedules || []);
+          hasArchivedSchedulesFlag = Boolean(res.hasArchivedSchedules);
+
+          saveManajemenBrowserCache(compId);
+          AppCore.setSyncIndicator('synced');
+          refreshAllManajemenUI();
+
+          const role = String(window.DB.currentUser?.role || 'OWNER').toUpperCase();
+          if (['OWNER', 'FINANCE', 'ADMIN'].includes(role)) {
+            lazyLoadManajemenInvoices(compId);
+          }
+        } else if (!hadInstantCache) {
+          window.DB.shifts = JSON.parse(JSON.stringify(fallbackDefaultShifts));
+          window.DB.projects = JSON.parse(JSON.stringify(fallbackDefaultProjects));
+          window.DB.users = JSON.parse(JSON.stringify(fallbackDefaultUsers));
+          window.DB.shifterDailySchedules = [];
+          AppCore.setSyncIndicator('sandbox');
+          refreshAllManajemenUI();
+        }
+      })
+      .withFailureHandler((err) => {
+        if (!hadInstantCache) {
+          AppNotify.toast('Gagal Memuat Data', String(err), 'error');
+        }
+        AppCore.setSyncIndicator('sandbox');
+      })
+      .loadManajemenData(compId, { loadAllSchedules: false });
+  }
+
+  function lazyLoadManajemenInvoices(compId) {
+    if (!AppCore.isGAS || !compId) return;
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.success) {
+          manajemenInvoicesList = Array.isArray(res.invoices) ? res.invoices : [];
+          invoicesLoadedOnce = true;
+          saveManajemenBrowserCache(compId);
+          renderManajemenInvoicesHistory();
+        }
+      })
+      .loadManajemenInvoicesOnly(compId);
+  }
+
+  function loadAllArchivedSchedulesFromServer() {
+    const compId = window.DB.companyId;
+    if (!AppCore.isGAS || !compId) return;
+    const btn = document.getElementById('btn-load-archived-schedules');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat Arsip...';
+    }
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i> Muat Arsip Bulan Lama';
+        }
+        if (res && res.success) {
+          hydrateUsersDailyRosterFromServer(res.shifterDailySchedules || []);
+          hasArchivedSchedulesFlag = false;
+          saveManajemenBrowserCache(compId);
+          renderSavedShifterSchedulesList();
+          AppNotify.toast('Arsip Jadwal Dimuat', `Seluruh ${res.shifterDailySchedules.length} baris jadwal historis berhasil dimuat.`, 'success');
+        }
+      })
+      .withFailureHandler((err) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i> Muat Arsip Bulan Lama';
+        }
+        AppNotify.toast('Gagal Memuat Arsip', String(err), 'error');
+      })
+      .loadManajemenData(compId, { loadAllSchedules: true });
+  }
+
+  function persistManajemenToServer() {
+    refreshAllManajemenUI();
+    AppCore.saveSessionState();
+
+    const compId = window.DB.companyId;
+    saveManajemenBrowserCache(compId);
+
+    if (!AppCore.isGAS || !compId || compId === 'DEMO-SANDBOX' || compId === 'PREVIEW-01') {
+      AppCore.setSyncIndicator('sandbox');
+      return;
+    }
+
+    AppCore.setSyncIndicator('saving');
+    google.script.run
+      .withSuccessHandler(() => {
+        AppCore.setSyncIndicator('synced');
+      })
+      .withFailureHandler((err) => {
+        AppCore.setSyncIndicator('sandbox');
+        AppNotify.toast('Gagal Sinkronisasi', String(err), 'error');
+      })
+      .saveManajemenData(compId, {
+        shifts: window.DB.shifts,
+        projects: window.DB.projects,
+        users: window.DB.users
+      });
+  }
+
+  function applyRoleVisibilityInManajemen() {
+    const role = String(window.DB.currentUser?.role || 'OWNER').toUpperCase();
+    const isOwner = role === 'OWNER' || role === 'ADMIN';
+    const isHRD = role === 'HRD';
+    const isFinance = role === 'FINANCE';
+
+    const secOfficePair = document.getElementById('section-owner-office-pair');
+    const secInvoice = document.getElementById('section-invoice-generator');
+    const secShifts = document.getElementById('section-master-shifts');
+    const secProjects = document.getElementById('section-master-projects');
+    const secWorkers = document.getElementById('section-workers-list');
+    const secShifter = document.getElementById('section-shifter-matrix');
+
+    if (secOfficePair) secOfficePair.classList.toggle('hidden', !(isOwner || isHRD));
+    if (secInvoice) secInvoice.classList.toggle('hidden', !(isOwner || isFinance));
+    if (secShifts) secShifts.classList.toggle('hidden', isFinance);
+    if (secProjects) secProjects.classList.toggle('hidden', isFinance);
+    if (secWorkers) secWorkers.classList.toggle('hidden', isFinance);
+    if (secShifter) secShifter.classList.toggle('hidden', isFinance);
+  }
+
+  function refreshAllManajemenUI() {
+    applyRoleVisibilityInManajemen();
+
+    if (!window.DB.projects.some(p => p.id === selectedManajemenProjectId)) {
+      const firstClientSite = window.DB.projects.find(p => p.siteType !== 'OFFICE');
+      selectedManajemenProjectId = firstClientSite ? firstClientSite.id : (window.DB.projects[0]?.id || 'PRJ-OFFICE');
+    }
+
+    const archiveBtn = document.getElementById('btn-load-archived-schedules');
+    if (archiveBtn) {
+      archiveBtn.classList.toggle('hidden', !hasArchivedSchedulesFlag);
+    }
+
+    updateManajemenKPIs();
+    renderEmployeeControlTable();
+    renderManajemenInvoicesHistory();
+
+    // Fungsi-fungsi dari Manajemen_2.html
+    if (typeof loadOfficeWorkHoursRuleToUI === 'function') loadOfficeWorkHoursRuleToUI();
+    if (typeof renderMasterShifts === 'function') renderMasterShifts();
+    if (typeof renderProjectCards === 'function') renderProjectCards();
+    if (typeof selectManajemenProject === 'function') selectManajemenProject(selectedManajemenProjectId);
+    if (typeof populateShifterSchedulerSiteDropdown === 'function') populateShifterSchedulerSiteDropdown();
+    if (typeof populateSavedScheduleFilterDropdown === 'function') populateSavedScheduleFilterDropdown();
+    if (typeof renderSavedShifterSchedulesList === 'function') renderSavedShifterSchedulesList();
+  }
+
+  function getProjectPoints(prj) {
+    if (!prj) return [{ id: 'PT-01', label: 'Titik Utama', lat: 1.1304, lng: 104.0530, radius: 100 }];
+    if (Array.isArray(prj.geofencePoints) && prj.geofencePoints.length > 0) return prj.geofencePoints;
+    return [{ id: 'PT-01', label: 'Titik Utama Site', lat: prj.lat || 1.1304, lng: prj.lng || 104.0530, radius: prj.radius || 100 }];
+  }
+
+  function parseMgmtFeeAmount(mgmtFeeStr, baseBilling, headcount) {
+    const raw = String(mgmtFeeStr || '10%').trim();
+    if (raw.includes('%')) {
+      const pct = parseFloat(raw.replace('%', '').replace(',', '.')) || 0;
+      return Math.round(baseBilling * (pct / 100));
+    }
+    const flat = parseInt(raw.replace(/\D/g, ''), 10) || 0;
+    return flat * headcount;
+  }
+
+  function updateManajemenKPIs() {
+    const workers = window.DB.users.filter(u => u.role !== 'OWNER');
+    const activeWorkers = workers.filter(u => (u.status || 'AKTIF') === 'AKTIF');
+    const totalPoints = window.DB.projects.reduce((acc, p) => acc + getProjectPoints(p).length, 0);
+
+    let totalEstBilling = 0;
+    let totalNettFee = 0;
+
+    window.DB.projects.forEach(p => {
+      if ((p.siteType || '').toUpperCase() === 'OFFICE' || p.id === 'PRJ-OFFICE') return;
+      const count = activeWorkers.filter(w => w.projectId === p.id && w.role === 'KARYAWAN').length;
+      const base = count * (Number(p.billing) || 0);
+      const fee = parseMgmtFeeAmount(p.mgmtFee, base, count);
+      totalEstBilling += (base + fee);
+      totalNettFee += fee;
+    });
+
+    document.getElementById('kpi-total-workers').innerText = `${activeWorkers.length} Orang`;
+    document.getElementById('kpi-workers-sub').innerText = `Dari ${workers.length} Total SDM Perusahaan`;
+    document.getElementById('kpi-total-projects').innerText = `${window.DB.projects.length} Lokasi`;
+    document.getElementById('kpi-total-points').innerText = `${totalPoints} Titik Geofence GPS`;
+    document.getElementById('kpi-est-billing').innerText = `Rp ${totalEstBilling.toLocaleString('id-ID')}`;
+    document.getElementById('kpi-nett-fee').innerText = `Rp ${totalNettFee.toLocaleString('id-ID')}`;
+  }
+
+  function closeManajemenModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  function triggerBlobDownload(content, mimeType, filename) {
+    const blob = new Blob(['\ufeff', content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ==========================================================================
+  // 1. KONTROL SEMUA PEGAWAI & AKUN TERPUSAT
+  // ==========================================================================
+  function renderEmployeeControlTable() {
+    const tbody = document.getElementById('employee-control-table-body');
+    if (!tbody) return;
+
+    const kw = (document.getElementById('ctrl-emp-search')?.value || '').trim().toLowerCase();
+    const roleFilter = document.getElementById('ctrl-emp-role-filter')?.value || 'ALL';
+
+    const filtered = window.DB.users.filter(u => {
+      if (roleFilter !== 'ALL' && String(u.role || '').toUpperCase() !== roleFilter) return false;
+      if (!kw) return true;
+      return (
+        String(u.username || '').toLowerCase().includes(kw) ||
+        String(u.name || '').toLowerCase().includes(kw) ||
+        String(u.jabatan || '').toLowerCase().includes(kw) ||
+        String(u.projectId || '').toLowerCase().includes(kw)
+      );
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada akun atau pegawai yang sesuai filter pencarian.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(u => {
+      const uRole = String(u.role || 'KARYAWAN').toUpperCase();
+      const isAktif = (u.status || 'AKTIF') === 'AKTIF';
+      const isOwnerAccount = uRole === 'OWNER';
+      const prj = window.DB.projects.find(p => p.id === u.projectId);
+      const siteLabel = prj ? `${prj.id} (${prj.name})` : (u.projectId || 'PRJ-OFFICE');
+
+      let roleBadge = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+      if (uRole === 'OWNER') roleBadge = 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300';
+      else if (uRole === 'HRD') roleBadge = 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300';
+      else if (uRole === 'FINANCE') roleBadge = 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300';
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3 font-mono text-xs">
+            <span class="font-bold text-slate-900 dark:text-white">${u.username}</span>
+            <span class="block text-slate-400">Pass: ${u.pass || '••••'}</span>
+          </td>
+          <td class="p-3 font-bold text-slate-900 dark:text-white">${u.name}</td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded text-xs font-extrabold ${roleBadge}">${uRole}</span>
+            <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">${u.jabatan || '-'}</span>
+          </td>
+          <td class="p-3 text-xs font-mono text-office-accent">${siteLabel}</td>
+          <td class="p-3 text-xs">
+            <span class="px-2 py-0.5 rounded font-bold ${(u.workType || 'SHIFTER') === 'SHIFTER' ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300'}">
+              ${u.workType || 'SHIFTER'}
+            </span>
+          </td>
+          <td class="p-3 text-center">
+            <span class="px-2.5 py-0.5 rounded font-bold text-xs ${isAktif ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'}">
+              ${u.status || 'AKTIF'}
+            </span>
+          </td>
+          <td class="p-3 text-right">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="openModalEditUser('${u.username}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer" title="Edit Akun & Data">
+                <i class="fa-solid fa-pen mr-1"></i> Edit
+              </button>
+              ${!isOwnerAccount ? `
+                <button type="button" onclick="confirmDeleteUserPermanent('${u.username}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold cursor-pointer" title="Hapus Data & Akun Permanen">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function confirmDeleteUserPermanent(username) {
+    const target = window.DB.users.find(u => u.username === username);
+    if (!target) return;
+    if (String(target.role).toUpperCase() === 'OWNER') {
+      AppNotify.toast('Akses Ditolak', 'Akun utama OWNER tidak dapat dihapus.', 'error');
+      return;
+    }
+
+    AppNotify.confirm({
+      title: 'Hapus Akun & Data Pegawai Permanen?',
+      message: `Akun '${target.name}' (${target.username} • ${target.jabatan}) akan dihapus permanen dari database perusahaan dan tidak dapat login kembali.`,
+      confirmText: 'Hapus Permanen',
+      danger: true,
+      onConfirm: () => {
+        window.DB.users = window.DB.users.filter(u => u.username !== username);
+        if (Array.isArray(window.DB.shifterDailySchedules)) {
+          window.DB.shifterDailySchedules = window.DB.shifterDailySchedules.filter(item => item.username !== username);
+        }
+        if (typeof selectedShifterUsernames !== 'undefined') {
+          selectedShifterUsernames = selectedShifterUsernames.filter(u => u !== username);
+        }
+        refreshAllManajemenUI();
+        AppCore.saveSessionState();
+
+        const compId = window.DB.companyId;
+        saveManajemenBrowserCache(compId);
+
+        const actor = window.DB.currentUser?.username || 'owner';
+        if (!AppCore.isGAS || !compId || compId === 'DEMO-SANDBOX' || compId === 'PREVIEW-01') {
+          AppNotify.toast('Akun Dihapus (Preview)', `Data '${target.name}' dihapus dari sesi lokal.`, 'info');
+          return;
+        }
+
+        AppCore.setSyncIndicator('saving');
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success) {
+              if (Array.isArray(res.shifterDailySchedules)) {
+                hydrateUsersDailyRosterFromServer(res.shifterDailySchedules);
+                saveManajemenBrowserCache(compId);
+                if (typeof renderSavedShifterSchedulesList === 'function') renderSavedShifterSchedulesList();
+              }
+              AppCore.setSyncIndicator('synced');
+              AppNotify.toast('Akun Dihapus Permanen', `Data dan akun '${target.name}' telah dihapus dari database.`, 'info');
+            } else {
+              AppCore.setSyncIndicator('sandbox');
+              AppNotify.toast('Gagal Hapus di Server', res?.message || 'Terjadi kesalahan.', 'error');
+            }
+          })
+          .withFailureHandler((err) => {
+            AppCore.setSyncIndicator('sandbox');
+            AppNotify.toast('Error Server', String(err), 'error');
+          })
+          .deleteManajemenUserPermanent(compId, username, actor);
+      }
+    });
+  }
+
+  function getOfficeAccountPair() {
+    const hrdUser = window.DB.users.find(u => String(u.role).toUpperCase() === 'HRD') || null;
+    const finUser = window.DB.users.find(u => String(u.role).toUpperCase() === 'FINANCE') || null;
+    return { hrdUser, finUser };
+  }
+
+  function openModalOfficePair() {
+    const { hrdUser, finUser } = getOfficeAccountPair();
+    document.getElementById('pair-hrd-orig-username').value = hrdUser ? hrdUser.username : '';
+    document.getElementById('pair-hrd-name').value = hrdUser ? hrdUser.name : '';
+    document.getElementById('pair-hrd-username').value = hrdUser ? hrdUser.username : 'hrd_kantor';
+    document.getElementById('pair-hrd-pass').value = hrdUser ? hrdUser.pass : 'hrd123';
+    document.getElementById('pair-hrd-jabatan').value = hrdUser ? hrdUser.jabatan : 'HRD & Operasional';
+    document.getElementById('pair-hrd-salary').value = hrdUser ? (hrdUser.baseSalary || 4500000) : 4500000;
+    document.getElementById('pair-hrd-status').value = hrdUser ? (hrdUser.status || 'AKTIF') : 'AKTIF';
+
+    document.getElementById('pair-fin-orig-username').value = finUser ? finUser.username : '';
+    document.getElementById('pair-fin-name').value = finUser ? finUser.name : '';
+    document.getElementById('pair-fin-username').value = finUser ? finUser.username : 'fin_kantor';
+    document.getElementById('pair-fin-pass').value = finUser ? finUser.pass : 'fin123';
+    document.getElementById('pair-fin-jabatan').value = finUser ? finUser.jabatan : 'Finance & Billing';
+    document.getElementById('pair-fin-salary').value = finUser ? (finUser.baseSalary || 4500000) : 4500000;
+    document.getElementById('pair-fin-status').value = finUser ? (finUser.status || 'AKTIF') : 'AKTIF';
+
+    document.getElementById('modal-office-pair').classList.remove('hidden');
+  }
+
+  function handleSaveOfficePair(e) {
+    e.preventDefault();
+    const officePrj = window.DB.projects.find(p => p.id === 'PRJ-OFFICE' || p.siteType === 'OFFICE') || window.DB.projects[0];
+    const officeId = officePrj ? officePrj.id : 'PRJ-OFFICE';
+    const defShift = window.DB.shifts[0]?.id || 'SH-01';
+
+    const pairDefs = [
+      {
+        role: 'HRD',
+        orig: document.getElementById('pair-hrd-orig-username').value.trim(),
+        username: document.getElementById('pair-hrd-username').value.trim().toLowerCase(),
+        pass: document.getElementById('pair-hrd-pass').value.trim(),
+        name: document.getElementById('pair-hrd-name').value.trim(),
+        jabatan: document.getElementById('pair-hrd-jabatan').value.trim() || 'HRD & Operasional',
+        baseSalary: parseInt(document.getElementById('pair-hrd-salary').value) || 0,
+        status: document.getElementById('pair-hrd-status').value
+      },
+      {
+        role: 'FINANCE',
+        orig: document.getElementById('pair-fin-orig-username').value.trim(),
+        username: document.getElementById('pair-fin-username').value.trim().toLowerCase(),
+        pass: document.getElementById('pair-fin-pass').value.trim(),
+        name: document.getElementById('pair-fin-name').value.trim(),
+        jabatan: document.getElementById('pair-fin-jabatan').value.trim() || 'Finance & Billing',
+        baseSalary: parseInt(document.getElementById('pair-fin-salary').value) || 0,
+        status: document.getElementById('pair-fin-status').value
+      }
+    ];
+
+    if (pairDefs[0].username === pairDefs[1].username) {
+      AppNotify.toast('Username Kembar', 'Username HRD dan Finance tidak boleh sama.', 'error');
+      return;
+    }
+
+    pairDefs.forEach(item => {
+      const existing = item.orig
+        ? window.DB.users.find(u => u.username === item.orig)
+        : window.DB.users.find(u => u.role === item.role);
+
+      if (existing) {
+        Object.assign(existing, {
+          username: item.username,
+          pass: item.pass,
+          name: item.name,
+          role: item.role,
+          jabatan: item.jabatan,
+          projectId: officeId,
+          workType: 'REGULER',
+          offDayRule: 'WEEKEND',
+          baseSalary: item.baseSalary,
+          status: item.status
+        });
+      } else {
+        window.DB.users.push({
+          username: item.username,
+          pass: item.pass,
+          name: item.name,
+          role: item.role,
+          jabatan: item.jabatan,
+          projectId: officeId,
+          workType: 'REGULER',
+          offDayRule: 'WEEKEND',
+          statusPTKP: 'TK/0',
+          baseSalary: item.baseSalary,
+          allowanceFixed: officePrj ? (officePrj.defaultAllowance || 0) : 0,
+          shiftId: defShift,
+          weeklyRoster: {},
+          dailyRoster: {},
+          latePenaltyMin: officePrj ? (officePrj.latePenaltyMin || 2000) : 2000,
+          noClockInPenalty: officePrj ? (officePrj.noClockInPenalty || 50000) : 50000,
+          noClockOutPenalty: officePrj ? (officePrj.noClockOutPenalty || 50000) : 50000,
+          alphaPenaltyDay: officePrj ? (officePrj.alphaPenaltyDay || 150000) : 150000,
+          leaveQuota: 12,
+          status: item.status
+        });
+      }
+    });
+
+    closeManajemenModal('modal-office-pair');
+    persistManajemenToServer();
+    AppNotify.toast('User Kantor Disimpan', 'Pasangan akun HRD & Finance berhasil diperbarui dan terhubung ke PRJ-OFFICE.', 'success');
+  }
+
+  // ==========================================================================
+  // MODAL 3: TAMBAH / EDIT PEKERJA & AKUN (DIPAKAI BERSAMA BAGIAN 1 & BAGIAN 2)
+  // ==========================================================================
+  function populateUserModalDropdowns(selectedPrj, selectedShf) {
+    const prjSel = document.getElementById('usr-project');
+    if (prjSel) {
+      prjSel.innerHTML = window.DB.projects.map(p =>
+        `<option value="${p.id}" ${p.id === selectedPrj ? 'selected' : ''}>${p.id} - ${p.name}</option>`
+      ).join('');
+    }
+    const shfSel = document.getElementById('usr-shift');
+    if (shfSel) {
+      shfSel.innerHTML = window.DB.shifts.map(s =>
+        `<option value="${s.id}" ${s.id === selectedShf ? 'selected' : ''}>${s.name} (${s.start} - ${s.end})</option>`
+      ).join('');
+    }
+  }
+
+  function applySelectedSiteDefaultsToUserForm(projectId, showToastMsg = false) {
+    const prj = window.DB.projects.find(p => p.id === projectId);
+    if (!prj) return;
+    document.getElementById('usr-salary').value = prj.defaultBaseSalary ?? 3800000;
+    document.getElementById('usr-allowance').value = prj.defaultAllowance ?? 0;
+    document.getElementById('usr-late-penalty').value = prj.latePenaltyMin ?? 2000;
+    document.getElementById('usr-noclockin-penalty').value = prj.noClockInPenalty ?? 50000;
+    document.getElementById('usr-noclockout-penalty').value = prj.noClockOutPenalty ?? 50000;
+    document.getElementById('usr-alpha-penalty').value = prj.alphaPenaltyDay ?? 150000;
+
+    if ((prj.siteType || '').toUpperCase() === 'OFFICE' || prj.id === 'PRJ-OFFICE') {
+      document.getElementById('usr-worktype').value = 'REGULER';
+      document.getElementById('usr-offday').value = 'WEEKEND';
+    }
+    if (showToastMsg) {
+      AppNotify.toast('Standar Site Diterapkan', `Gaji & denda mengikuti standar '${prj.name}'.`, 'info');
+    }
+  }
+
+  function handleUserRoleChangeInModal() {
+    const role = document.getElementById('usr-role')?.value || 'KARYAWAN';
+    const wtSel = document.getElementById('usr-worktype');
+    if (!wtSel) return;
+    wtSel.value = role === 'KARYAWAN' ? 'SHIFTER' : 'REGULER';
+  }
+
+  function openModalAddUser() {
+    document.getElementById('modal-user-title').innerText = 'Tambah Pekerja / Staff Perusahaan Baru';
+    document.getElementById('usr-edit-original-username').value = '';
+    document.getElementById('usr-username').value = '';
+    document.getElementById('usr-username').disabled = false;
+    document.getElementById('usr-password').value = 'pass123';
+    document.getElementById('usr-role').value = 'KARYAWAN';
+    document.getElementById('usr-nama').value = '';
+    document.getElementById('usr-ptkp').value = 'TK/0';
+    document.getElementById('usr-jabatan').value = 'Security';
+    document.getElementById('usr-worktype').value = 'SHIFTER';
+    document.getElementById('usr-offday').value = 'WEEKEND';
+    document.getElementById('usr-status').value = 'AKTIF';
+
+    const penaltySec = document.getElementById('usr-penalty-rules-section');
+    if (penaltySec) penaltySec.classList.add('hidden');
+
+    const delBtn = document.getElementById('btn-delete-user-modal');
+    if (delBtn) delBtn.classList.add('hidden');
+    const ownerBadge = document.getElementById('usr-owner-protected-badge');
+    if (ownerBadge) ownerBadge.classList.add('hidden');
+
+    populateUserModalDropdowns(selectedManajemenProjectId, window.DB.shifts[0]?.id || 'SH-01');
+    applySelectedSiteDefaultsToUserForm(selectedManajemenProjectId, false);
+    document.getElementById('usr-offday').value = 'WEEKEND';
+    document.getElementById('modal-user').classList.remove('hidden');
+  }
+
+  function openModalEditUser(username) {
+    const user = window.DB.users.find(u => u.username === username);
+    if (!user) return;
+
+    document.getElementById('modal-user-title').innerText = `Edit Data Pekerja (${user.name})`;
+    document.getElementById('usr-edit-original-username').value = user.username;
+    document.getElementById('usr-username').value = user.username;
+    document.getElementById('usr-username').disabled = true;
+    document.getElementById('usr-password').value = user.pass || 'pass123';
+    document.getElementById('usr-role').value = user.role || 'KARYAWAN';
+    document.getElementById('usr-nama').value = user.name;
+    document.getElementById('usr-ptkp').value = user.statusPTKP || 'TK/0';
+    document.getElementById('usr-jabatan').value = user.jabatan;
+    document.getElementById('usr-salary').value = user.baseSalary || 0;
+    document.getElementById('usr-allowance').value = user.allowanceFixed || 0;
+    document.getElementById('usr-worktype').value = user.workType || 'SHIFTER';
+    document.getElementById('usr-offday').value = user.offDayRule || 'NONE';
+    document.getElementById('usr-late-penalty').value = user.latePenaltyMin ?? 2000;
+    document.getElementById('usr-noclockin-penalty').value = user.noClockInPenalty ?? 50000;
+    document.getElementById('usr-noclockout-penalty').value = user.noClockOutPenalty ?? 50000;
+    document.getElementById('usr-alpha-penalty').value = user.alphaPenaltyDay ?? 150000;
+    document.getElementById('usr-status').value = user.status || 'AKTIF';
+
+    const penaltySec = document.getElementById('usr-penalty-rules-section');
+    if (penaltySec) penaltySec.classList.remove('hidden');
+
+    const firstOwner = window.DB.users.find(u => (u.role || '').toUpperCase() === 'OWNER');
+    const isPrimaryOwner = Boolean(firstOwner && firstOwner.username === user.username);
+    const delBtn = document.getElementById('btn-delete-user-modal');
+    const ownerBadge = document.getElementById('usr-owner-protected-badge');
+    if (delBtn) delBtn.classList.toggle('hidden', isPrimaryOwner);
+    if (ownerBadge) ownerBadge.classList.toggle('hidden', !isPrimaryOwner);
+
+    populateUserModalDropdowns(user.projectId || 'PRJ-OFFICE', user.shiftId);
+    document.getElementById('modal-user').classList.remove('hidden');
+  }
+
+  let pendingPinDeleteAction_ = null;
+
+  function openPinDeleteModal({ title, message, onConfirm }) {
+    pendingPinDeleteAction_ = onConfirm;
+    const titleEl = document.getElementById('pin-delete-title');
+    const msgEl = document.getElementById('pin-delete-message');
+    const inpEl = document.getElementById('pin-delete-input');
+    const errEl = document.getElementById('pin-delete-error');
+
+    if (titleEl) titleEl.innerText = title || 'Konfirmasi PIN Penghapusan';
+    if (msgEl) msgEl.innerHTML = message || 'Jika Anda yakin ingin menghapus data ini, masukkan PIN <b>123</b>.';
+    if (inpEl) inpEl.value = '';
+    if (errEl) {
+      errEl.innerText = '';
+      errEl.classList.add('hidden');
+    }
+    document.getElementById('modal-confirm-pin-delete').classList.remove('hidden');
+    setTimeout(() => inpEl && inpEl.focus(), 80);
+  }
+
+  function closePinDeleteModal() {
+    pendingPinDeleteAction_ = null;
+    const modal = document.getElementById('modal-confirm-pin-delete');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function executePinDeleteAction(e) {
+    e.preventDefault();
+    const inpEl = document.getElementById('pin-delete-input');
+    const errEl = document.getElementById('pin-delete-error');
+    const pinVal = String(inpEl?.value || '').trim();
+
+    if (pinVal !== '123') {
+      if (errEl) {
+        errEl.innerText = 'PIN salah! Silakan masukkan PIN 123 untuk melanjutkan penghapusan.';
+        errEl.classList.remove('hidden');
+      }
+      if (inpEl) inpEl.focus();
+      AppNotify.toast('PIN Salah', 'Masukkan PIN 123 untuk konfirmasi hapus.', 'error');
+      return;
+    }
+
+    const cb = pendingPinDeleteAction_;
+    closePinDeleteModal();
+    if (typeof cb === 'function') cb();
+  }
+
+  function requestDeleteUserFromModal() {
+    const username = document.getElementById('usr-edit-original-username')?.value;
+    if (!username) return;
+    const user = window.DB.users.find(u => u.username === username);
+    if (!user) return;
+
+    const firstOwner = window.DB.users.find(u => (u.role || '').toUpperCase() === 'OWNER');
+    if (firstOwner && firstOwner.username === user.username) {
+      AppNotify.toast('Tidak Dapat Dihapus', 'Akun Owner pendaftaran pertama tidak dapat dihapus.', 'error');
+      return;
+    }
+
+    openPinDeleteModal({
+      title: 'Hapus Data Karyawan',
+      message: `Jika Anda yakin ingin menghapus data karyawan <b>${user.name}</b> (<code>${user.username}</code>) secara permanen, silakan masukkan PIN <b>123</b> di bawah ini.`,
+      onConfirm: () => {
+        window.DB.users = window.DB.users.filter(u => u.username !== user.username);
+        if (Array.isArray(window.DB.shifterDailySchedules)) {
+          window.DB.shifterDailySchedules = window.DB.shifterDailySchedules.filter(s => s.username !== user.username);
+        }
+        closeManajemenModal('modal-user');
+        persistManajemenToServer();
+        AppNotify.toast('Karyawan Dihapus', `Data karyawan '${user.name}' berhasil dihapus.`, 'info');
+      }
+    });
+  }
+
+  function handleSaveUser(e) {
+    e.preventDefault();
+    const editOrig = document.getElementById('usr-edit-original-username').value;
+    const username = document.getElementById('usr-username').value.trim().toLowerCase();
+    const pass = document.getElementById('usr-password').value.trim();
+    const role = document.getElementById('usr-role').value;
+    const name = document.getElementById('usr-nama').value.trim();
+    const statusPTKP = document.getElementById('usr-ptkp').value;
+    const jabatan = document.getElementById('usr-jabatan').value.trim();
+    const projectId = document.getElementById('usr-project').value || 'PRJ-OFFICE';
+    const baseSalary = parseInt(document.getElementById('usr-salary').value) || 0;
+    const allowanceFixed = parseInt(document.getElementById('usr-allowance').value) || 0;
+    const workType = document.getElementById('usr-worktype').value;
+    const shiftId = document.getElementById('usr-shift').value;
+    const offDayRule = document.getElementById('usr-offday').value;
+    const latePenaltyMin = parseInt(document.getElementById('usr-late-penalty').value) || 0;
+    const noClockInPenalty = parseInt(document.getElementById('usr-noclockin-penalty').value) || 0;
+    const noClockOutPenalty = parseInt(document.getElementById('usr-noclockout-penalty').value) || 0;
+    const alphaPenaltyDay = parseInt(document.getElementById('usr-alpha-penalty').value) || 0;
+    const status = document.getElementById('usr-status').value;
+
+    if (editOrig) {
+      const existing = window.DB.users.find(u => u.username === editOrig);
+      if (existing) {
+        Object.assign(existing, {
+          pass, role, name, statusPTKP, jabatan, projectId, baseSalary, allowanceFixed,
+          workType, shiftId, offDayRule, latePenaltyMin, noClockInPenalty,
+          noClockOutPenalty, alphaPenaltyDay, status
+        });
+      }
+      AppNotify.toast('Data Pekerja Diperbarui', `Data '${name}' tersimpan di Company_Users perusahaan.`, 'success');
+    } else {
+      if (window.DB.users.some(u => u.username.toLowerCase() === username)) {
+        AppNotify.toast('Username Terpakai', 'Gunakan username lain yang belum dipakai di perusahaan ini.', 'error');
+        return;
+      }
+      window.DB.users.push({
+        username, pass, role, name, statusPTKP, jabatan, projectId, baseSalary, allowanceFixed,
+        workType, shiftId, offDayRule,
+        weeklyRoster: { '1': shiftId, '2': shiftId, '3': shiftId, '4': shiftId, '5': shiftId, '6': shiftId, '0': 'OFF' },
+        dailyRoster: {},
+        latePenaltyMin, noClockInPenalty, noClockOutPenalty, alphaPenaltyDay,
+        leaveQuota: 12, status
+      });
+      AppNotify.toast('Pekerja Ditambahkan', `Akun '${name}' tersimpan di DB perusahaan dan siap digunakan login.`, 'success');
+    }
+
+    if (projectId) selectedManajemenProjectId = projectId;
+    closeManajemenModal('modal-user');
+    persistManajemenToServer();
+  }
+
+  // ==========================================================================
+  // 2. GENERATOR INVOICE KLIEN (PER SITE / GLOBAL + ASPEK LAIN-LAIN + EXPORT)
+  // ==========================================================================
+  function renderManajemenInvoicesHistory() {
+    const tbody = document.getElementById('manajemen-invoice-history-body');
+    if (!tbody) return;
+
+    if (!invoicesLoadedOnce && AppCore.isGAS && window.DB.companyId && window.DB.companyId !== 'DEMO-SANDBOX') {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat riwayat invoice klien di latar belakang...</td></tr>`;
+      return;
+    }
+
+    if (!manajemenInvoicesList || manajemenInvoicesList.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada riwayat invoice klien yang tersimpan. Klik <b>Buat Invoice Per Site</b> atau <b>Invoice Global</b>.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = manajemenInvoicesList.map((inv, idx) => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+        <td class="p-3 font-mono font-bold text-slate-900 dark:text-white">${inv.invoiceNo}</td>
+        <td class="p-3">
+          <span class="font-bold text-slate-800 dark:text-slate-200">${inv.klienNama}</span>
+          <span class="block text-xs text-slate-400">${inv.scopeType === 'GLOBAL' ? 'Global Semua Site' : inv.projectId} • ${inv.headcount} Org</span>
+        </td>
+        <td class="p-3 text-xs text-slate-600 dark:text-slate-300">${inv.periode}</td>
+        <td class="p-3 text-right font-mono font-extrabold text-emerald-700 dark:text-emerald-400">Rp ${Number(inv.grandTotal || 0).toLocaleString('id-ID')}</td>
+        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold">${inv.status || 'TERBIT'}</span></td>
+        <td class="p-3 text-right">
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="exportSavedInvoiceByIndex(${idx}, 'PDF')" class="px-2.5 py-1 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold cursor-pointer">PDF</button>
+            <button type="button" onclick="exportSavedInvoiceByIndex(${idx}, 'EXCEL')" class="px-2.5 py-1 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-xs font-bold cursor-pointer">Excel</button>
+            <button type="button" onclick="exportSavedInvoiceByIndex(${idx}, 'WORD')" class="px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 text-xs font-bold cursor-pointer">Word</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function openModalInvoiceGenerator(scopeType = 'PER_SITE') {
+    const clientSites = window.DB.projects.filter(p => (p.siteType || '').toUpperCase() !== 'OFFICE' && p.id !== 'PRJ-OFFICE');
+    if (clientSites.length === 0) {
+      AppNotify.toast('Belum Ada Site Klien', 'Tambahkan minimal 1 Project Site klien terlebih dahulu.', 'warning');
+      return;
+    }
+
+    const siteSel = document.getElementById('inv-project-id');
+    siteSel.innerHTML = clientSites.map(p => `<option value="${p.id}">${p.id} - ${p.name}</option>`).join('');
+
+    const defaultSite = clientSites.find(p => p.id === selectedManajemenProjectId) || clientSites[0];
+    siteSel.value = defaultSite.id;
+
+    document.getElementById('inv-scope-type').value = scopeType;
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const due = new Date(now.getTime() + 14 * 86400000);
+    const dueStr = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
+
+    document.getElementById('inv-date').value = `${yyyy}-${mm}-${dd}`;
+    document.getElementById('inv-due-date').value = dueStr;
+    document.getElementById('inv-number').value = `INV/${yyyy}/${mm}/${String(manajemenInvoicesList.length + 1).padStart(3, '0')}`;
+    document.getElementById('inv-period-label').value = `Periode Layanan Bulan ${mm}/${yyyy}`;
+    document.getElementById('inv-chk-ppn').checked = true;
+    document.getElementById('inv-chk-pph23').checked = false;
+
+    invoiceExtraItemsDraft = [];
+    renderInvoiceExtraItemsList();
+    handleInvoiceScopeChange();
+    document.getElementById('modal-invoice-generator').classList.remove('hidden');
+  }
+
+  function handleInvoiceScopeChange() {
+    const scope = document.getElementById('inv-scope-type').value;
+    const siteWrap = document.getElementById('inv-site-select-wrap');
+    if (siteWrap) siteWrap.classList.toggle('hidden', scope === 'GLOBAL');
+    recalculateInvoiceDraft();
+  }
+
+  function addInvoiceExtraItemRow() {
+    invoiceExtraItemsDraft.push({ desc: 'Tagihan Lembur / Operasional Tambahan', qty: 1, rate: 500000 });
+    renderInvoiceExtraItemsList();
+    recalculateInvoiceDraft();
+  }
+
+  function removeInvoiceExtraItemRow(idx) {
+    invoiceExtraItemsDraft.splice(idx, 1);
+    renderInvoiceExtraItemsList();
+    recalculateInvoiceDraft();
+  }
+
+  function renderInvoiceExtraItemsList() {
+    const wrap = document.getElementById('inv-extra-items-list');
+    if (!wrap) return;
+    if (invoiceExtraItemsDraft.length === 0) {
+      wrap.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada aspek tagihan tambahan. Klik <b>Tambah Aspek Tagihan</b> bila diperlukan.</p>`;
+      return;
+    }
+    wrap.innerHTML = invoiceExtraItemsDraft.map((item, idx) => `
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div class="sm:col-span-6">
+          <input type="text" value="${item.desc}" oninput="invoiceExtraItemsDraft[${idx}].desc = this.value; recalculateInvoiceDraft();" placeholder="Keterangan biaya tambahan" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-xs">
+        </div>
+        <div class="sm:col-span-2">
+          <input type="number" min="1" value="${item.qty}" oninput="invoiceExtraItemsDraft[${idx}].qty = parseFloat(this.value) || 0; recalculateInvoiceDraft();" placeholder="Qty" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-xs font-mono text-center">
+        </div>
+        <div class="sm:col-span-3">
+          <input type="number" value="${item.rate}" oninput="invoiceExtraItemsDraft[${idx}].rate = parseFloat(this.value) || 0; recalculateInvoiceDraft();" placeholder="Harga Satuan" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-xs font-mono text-right">
+        </div>
+        <div class="sm:col-span-1 text-right">
+          <button type="button" onclick="removeInvoiceExtraItemRow(${idx})" class="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function recalculateInvoiceDraft() {
+    const scope = document.getElementById('inv-scope-type').value;
+    const selectedPid = document.getElementById('inv-project-id').value;
+    const clientSites = window.DB.projects.filter(p => (p.siteType || '').toUpperCase() !== 'OFFICE' && p.id !== 'PRJ-OFFICE');
+    const targetSites = scope === 'GLOBAL' ? clientSites : clientSites.filter(p => p.id === selectedPid);
+
+    const clientInput = document.getElementById('inv-client-name');
+    if (scope === 'GLOBAL') {
+      if (!clientInput.value || clientInput.dataset.autoFilled === '1') {
+        clientInput.value = 'Tagihan Gabungan Seluruh Klien Aktif (Global)';
+        clientInput.dataset.autoFilled = '1';
+      }
+    } else if (targetSites[0]) {
+      if (!clientInput.value || clientInput.dataset.autoFilled === '1' || clientInput.dataset.lastSite !== selectedPid) {
+        clientInput.value = targetSites[0].name;
+        clientInput.dataset.autoFilled = '1';
+        clientInput.dataset.lastSite = selectedPid;
+      }
+    }
+
+    let totalHeadcount = 0;
+    let subtotalDasar = 0;
+    let totalMgmtFee = 0;
+    const lineItems = [];
+
+    const tbody = document.getElementById('inv-base-lines-body');
+    tbody.innerHTML = targetSites.map(site => {
+      const hc = window.DB.users.filter(u => u.projectId === site.id && u.role === 'KARYAWAN' && (u.status || 'AKTIF') === 'AKTIF').length;
+      const rate = Number(site.billing) || 0;
+      const baseAmt = hc * rate;
+      const feeAmt = parseMgmtFeeAmount(site.mgmtFee, baseAmt, hc);
+      const rowTotal = baseAmt + feeAmt;
+
+      totalHeadcount += hc;
+      subtotalDasar += baseAmt;
+      totalMgmtFee += feeAmt;
+
+      lineItems.push({
+        type: 'BASE_SITE',
+        desc: `Jasa Penyediaan Tenaga Kerja - ${site.name} (${site.id})`,
+        qty: hc,
+        rate: rate,
+        mgmtFee: feeAmt,
+        total: rowTotal
+      });
+
+      return `
+        <tr>
+          <td class="p-2.5 font-semibold text-slate-800 dark:text-slate-200">${site.name} <span class="text-xs text-slate-400 font-mono">(${site.id})</span></td>
+          <td class="p-2.5 text-center font-mono">${hc}</td>
+          <td class="p-2.5 text-right font-mono">Rp ${rate.toLocaleString('id-ID')}</td>
+          <td class="p-2.5 text-right font-mono text-amber-600 dark:text-amber-400">Rp ${feeAmt.toLocaleString('id-ID')} (${site.mgmtFee})</td>
+          <td class="p-2.5 text-right font-mono font-bold">Rp ${rowTotal.toLocaleString('id-ID')}</td>
+        </tr>
+      `;
+    }).join('');
+
+    let lainLainAmt = 0;
+    invoiceExtraItemsDraft.forEach(ex => {
+      const lineTotal = (Number(ex.qty) || 0) * (Number(ex.rate) || 0);
+      lainLainAmt += lineTotal;
+      lineItems.push({
+        type: 'EXTRA',
+        desc: ex.desc || 'Aspek Tagihan Tambahan',
+        qty: Number(ex.qty) || 0,
+        rate: Number(ex.rate) || 0,
+        mgmtFee: 0,
+        total: lineTotal
+      });
+    });
+
+    const usePpn = document.getElementById('inv-chk-ppn').checked;
+    const usePph23 = document.getElementById('inv-chk-pph23').checked;
+
+    const dppJasa = totalMgmtFee + lainLainAmt;
+    const ppnAmt = usePpn ? Math.round(dppJasa * 0.11) : 0;
+    const pph23Amt = usePph23 ? Math.round(dppJasa * 0.02) : 0;
+    const grandTotal = subtotalDasar + totalMgmtFee + lainLainAmt + ppnAmt - pph23Amt;
+
+    document.getElementById('inv-sum-base').innerText = `Rp ${subtotalDasar.toLocaleString('id-ID')}`;
+    document.getElementById('inv-sum-fee').innerText = `Rp ${totalMgmtFee.toLocaleString('id-ID')}`;
+    document.getElementById('inv-sum-extra').innerText = `Rp ${lainLainAmt.toLocaleString('id-ID')}`;
+    document.getElementById('inv-sum-ppn').innerText = `Rp ${ppnAmt.toLocaleString('id-ID')}`;
+    document.getElementById('inv-sum-pph23').innerText = `- Rp ${pph23Amt.toLocaleString('id-ID')}`;
+    document.getElementById('inv-sum-grand').innerText = `Rp ${grandTotal.toLocaleString('id-ID')}`;
+
+    currentComputedInvoiceObj = {
+      invoiceNo: document.getElementById('inv-number').value.trim(),
+      tanggal: document.getElementById('inv-date').value,
+      jatuhTempo: document.getElementById('inv-due-date').value,
+      scopeType: scope,
+      projectId: scope === 'GLOBAL' ? 'GLOBAL' : selectedPid,
+      klienNama: document.getElementById('inv-client-name').value.trim(),
+      periode: document.getElementById('inv-period-label').value.trim(),
+      headcount: totalHeadcount,
+      subtotalDasar,
+      mgmtFeeAmt: totalMgmtFee,
+      lainLainAmt,
+      ppnAmt,
+      pph23Amt,
+      grandTotal,
+      items: lineItems,
+      status: 'TERBIT',
+      createdBy: window.DB.currentUser?.username || 'ADMIN'
+    };
+  }
+
+  function saveCurrentInvoiceToDatabase() {
+    recalculateInvoiceDraft();
+    if (!currentComputedInvoiceObj || !currentComputedInvoiceObj.invoiceNo) {
+      AppNotify.toast('Nomor Invoice Kosong', 'Isi nomor invoice terlebih dahulu.', 'error');
+      return;
+    }
+
+    const compId = window.DB.companyId;
+    if (!AppCore.isGAS || !compId || compId === 'DEMO-SANDBOX' || compId === 'PREVIEW-01') {
+      manajemenInvoicesList.unshift(currentComputedInvoiceObj);
+      invoicesLoadedOnce = true;
+      renderManajemenInvoicesHistory();
+      closeManajemenModal('modal-invoice-generator');
+      AppNotify.toast('Invoice Disimpan (Preview)', `Invoice ${currentComputedInvoiceObj.invoiceNo} ditambahkan ke sesi.`, 'success');
+      return;
+    }
+
+    const btn = document.getElementById('btn-save-invoice-db');
+    if (btn) btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (btn) btn.disabled = false;
+        if (res && res.success) {
+          manajemenInvoicesList = res.invoices || [];
+          invoicesLoadedOnce = true;
+          saveManajemenBrowserCache(compId);
+          renderManajemenInvoicesHistory();
+          closeManajemenModal('modal-invoice-generator');
+          AppNotify.toast('Invoice Tersimpan', `Invoice ${currentComputedInvoiceObj.invoiceNo} tersimpan ke 4_DB_Keuangan_Pajak.`, 'success');
+        } else {
+          AppNotify.toast('Gagal Simpan Invoice', res?.message || 'Error server', 'error');
+        }
+      })
+      .withFailureHandler((err) => {
+        if (btn) btn.disabled = false;
+        AppNotify.toast('Error Server', String(err), 'error');
+      })
+      .saveManajemenInvoice(compId, currentComputedInvoiceObj);
+  }
+
+  function exportSavedInvoiceByIndex(idx, format) {
+    const inv = manajemenInvoicesList[idx];
+    if (!inv) return;
+    generateInvoiceExportDocument(inv, format);
+  }
+
+  function exportCurrentInvoiceDraft(format) {
+    recalculateInvoiceDraft();
+    if (!currentComputedInvoiceObj) return;
+    generateInvoiceExportDocument(currentComputedInvoiceObj, format);
+  }
+
+  function generateInvoiceExportDocument(inv, format) {
+    const compName = window.DB.companyName || 'PT Agensi Operasional';
+    const rowsHtml = (inv.items || []).map((it, i) => `
+      <tr>
+        <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${i + 1}</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;">${it.desc}</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${it.qty}</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;text-align:right;">Rp ${Number(it.rate || 0).toLocaleString('id-ID')}</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;text-align:right;">Rp ${Number(it.mgmtFee || 0).toLocaleString('id-ID')}</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;text-align:right;font-weight:bold;">Rp ${Number(it.total || 0).toLocaleString('id-ID')}</td>
+      </tr>
+    `).join('');
+
+    const docBody = `
+      <div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:820px;margin:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f172a;padding-bottom:14px;margin-bottom:18px;">
+          <div>
+            <h1 style="margin:0;font-size:22px;letter-spacing:0.5px;">${compName}</h1>
+            <p style="margin:4px 0 0;font-size:12px;color:#475569;">Divisi Operasional & Penagihan Jasa Tenaga Kerja</p>
+          </div>
+          <div style="text-align:right;">
+            <h2 style="margin:0;font-size:24px;color:#047857;">INVOICE</h2>
+            <p style="margin:4px 0 0;font-size:12px;"><b>No:</b> ${inv.invoiceNo}</p>
+            <p style="margin:2px 0 0;font-size:12px;"><b>Tanggal:</b> ${inv.tanggal} | <b>Jatuh Tempo:</b> ${inv.jatuhTempo}</p>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;">
+          <p style="margin:0;font-size:11px;color:#64748b;text-transform:uppercase;">Kepada Yth:</p>
+          <p style="margin:4px 0;font-size:15px;font-weight:bold;">${inv.klienNama}</p>
+          <p style="margin:0;font-size:12px;color:#334155;">Periode Tagihan: <b>${inv.periode}</b></p>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
+          <thead>
+            <tr style="background:#0f172a;color:#ffffff;">
+              <th style="padding:8px;border:1px solid #0f172a;width:36px;">No</th>
+              <th style="padding:8px;border:1px solid #0f172a;text-align:left;">Deskripsi Layanan / Aspek Tagihan</th>
+              <th style="padding:8px;border:1px solid #0f172a;width:60px;">Qty</th>
+              <th style="padding:8px;border:1px solid #0f172a;text-align:right;">Rate</th>
+              <th style="padding:8px;border:1px solid #0f172a;text-align:right;">Mgmt Fee</th>
+              <th style="padding:8px;border:1px solid #0f172a;text-align:right;">Total</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <table style="width:340px;margin-left:auto;border-collapse:collapse;font-size:12px;">
+          <tr><td style="padding:5px;">Subtotal Tenaga Kerja:</td><td style="padding:5px;text-align:right;font-weight:bold;">Rp ${Number(inv.subtotalDasar || 0).toLocaleString('id-ID')}</td></tr>
+          <tr><td style="padding:5px;">Total Management Fee:</td><td style="padding:5px;text-align:right;font-weight:bold;">Rp ${Number(inv.mgmtFeeAmt || 0).toLocaleString('id-ID')}</td></tr>
+          <tr><td style="padding:5px;">Tagihan Lain-Lain:</td><td style="padding:5px;text-align:right;font-weight:bold;">Rp ${Number(inv.lainLainAmt || 0).toLocaleString('id-ID')}</td></tr>
+          <tr><td style="padding:5px;">PPN (11%):</td><td style="padding:5px;text-align:right;">Rp ${Number(inv.ppnAmt || 0).toLocaleString('id-ID')}</td></tr>
+          <tr><td style="padding:5px;">Potongan PPh 23 (2%):</td><td style="padding:5px;text-align:right;color:#be123c;">- Rp ${Number(inv.pph23Amt || 0).toLocaleString('id-ID')}</td></tr>
+          <tr style="background:#064e3b;color:#ffffff;font-size:14px;">
+            <td style="padding:9px;font-weight:bold;">GRAND TOTAL:</td>
+            <td style="padding:9px;text-align:right;font-weight:bold;">Rp ${Number(inv.grandTotal || 0).toLocaleString('id-ID')}</td>
+          </tr>
+        </table>
+      </div>
+    `;
+
+    const safeFileName = String(inv.invoiceNo || 'Invoice').replace(/[^\w\-]+/g, '_');
+
+    if (format === 'EXCEL') {
+      const htmlExcel = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>${docBody}</body></html>`;
+      triggerBlobDownload(htmlExcel, 'application/vnd.ms-excel', `${safeFileName}.xls`);
+      AppNotify.toast('Export Excel Berhasil', `File ${safeFileName}.xls berhasil diunduh.`, 'success');
+      return;
+    }
+
+    if (format === 'WORD') {
+      const htmlWord = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"></head><body>${docBody}</body></html>`;
+      triggerBlobDownload(htmlWord, 'application/msword', `${safeFileName}.doc`);
+      AppNotify.toast('Export Word Berhasil', `File ${safeFileName}.doc berhasil diunduh.`, 'success');
+      return;
+    }
+
+    const win = window.open('', '_blank', 'width=900,height=720');
+    if (win) {
+      win.document.write(`<!DOCTYPE html><html><head><title>${inv.invoiceNo}</title><style>@page{size:A4;margin:16mm;}</style></head><body>${docBody}</body></html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 350);
+    }
+  }
+</script>

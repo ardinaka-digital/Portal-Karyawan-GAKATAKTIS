@@ -1,0 +1,1892 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: Presensi2.html (VIEW KHUSUS KARYAWAN - FASE 4.0)                      -->
+<!--            MEMPERTAHANKAN SEMUA MENU & INFORMASI KARYAWAN (1-SCREEN MAP MOBILE,  -->
+<!--            ROSTER MINGGUAN, SHIFT 3 H-1, AUTO-CAPTURE & EXPORT EXCEL)            -->
+<!-- ================================================================================ -->
+<div id="pres-employee-shell" class="hidden flex flex-col gap-3 pb-20 lg:pb-4">
+
+  <!-- Bar Kembali ke Manajemen (Hanya tampil jika Admin/HRD/Finance sedang masuk ke Mode Presensi Pribadi) -->
+  <div id="emp-owner-back-bar" class="hidden items-center justify-between gap-2 bg-slate-900 dark:bg-slate-800 text-white px-3.5 py-2.5 rounded-2xl shadow-sm border border-slate-700">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span class="text-xs font-bold truncate">Mode Presensi Pribadi (Admin / HRD / Finance)</span>
+    </div>
+    <button id="btn-switch-to-owner-mode" type="button" onclick="toggleAdminPersonalPresensiMode(false)"
+      class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold transition cursor-pointer">
+      <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Rekap Manajemen
+    </button>
+  </div>
+
+  <!-- Header Ringkas (Desktop tampil penuh, Mobile sangat ringkas agar 1 layar muat) -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="emp-pres-mode-badge" class="px-2 py-0.5 rounded-full bg-office-soft text-office-accent border border-office-soft text-[10px] sm:text-xs font-extrabold uppercase">FASE 3 • PRESENSI GPS</span>
+        <span id="emp-pres-site-pill" class="hidden px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-mono text-[10px] sm:text-xs font-bold">-</span>
+        <span id="emp-pres-today-badge" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Tanggal: -</span>
+      </div>
+      <h2 id="emp-pres-main-heading" class="hidden lg:block text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Absensi GPS Multi-Titik Geofence & Pengajuan Lembur</h2>
+      <p id="emp-pres-main-subdesc" class="hidden lg:block text-xs sm:text-sm text-slate-500 dark:text-slate-400">Validasi radius lokasi otomatis, foto selfie ber-watermark langsung ke Drive, serta pencatatan keterlambatan & lembur.</p>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 1: TERMINAL ABSENSI GPS (MOBILE 1-SCREEN MAP BACKGROUND)             -->
+  <!-- ============================================================================ -->
+  <div id="emp-subtab-pres-absen" class="relative h-[calc(100dvh-10.5rem)] min-h-[520px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 lg:border-0 lg:overflow-visible lg:h-auto lg:min-h-0 lg:grid lg:grid-cols-12 lg:gap-5">
+
+    <!-- Kolom Kiri (Desktop) / Latar Belakang Full Maps (Mobile) -->
+    <div class="absolute inset-0 z-0 lg:static lg:col-span-7 lg:bg-white lg:dark:bg-slate-900 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:p-5 lg:shadow-sm lg:space-y-4">
+      <div class="hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-location-crosshairs text-office-accent"></i>
+              <span id="emp-pres-map-section-title">Peta Lokasi & Geofence Site</span>
+            </h3>
+            <span id="emp-pres-office-badge" class="hidden px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 font-mono text-[11px] font-extrabold">PRJ-OFFICE</span>
+          </div>
+          <p id="emp-pres-project-label" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Memuat penempatan lokasi...</p>
+        </div>
+        <button type="button" onclick="refreshUserGpsPosition()" class="px-3 py-1.5 rounded-xl bg-office-soft text-office-accent border border-office-soft text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+          <i class="fa-solid fa-satellite-dish"></i> Perbarui GPS Saya
+        </button>
+      </div>
+
+      <!-- Peta Leaflet (Background penuh di HP, tinggi tetap di Desktop) -->
+      <div id="emp-presensi-leaflet-map" class="w-full h-full lg:h-80 lg:rounded-xl lg:border lg:border-slate-200 lg:dark:border-slate-700 z-0 overflow-hidden bg-slate-100 dark:bg-slate-800"></div>
+
+      <!-- Daftar Titik Geofence (Desktop) -->
+      <div class="hidden lg:block space-y-1.5">
+        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Titik Absensi Valid pada Lokasi Ini (Klik untuk Fokus Peta):</p>
+        <div id="emp-pres-geofence-points-badges" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Kolom Kanan (Desktop) / Overlay Mengambang Atas & Bawah (Mobile) -->
+    <div class="contents lg:col-span-5 lg:bg-white lg:dark:bg-slate-900 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:p-5 lg:shadow-sm lg:flex lg:flex-col lg:justify-between lg:gap-4">
+
+      <!-- OVERLAY ATAS (Mobile): Status GPS & Jadwal Shift Hari Ini -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 z-10 lg:static space-y-2 pointer-events-none lg:pointer-events-auto">
+
+        <!-- Indikator Jarak & Status Radius -->
+        <div id="emp-pres-gps-status-card" class="pointer-events-auto p-2.5 sm:p-3 rounded-xl bg-white/92 dark:bg-slate-900/92 backdrop-blur-md lg:bg-slate-50 lg:dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 shadow-md lg:shadow-none flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="emp-pres-gps-icon" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm sm:text-base shrink-0">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+            </div>
+            <div class="min-w-0">
+              <p id="emp-pres-gps-title" class="text-xs font-extrabold text-slate-900 dark:text-white truncate">Mendeteksi Koordinat GPS...</p>
+              <p id="emp-pres-gps-detail" class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono truncate">Lat: -, Lng: -</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="emp-pres-gps-badge" class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] sm:text-xs font-extrabold">MENUNGGU</span>
+            <button type="button" onclick="refreshUserGpsPosition()" class="lg:hidden w-7 h-7 rounded-lg bg-office-soft text-office-accent flex items-center justify-center text-xs cursor-pointer" title="Perbarui GPS">
+              <i class="fa-solid fa-satellite-dish"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kartu Jadwal Shift Aktif -->
+        <div class="pointer-events-auto p-2.5 sm:p-3.5 rounded-xl bg-white/92 dark:bg-slate-900/92 backdrop-blur-md lg:bg-office-soft border border-slate-200/80 dark:border-slate-700 lg:border-office-soft shadow-md lg:shadow-none space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1">
+                <span id="emp-pres-shift-type-label" class="text-[10px] sm:text-xs font-bold text-office-accent uppercase truncate">Jadwal Kerja Hari Ini</span>
+                <span id="emp-pres-worktype-chip" class="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] sm:text-[10px] font-extrabold uppercase">REGULER</span>
+              </div>
+              <p id="emp-pres-shift-title" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate mt-0.5">-</p>
+              <p id="emp-pres-shift-rule-note" class="hidden lg:block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
+            </div>
+            <div class="text-right font-mono shrink-0 flex flex-col items-end">
+              <span id="emp-pres-live-clock" class="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white leading-none">00:00:00</span>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="text-[10px] text-slate-500 dark:text-slate-400">WIB</span>
+                <button type="button" onclick="empToggleMobileScheduleDetail()" class="lg:hidden px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <i class="fa-solid fa-chevron-down" id="emp-pres-mobile-detail-chevron"></i> Detail
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detail Jendela & Roster (Selalu tampil di Desktop, toggle di Mobile agar 1 layar lega) -->
+          <div id="emp-pres-mobile-extra-info" class="hidden lg:block space-y-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70">
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-slate-50 dark:bg-slate-800/80 px-2 py-1 rounded-lg">
+                <span class="text-slate-500 dark:text-slate-400 block">Jendela Masuk (IN):</span>
+                <b id="emp-pres-in-window-label" class="font-mono text-slate-800 dark:text-slate-200">-</b>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/80 px-2 py-1 rounded-lg">
+                <span class="text-slate-500 dark:text-slate-400 block">Jendela Pulang (OUT):</span>
+                <b id="emp-pres-out-window-label" class="font-mono text-slate-800 dark:text-slate-200">-</b>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span id="emp-pres-schedule-validity-text" class="text-slate-600 dark:text-slate-300 font-medium">
+                <i class="fa-regular fa-calendar-check mr-1 text-office-accent"></i>Periode Berlaku: -
+              </span>
+              <span id="emp-pres-schedule-validity-status" class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold uppercase">AKTIF</span>
+            </div>
+
+            <!-- STRIP ROSTER MINGGUAN -->
+            <div id="emp-pres-shifter-roster-box" class="hidden p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                <span class="font-extrabold text-amber-900 dark:text-amber-300">
+                  <i class="fa-solid fa-calendar-week mr-1"></i>Jadwal Minggu Ini
+                  <span id="emp-pres-roster-source-badge" class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold uppercase">SHIFTER</span>
+                </span>
+                <span id="emp-pres-shifter-period-badge" class="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300">Berjalan</span>
+              </div>
+              <div id="emp-pres-shifter-roster-grid" class="grid grid-cols-7 gap-1 text-center text-[10px]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KAMERA SELFIE (Inline di Desktop, Modal Pop-up Otomatis di Mobile saat memotret) -->
+      <div id="emp-pres-camera-modal-wrap" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 lg:static lg:block lg:bg-transparent lg:backdrop-blur-none lg:p-0">
+        <div class="w-full max-w-sm lg:max-w-none bg-white dark:bg-slate-900 lg:bg-transparent rounded-2xl p-3 lg:p-0 space-y-2 shadow-2xl lg:shadow-none">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-camera mr-1 text-office-accent"></i>Kamera Selfie Otomatis</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="empTestPreviewPresensiCamera()" class="text-xs font-bold text-office-accent hover:underline cursor-pointer">
+                <i class="fa-solid fa-eye mr-1"></i>Tes Kamera
+              </button>
+              <button type="button" onclick="empCloseMobileCameraModal()" class="lg:hidden px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                Tutup
+              </button>
+            </div>
+          </div>
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center">
+            <video id="emp-pres-camera-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+            <img id="emp-pres-camera-snapshot" alt="Hasil Selfie" class="w-full h-full object-cover hidden">
+            <canvas id="emp-pres-camera-canvas" class="hidden"></canvas>
+
+            <!-- Overlay Hitung Mundur Auto-Capture -->
+            <div id="emp-pres-camera-countdown-overlay" class="hidden absolute inset-0 bg-slate-950/45 backdrop-blur-[1px] flex flex-col items-center justify-center text-white p-4 text-center z-20">
+              <span id="emp-pres-countdown-number" class="w-14 h-14 rounded-full bg-emerald-500 text-slate-950 font-mono text-2xl font-black flex items-center justify-center shadow-lg animate-pulse">2</span>
+              <p id="emp-pres-countdown-label" class="text-xs font-extrabold mt-2.5 tracking-wide uppercase">Posisikan wajah, memotret otomatis...</p>
+            </div>
+
+            <div id="emp-pres-camera-placeholder" class="text-center p-4 text-slate-400 text-xs space-y-2">
+              <i class="fa-solid fa-camera-retro text-2xl text-slate-500"></i>
+              <p>Klik <b>Absen Masuk</b> atau <b>Absen Pulang</b> — kamera otomatis menyala, memotret & menyimpan presensi.</p>
+            </div>
+          </div>
+          <input type="file" id="emp-pres-camera-file-fallback" accept="image/*" capture="user" class="hidden">
+        </div>
+      </div>
+
+      <!-- OVERLAY BAWAH (Mobile): Status IN/OUT + Tombol Masuk/Keluar + Tombol Shift 3 Kemarin -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 z-10 lg:static pointer-events-auto p-3 lg:p-0 rounded-2xl lg:rounded-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-md lg:bg-transparent border border-slate-200/90 dark:border-slate-700 lg:border-0 shadow-lg lg:shadow-none space-y-2.5">
+
+        <!-- Status IN / OUT Ringkas -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="px-2.5 py-1.5 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <span class="text-[10px] text-slate-400 block">Absen Masuk (IN)</span>
+            <b id="emp-pres-today-in-val" class="font-mono text-xs sm:text-sm text-slate-900 dark:text-white block truncate">Belum Absen</b>
+            <span id="emp-pres-today-in-sub" class="text-[9px] sm:text-[10px] text-slate-500 block truncate">1x absen tercepat</span>
+          </div>
+          <div class="px-2.5 py-1.5 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <span class="text-[10px] text-slate-400 block">Absen Pulang (OUT)</span>
+            <b id="emp-pres-today-out-val" class="font-mono text-xs sm:text-sm text-slate-900 dark:text-white block truncate">Belum Absen</b>
+            <span id="emp-pres-today-out-sub" class="text-[9px] sm:text-[10px] text-slate-500 block truncate">Buka 4 jam sblm s/d 2 jam stlh</span>
+          </div>
+        </div>
+
+        <!-- Catatan Opsional + Tombol Tes Kamera cepat di Mobile -->
+        <div class="flex items-center gap-2">
+          <input type="text" id="emp-pres-notes-input" placeholder="Catatan opsional (serah terima / kondisi site)" class="w-full px-2.5 py-1.5 sm:p-2.5 text-xs border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+          <button type="button" onclick="empTestPreviewPresensiCamera()" class="lg:hidden px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-office-accent text-xs font-bold shrink-0 cursor-pointer" title="Tes Kamera">
+            <i class="fa-solid fa-camera"></i>
+          </button>
+        </div>
+
+        <!-- Tombol Aksi Utama: Absen Kemarin (kiri, khusus Shift 3 H-1), Absen Masuk & Absen Pulang -->
+        <div class="space-y-1">
+          <div id="emp-main-action-grid" class="grid grid-cols-2 gap-2">
+            <button type="button" id="emp-btn-clock-out-crossday" onclick="empHandleTriggerAttendance('OUT_CROSSDAY')" class="hidden py-2.5 sm:py-3 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-white text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 shadow-sm transition cursor-pointer">
+              <i class="fa-solid fa-moon"></i> <span>Absen Kemarin</span>
+            </button>
+            <button type="button" id="emp-btn-clock-in" onclick="empHandleTriggerAttendance('IN')" class="py-2.5 sm:py-3 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+              <i class="fa-solid fa-right-to-bracket"></i> <span>Absen Masuk</span>
+            </button>
+            <button type="button" id="emp-btn-clock-out" onclick="empHandleTriggerAttendance('OUT')" class="py-2.5 sm:py-3 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+              <i class="fa-solid fa-right-from-bracket"></i> <span>Absen Pulang</span>
+            </button>
+          </div>
+          <p id="emp-pres-action-hint" class="text-[10px] sm:text-[11px] text-center text-slate-500 dark:text-slate-400 font-medium truncate"></p>
+        </div>
+
+        <!-- INFO KHUSUS SHIFT 3 / LINTAS HARI KEMARIN (H-1) -->
+        <div id="emp-pres-crossday-banner" class="hidden p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-900 dark:text-indigo-200 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i id="emp-pres-crossday-icon" class="fa-solid fa-moon text-indigo-600 dark:text-indigo-400 text-sm shrink-0"></i>
+              <div class="min-w-0">
+                <p id="emp-pres-crossday-title" class="font-extrabold text-[11px] sm:text-xs truncate">Absen Pulang Shift Kemarin (<span id="emp-pres-crossday-date" class="font-mono">-</span>)</p>
+                <p class="text-[10px] opacity-85 truncate">
+                  <b id="emp-pres-crossday-shift" class="font-mono">-</b> • Masuk: <b id="emp-pres-crossday-in-time" class="font-mono">-</b>
+                </p>
+              </div>
+            </div>
+          </div>
+          <p id="emp-pres-crossday-desc" class="hidden"></p>
+          <p id="emp-pres-crossday-hint" class="text-[10px] font-medium opacity-85 truncate"></p>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 2: RIWAYAT KEHADIRAN SAYA + EXPORT EXCEL                             -->
+  <!-- ============================================================================ -->
+  <div id="emp-subtab-pres-riwayat" class="hidden space-y-5">
+
+    <!-- KPI Ringkasan Log Kehadiran Pribadi -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Total Catatan Log</span>
+        <b id="emp-kpi-pres-total" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5 block">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Tepat Waktu (Hadir)</span>
+        <b id="emp-kpi-pres-ontime" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Terlambat / Pulang Awal</span>
+        <b id="emp-kpi-pres-late" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono mt-0.5 block">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-xs text-slate-400 font-semibold block">Total Lembur Log</span>
+        <b id="emp-kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-sky-600 dark:text-sky-400 font-mono mt-0.5 block">0 mnt</b>
+      </div>
+    </div>
+
+    <!-- TABEL DETAIL LOG KEHADIRAN SAYA -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 id="emp-pres-riwayat-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Detail Riwayat Kehadiran Saya</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Sumber: <code>2_DB_Presensi_GPS</code> &rarr; tab <code>Attendance_Logs</code> (klik thumbnail foto untuk preview pop-up).</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="emp-filter-pres-search" oninput="empRenderAttendanceHistoryTable()" placeholder="Cari shift, catatan..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-48">
+          </div>
+          <input type="month" id="emp-filter-pres-month" onchange="empRenderAttendanceHistoryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Bulan">
+          <input type="date" id="emp-filter-pres-date" onchange="empRenderAttendanceHistoryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Tanggal Spesifik">
+          <select id="emp-filter-pres-status" onchange="empRenderAttendanceHistoryTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Status</option>
+            <option value="HADIR">HADIR (Tepat Waktu)</option>
+            <option value="TERLAMBAT">TERLAMBAT</option>
+            <option value="PULANG_AWAL">PULANG LEBIH AWAL</option>
+          </select>
+          <button type="button" onclick="empResetPresensiFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Filter">
+            <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+          </button>
+          <button type="button" onclick="empExportPresensiExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Excel
+          </button>
+          <span id="emp-pres-log-count-badge" class="px-3 py-2 rounded-xl bg-office-soft text-office-accent font-extrabold">0 Log</span>
+        </div>
+      </div>
+
+      <div id="emp-pres-log-table-scroll" class="overflow-x-auto overflow-y-auto max-h-[440px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+            <tr>
+              <th class="p-3 whitespace-nowrap">Tanggal & Karyawan</th>
+              <th class="p-3 whitespace-nowrap">Kategori, Lokasi & Catatan</th>
+              <th class="p-3 whitespace-nowrap">Jam Masuk / Pulang</th>
+              <th class="p-3 whitespace-nowrap">Telat / Lembur</th>
+              <th class="p-3 whitespace-nowrap">Bukti Foto (Pop-Up)</th>
+              <th class="p-3 whitespace-nowrap">Status</th>
+            </tr>
+          </thead>
+          <tbody id="emp-pres-attendance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="6" class="p-6 text-center text-slate-400">Memuat riwayat presensi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <span id="emp-pres-log-scroll-info">Menampilkan 0 catatan presensi</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="scrollTableContainer('emp-pres-log-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+          </button>
+          <button type="button" onclick="scrollTableContainer('emp-pres-log-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 3: PENGAJUAN & RIWAYAT LEMBUR (OT) SAYA + EXPORT EXCEL               -->
+  <!-- ============================================================================ -->
+  <div id="emp-subtab-pres-lembur" class="grid grid-cols-1 lg:grid-cols-12 gap-5 hidden">
+
+    <!-- Form Ajukan Lembur Baru -->
+    <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+        <i class="fa-solid fa-clock-rotate-left text-office-accent mr-1.5"></i> Ajukan Lembur Baru
+      </h3>
+      <form onsubmit="empHandleSubmitOvertimeForm(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Lembur</label>
+          <input type="date" id="emp-ot-date-input" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai</label>
+            <input type="time" id="emp-ot-start-input" required value="17:00" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Selesai</label>
+            <input type="time" id="emp-ot-end-input" required value="20:00" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Alasan / Pekerjaan Lembur</label>
+          <textarea id="emp-ot-reason-input" rows="2" required placeholder="Misal: Back-up shift malam / penyelesaian laporan" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Lampiran Bukti Foto / SPKL (Opsional)</label>
+          <input type="file" id="emp-ot-proof-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-office-soft file:text-office-accent cursor-pointer">
+        </div>
+        <button type="submit" id="emp-btn-submit-ot" class="w-full py-2.5 bg-office-primary hover:opacity-95 text-white font-bold rounded-xl transition cursor-pointer">
+          Kirim Pengajuan Lembur
+        </button>
+      </form>
+    </div>
+
+    <!-- Daftar Pengajuan Lembur Saya -->
+    <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Status Pengajuan Lembur Saya</h3>
+          <span id="emp-ot-count-badge" class="px-3 py-1 rounded-full bg-office-soft text-office-accent text-xs font-extrabold">0 Pengajuan</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="emp-filter-ot-search" oninput="empRenderOvertimeTable()" placeholder="Cari alasan, ID..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-48">
+          </div>
+          <input type="month" id="emp-filter-ot-month" onchange="empRenderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold" title="Filter Bulan Lembur">
+          <select id="emp-filter-ot-status" onchange="empRenderOvertimeTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Status</option>
+            <option value="PENDING">PENDING (Menunggu)</option>
+            <option value="APPROVED">APPROVED (Disetujui)</option>
+            <option value="REJECTED">REJECTED (Ditolak)</option>
+          </select>
+          <button type="button" onclick="empResetOvertimeFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="Reset Filter Lembur">
+            <i class="fa-solid fa-filter-circle-xmark mr-1"></i> Reset
+          </button>
+          <button type="button" onclick="empExportOvertimeExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Excel
+          </button>
+        </div>
+      </div>
+
+      <div id="emp-pres-ot-table-scroll" class="overflow-x-auto overflow-y-auto max-h-[440px] border border-slate-200 dark:border-slate-800 rounded-xl relative shadow-2xs">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase shadow-2xs">
+            <tr>
+              <th class="p-3 whitespace-nowrap">Tanggal & Karyawan</th>
+              <th class="p-3 whitespace-nowrap">Jam & Durasi</th>
+              <th class="p-3 whitespace-nowrap">Keterangan & Bukti</th>
+              <th class="p-3 whitespace-nowrap">Status</th>
+              <th class="p-3 text-right whitespace-nowrap">Persetujuan</th>
+            </tr>
+          </thead>
+          <tbody id="emp-pres-overtime-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat daftar pengajuan lembur...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <span id="emp-pres-ot-scroll-info">Menampilkan 0 pengajuan lembur</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="scrollTableContainer('emp-pres-ot-table-scroll', 'top')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-up mr-1"></i> Atas
+          </button>
+          <button type="button" onclick="scrollTableContainer('emp-pres-ot-table-scroll', 'bottom')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            <i class="fa-solid fa-arrow-down mr-1"></i> Bawah
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- MENU NAVIGASI SLIDE / TAB DI BAGIAN BAWAH LAYAR                              -->
+  <!-- ============================================================================ -->
+  <div class="fixed bottom-2 left-3 right-3 z-30 lg:static bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 p-1.5 shadow-xl lg:shadow-sm flex items-center justify-between gap-1.5">
+    <div class="flex flex-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm overflow-x-auto no-scrollbar">
+      <button type="button" onclick="switchPresensiSubTab('absen')" id="emp-tab-pres-absen" class="flex-1 px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap">
+        <i class="fa-solid fa-camera-retro mr-1 text-office-accent"></i> Absen GPS
+      </button>
+      <button type="button" onclick="switchPresensiSubTab('riwayat')" id="emp-tab-pres-riwayat" class="flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
+        <i class="fa-solid fa-clipboard-list mr-1"></i> Riwayat Saya
+      </button>
+      <button type="button" onclick="switchPresensiSubTab('lembur')" id="emp-tab-pres-lembur" class="flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
+        <i class="fa-solid fa-business-time mr-1"></i> Lembur (OT)
+      </button>
+    </div>
+    <button type="button" onclick="initPresensiModule(true)" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Presensi">
+      <i class="fa-solid fa-rotate"></i>
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ==============================================================================
+// CONTROLLER VIEW KARYAWAN (Presensi2.html)
+// Terhubung langsung ke window.presensiState & helper global di Presensi.html
+// ==============================================================================
+(function() {
+  let empFilteredLogsCache = [];
+  let empFilteredOvertimeCache = [];
+  let empMapInvalidateTimer = null;
+
+  // 1. BOOTSTRAP AWAL KARYAWAN (Dipanggil dari Presensi.html)
+  window.initPresensiEmployeeBoot = function() {
+    const otDateInp = document.getElementById('emp-ot-date-input');
+    if (otDateInp && !otDateInp.value) {
+      otDateInp.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    }
+    empStartLiveWibClock();
+    window.refreshUserGpsPosition();
+  };
+
+  function empStartLiveWibClock() {
+    if (window.presensiState.clockInterval) {
+      clearInterval(window.presensiState.clockInterval);
+    }
+    const updateClock = () => {
+      const el = document.getElementById('emp-pres-live-clock');
+      if (el) {
+        el.innerText = new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' });
+      }
+      empUpdateAttendanceButtonsBySchedule();
+    };
+    updateClock();
+    window.presensiState.clockInterval = setInterval(updateClock, 1000);
+  }
+
+  // 2. TOGGLE DETAIL JADWAL MOBILE & MODAL KAMERA MOBILE
+  window.empToggleMobileScheduleDetail = function() {
+    const box = document.getElementById('emp-pres-mobile-extra-info');
+    const icon = document.getElementById('emp-pres-mobile-detail-chevron');
+    if (!box) return;
+    const isHidden = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !isHidden);
+    if (icon) {
+      icon.className = isHidden ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+    }
+  };
+
+  function empOpenMobileCameraModal() {
+    const wrap = document.getElementById('emp-pres-camera-modal-wrap');
+    if (wrap) wrap.classList.remove('hidden');
+  }
+
+  window.empCloseMobileCameraModal = function() {
+    empStopPresensiCameraStream();
+    const wrap = document.getElementById('emp-pres-camera-modal-wrap');
+    if (wrap) wrap.classList.add('hidden');
+  };
+
+  // 3. SWITCH SUB-TAB KARYAWAN
+  window.switchPresensiSubTab = function(tab) {
+    if (tab !== 'absen') {
+      empCloseMobileCameraModal();
+    }
+
+    ['absen', 'riwayat', 'lembur'].forEach(k => {
+      const panel = document.getElementById(`emp-subtab-pres-${k}`);
+      const btn = document.getElementById(`emp-tab-pres-${k}`);
+      const active = k === tab;
+      if (panel) panel.classList.toggle('hidden', !active);
+      if (btn && !btn.classList.contains('hidden')) {
+        btn.className = active
+          ? 'flex-1 px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap'
+          : 'flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap';
+      }
+    });
+
+    if (tab === 'absen') {
+      setTimeout(() => {
+        const mapEl = document.getElementById('emp-presensi-leaflet-map');
+        if (!mapEl || mapEl.offsetParent === null) return;
+        if (window.presensiState.mapInstance) {
+          try { window.presensiState.mapInstance.invalidateSize(); } catch (e) {}
+        } else {
+          empRenderPresensiMap();
+        }
+      }, 200);
+    }
+  };
+
+  // 4. PARSER WAKTU & EVALUASI JENDELA ABSENSI
+  function empParseTimeToMin(hhmm) {
+    const parts = String(hhmm || '00:00').trim().split(':');
+    const h = parseInt(parts[0], 10) || 0;
+    const m = parseInt(parts[1], 10) || 0;
+    return h * 60 + m;
+  }
+
+  function empFormatMinToHM(totalMin) {
+    const normalized = ((totalMin % 1440) + 1440) % 1440;
+    const h = Math.floor(normalized / 60);
+    const m = normalized % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function empGetNowWibMinutes() {
+    const nowStr = new Date().toLocaleTimeString('en-GB', {
+      hour12: false,
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    return empParseTimeToMin(nowStr);
+  }
+
+  function empEvaluateAttendanceWindowState() {
+    const sh = window.presensiState.activeShift;
+    const myLog = window.presensiState.todayMyLog;
+    const hasClockedIn = Boolean(myLog && formatCleanTimeWIB(myLog.clockIn));
+    const hasClockedOut = Boolean(myLog && formatCleanTimeWIB(myLog.clockOut));
+
+    if (!sh) {
+      return {
+        canIn: false, canOut: false, isEarlyOut: false, earlyOutMin: 0,
+        inWindowText: '-', outWindowText: '-',
+        inReason: 'Jadwal tidak ditemukan', outReason: 'Jadwal tidak ditemukan'
+      };
+    }
+
+    const spareH = Math.max(1, Number(sh.spareHours) || 2);
+    const inSpareMin = spareH * 60;
+    const outEarlyOpenMin = spareH * 2 * 60;
+    const outLateCloseMin = spareH * 60;
+
+    const sStart = empParseTimeToMin(sh.start || '08:00');
+    let sEnd = empParseTimeToMin(sh.end || '17:00');
+    const isOvernight = sEnd <= sStart;
+    if (isOvernight) sEnd += 1440;
+
+    const inOpenMin = sStart - inSpareMin;
+    const inCloseMin = sStart + inSpareMin;
+    const outOpenMin = sEnd - outEarlyOpenMin;
+    const outCloseMin = sEnd + outLateCloseMin;
+
+    let nowMin = empGetNowWibMinutes();
+    if (isOvernight && nowMin < inOpenMin) {
+      nowMin += 1440;
+    }
+
+    const inWindowText = `${empFormatMinToHM(inOpenMin)} - ${empFormatMinToHM(inCloseMin)}`;
+    const outWindowText = `${empFormatMinToHM(outOpenMin)} - ${empFormatMinToHM(outCloseMin)}`;
+
+    let canIn = false;
+    let inReason = '';
+    if (sh.id === 'OFF') {
+      inReason = 'Hari ini jadwal libur (OFF)';
+    } else if (hasClockedIn) {
+      inReason = `Sudah absen masuk (${formatCleanTimeWIB(myLog.clockIn)} WIB)`;
+    } else if (nowMin < inOpenMin) {
+      inReason = `Absen masuk baru dibuka pukul ${empFormatMinToHM(inOpenMin)} WIB`;
+    } else if (nowMin > inCloseMin) {
+      inReason = `Batas waktu absen masuk (${empFormatMinToHM(inCloseMin)} WIB) telah lewat`;
+    } else {
+      canIn = true;
+      inReason = 'Jendela absen masuk terbuka';
+    }
+
+    let canOut = false;
+    let outReason = '';
+    const isEarlyOut = nowMin < sEnd;
+    const earlyOutMin = isEarlyOut ? Math.max(0, sEnd - nowMin) : 0;
+
+    if (sh.id === 'OFF') {
+      outReason = 'Hari ini jadwal libur (OFF)';
+    } else if (!hasClockedIn) {
+      outReason = 'Wajib melakukan Absen Masuk terlebih dahulu';
+    } else if (nowMin < outOpenMin) {
+      outReason = `Absen pulang baru dibuka pukul ${empFormatMinToHM(outOpenMin)} WIB`;
+    } else if (nowMin > outCloseMin) {
+      outReason = hasClockedOut
+        ? `Absen pulang final (${formatCleanTimeWIB(myLog.clockOut)} WIB) — batas waktu selesai`
+        : `Batas waktu absen pulang (${empFormatMinToHM(outCloseMin)} WIB) telah lewat`;
+    } else {
+      canOut = true;
+      outReason = isEarlyOut
+        ? `Pulang lebih awal (${earlyOutMin} mnt sebelum ${empFormatMinToHM(sEnd)})`
+        : (hasClockedOut ? 'Dapat memperbarui jam pulang terakhir' : 'Jendela absen pulang terbuka');
+    }
+
+    return {
+      canIn, canOut, hasClockedIn, hasClockedOut,
+      isEarlyOut, earlyOutMin, inWindowText, outWindowText, inReason, outReason
+    };
+  }
+
+  function empEvaluateCrossDayWindowState() {
+    const log = window.presensiState.pendingCrossDayLog;
+    const sh = window.presensiState.pendingCrossDayShift;
+    if (!log || !sh) {
+      return { hasPending: false, isCompleted: false, canOut: false, isEarlyOut: false, earlyOutMin: 0, outReason: '' };
+    }
+
+    const cleanCrossOut = formatCleanTimeWIB(log.clockOut);
+    if (log.isAlreadyClockedOut || cleanCrossOut) {
+      return {
+        hasPending: true, isCompleted: true, canOut: false, isEarlyOut: false, earlyOutMin: 0,
+        outReason: `Sudah absen pulang shift kemarin (${cleanCrossOut} WIB)`
+      };
+    }
+
+    const spareH = Math.max(1, Number(sh.spareHours) || 2);
+    const outEarlyOpenMin = spareH * 2 * 60;
+    const sStart = empParseTimeToMin(sh.start || '22:00');
+    let sEnd = empParseTimeToMin(sh.end || '06:00');
+    if (sEnd <= sStart) sEnd += 1440;
+
+    const outOpenMin = sEnd - outEarlyOpenMin;
+    const nowMin = empGetNowWibMinutes() + 1440;
+    const canOut = nowMin >= outOpenMin;
+    const isEarlyOut = nowMin < sEnd;
+    const earlyOutMin = isEarlyOut ? Math.max(0, sEnd - nowMin) : 0;
+
+    return {
+      hasPending: true,
+      isCompleted: false,
+      canOut,
+      isEarlyOut,
+      earlyOutMin,
+      outReason: canOut
+        ? (isEarlyOut
+            ? `Pulang lebih awal (${earlyOutMin} mnt sebelum ${empFormatMinToHM(sEnd)} WIB)`
+            : 'Tombol siap digunakan untuk mencatat pulang shift kemarin')
+        : `Absen pulang shift kemarin baru dibuka pukul ${empFormatMinToHM(outOpenMin)} WIB`
+    };
+  }
+
+  function empUpdateAttendanceButtonsBySchedule() {
+    if (isPureOwnerRole() || window.presensiState.isCapturingNow) return;
+
+    const st = empEvaluateAttendanceWindowState();
+    const btnIn = document.getElementById('emp-btn-clock-in');
+    const btnOut = document.getElementById('emp-btn-clock-out');
+    const inWinEl = document.getElementById('emp-pres-in-window-label');
+    const outWinEl = document.getElementById('emp-pres-out-window-label');
+    const hintEl = document.getElementById('emp-pres-action-hint');
+
+    if (inWinEl) inWinEl.innerText = `${st.inWindowText} WIB`;
+    if (outWinEl) outWinEl.innerText = `${st.outWindowText} WIB`;
+
+    if (btnIn) {
+      btnIn.disabled = !st.canIn;
+      btnIn.innerHTML = st.hasClockedIn
+        ? `<i class="fa-solid fa-lock"></i> <span>Sudah Absen</span>`
+        : `<i class="fa-solid fa-right-to-bracket"></i> <span>Absen Masuk</span>`;
+    }
+
+    if (btnOut) {
+      btnOut.disabled = !st.canOut;
+      if (st.canOut && st.isEarlyOut) {
+        btnOut.className = 'py-2.5 sm:py-3 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer';
+        btnOut.innerHTML = `<i class="fa-solid fa-person-walking-arrow-right"></i> <span>${st.hasClockedOut ? 'Update Pulang Awal' : 'Pulang Awal'}</span>`;
+      } else {
+        btnOut.className = 'py-2.5 sm:py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer';
+        btnOut.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> <span>${st.hasClockedOut ? 'Update Pulang' : 'Absen Pulang'}</span>`;
+      }
+    }
+
+    if (hintEl) {
+      hintEl.innerText = !st.hasClockedIn ? st.inReason : st.outReason;
+    }
+
+    const mainGrid = document.getElementById('emp-main-action-grid');
+    const crossBtn = document.getElementById('emp-btn-clock-out-crossday');
+    const crossHint = document.getElementById('emp-pres-crossday-hint');
+    const crossSt = empEvaluateCrossDayWindowState();
+    if (crossBtn) {
+      if (!crossSt.hasPending) {
+        crossBtn.classList.add('hidden');
+        if (mainGrid) mainGrid.className = 'grid grid-cols-2 gap-2';
+      } else if (crossSt.isCompleted) {
+        crossBtn.classList.remove('hidden');
+        crossBtn.disabled = true;
+        crossBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>Pulang H-1 OK</span>`;
+        if (mainGrid) mainGrid.className = 'grid grid-cols-3 gap-2';
+      } else {
+        crossBtn.classList.remove('hidden');
+        crossBtn.disabled = !crossSt.canOut;
+        crossBtn.innerHTML = crossSt.canOut && crossSt.isEarlyOut
+          ? `<i class="fa-solid fa-person-walking-arrow-right"></i> <span>Pulang Awal H-1</span>`
+          : `<i class="fa-solid fa-moon"></i> <span>Absen Kemarin</span>`;
+        if (mainGrid) mainGrid.className = 'grid grid-cols-3 gap-2';
+      }
+    }
+    if (crossHint && crossSt.hasPending) {
+      crossHint.innerText = crossSt.outReason;
+    }
+  }
+
+  // 5. RENDER UI KARYAWAN LENGKAP (Dipanggil dari Presensi.html)
+  function empFormatSchedulePeriodLabel() {
+    const st = window.presensiState;
+    if (st.rosterValidFrom && st.rosterValidTo) return `${st.rosterValidFrom} s/d ${st.rosterValidTo}`;
+    if (st.rosterValidFrom) return `Mulai ${st.rosterValidFrom}`;
+    if (st.rosterValidTo) return `Hingga ${st.rosterValidTo}`;
+    return st.userWorkType === 'SHIFTER' ? 'Periode Aktif Berjalan' : 'Jadwal Tetap Kantor';
+  }
+
+  window.empFocusMapToGeofencePoint = function(lat, lng) {
+    if (!window.presensiState.mapInstance) return;
+    window.presensiState.mapInstance.setView([Number(lat), Number(lng)], 17);
+  };
+
+  window.renderPresensiEmployeeUI = function() {
+    const st = window.presensiState;
+    const isShifter = st.userWorkType === 'SHIFTER';
+    const prj = st.assignedProject;
+    const isOfficeLocation = Boolean((prj && (prj.id === 'PRJ-OFFICE' || prj.isOffice)) || st.userProjectId === 'PRJ-OFFICE');
+
+    // Bar kembali ke Owner jika Admin/HRD/Finance sedang mode presensi pribadi
+    const backBar = document.getElementById('emp-owner-back-bar');
+    if (backBar) {
+      const showBack = !isPureOwnerRole() && typeof canMonitorAllAttendance === 'function' && canMonitorAllAttendance();
+      backBar.classList.toggle('hidden', !showBack);
+      backBar.classList.toggle('flex', showBack);
+    }
+
+    const badgeEl = document.getElementById('emp-pres-mode-badge');
+    const sitePillEl = document.getElementById('emp-pres-site-pill');
+    const headEl = document.getElementById('emp-pres-main-heading');
+    const subEl = document.getElementById('emp-pres-main-subdesc');
+    const todayBadgeEl = document.getElementById('emp-pres-today-badge');
+
+    if (isShifter) {
+      if (badgeEl) {
+        badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-[10px] sm:text-xs font-extrabold uppercase';
+        badgeEl.innerText = 'SHIFTER • LAPANGAN';
+      }
+      if (sitePillEl) {
+        sitePillEl.innerText = prj ? `${prj.id} • ${prj.name}` : st.userProjectId;
+        sitePillEl.classList.remove('hidden');
+      }
+      if (headEl) headEl.innerText = 'Terminal Absensi GPS Lapangan & Jadwal Shift';
+      if (subEl) subEl.innerText = 'Jadwal harian tersinkron dengan manajemen roster site sebelum melakukan Clock-In / Clock-Out.';
+    } else {
+      if (badgeEl) {
+        badgeEl.className = 'px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800 text-[10px] sm:text-xs font-extrabold uppercase';
+        badgeEl.innerText = canMonitorAllAttendance() ? 'ADMIN / OFFICE' : 'REGULER • OFFICE';
+      }
+      if (sitePillEl) {
+        sitePillEl.innerText = isOfficeLocation ? 'PRJ-OFFICE • Kantor Pusat' : (prj ? `${prj.id} • ${prj.name}` : 'PRJ-OFFICE');
+        sitePillEl.classList.remove('hidden');
+      }
+      if (headEl) headEl.innerText = 'Terminal Absensi GPS Kantor (PRJ-OFFICE) & Lembur';
+      if (subEl) subEl.innerText = 'Mengikuti aturan jam kerja kantor, toleransi keterlambatan, dan geofence Kantor Pusat (PRJ-OFFICE).';
+    }
+
+    if (todayBadgeEl) todayBadgeEl.innerText = `Tanggal: ${st.todayDate || '-'}`;
+
+    // Fallback Client-Side: jika kemarin di Jadwal Minggu Ini adalah Shift 3 / lintas hari (end <= start),
+    // pastikan tombol Absen Kemarin tetap muncul meski tanpa attendance log sebelumnya.
+    if (!st.pendingCrossDayLog && st.userWorkType === 'SHIFTER' && Array.isArray(st.weeklySchedule)) {
+      const baseYmd = st.todayDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      const bp = baseYmd.split('-').map(Number);
+      const yYmd = bp.length === 3
+        ? new Date(Date.UTC(bp[0], bp[1] - 1, bp[2] - 1)).toISOString().slice(0, 10)
+        : '';
+      const ySched = yYmd ? st.weeklySchedule.find(d => d.dateYmd === yYmd) : null;
+      if (ySched && ySched.shiftId && ySched.shiftId !== 'OFF' && ySched.timeRange && ySched.timeRange.indexOf('-') !== -1) {
+        const parts = ySched.timeRange.split('-').map(s => s.trim());
+        if (parts.length === 2 && empParseTimeToMin(parts[1]) <= empParseTimeToMin(parts[0])) {
+          const unameLower = String(window.DB?.currentUser?.username || '').toLowerCase();
+          const yLogs = (st.attendanceLogs || []).filter(l => l.date === yYmd && String(l.username || '').toLowerCase() === unameLower);
+          const yClosed = yLogs.find(l => formatCleanTimeWIB(l.clockOut));
+          const yOpen = yLogs.find(l => formatCleanTimeWIB(l.clockIn) && !formatCleanTimeWIB(l.clockOut));
+          st.pendingCrossDayShift = {
+            id: ySched.shiftId,
+            name: ySched.shiftName || ySched.shiftId,
+            start: parts[0],
+            end: parts[1],
+            spareHours: 2,
+            lateToleranceMin: 0
+          };
+          if (yClosed) {
+            st.pendingCrossDayLog = Object.assign({ isAlreadyClockedOut: true }, yClosed);
+          } else if (yOpen) {
+            st.pendingCrossDayLog = Object.assign({ isAlreadyClockedOut: false }, yOpen);
+          } else {
+            st.pendingCrossDayLog = {
+              logId: '',
+              date: yYmd,
+              username: window.DB?.currentUser?.username || '',
+              shiftId: ySched.shiftId,
+              clockIn: '',
+              clockOut: '',
+              isMissingClockIn: true,
+              isAlreadyClockedOut: false
+            };
+          }
+        }
+      }
+    }
+
+    // Banner Khusus Shift 3 Lintas Hari (H-1)
+    const crossDayBanner = document.getElementById('emp-pres-crossday-banner');
+    const crossDayIcon = document.getElementById('emp-pres-crossday-icon');
+    const crossDayTitle = document.getElementById('emp-pres-crossday-title');
+    const crossDayDesc = document.getElementById('emp-pres-crossday-desc');
+    const crossDayShiftEl = document.getElementById('emp-pres-crossday-shift');
+    const crossDayInEl = document.getElementById('emp-pres-crossday-in-time');
+    const pendingCross = st.pendingCrossDayLog;
+    const pendingCrossSh = st.pendingCrossDayShift;
+
+    if (crossDayBanner) crossDayBanner.classList.toggle('hidden', !pendingCross);
+    if (pendingCross) {
+      const isDoneCross = Boolean(pendingCross.isAlreadyClockedOut || formatCleanTimeWIB(pendingCross.clockOut));
+      if (crossDayBanner) {
+        crossDayBanner.className = isDoneCross
+          ? 'p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 space-y-1.5'
+          : 'p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-900 dark:text-indigo-200 space-y-1.5';
+      }
+      if (crossDayIcon) {
+        crossDayIcon.className = isDoneCross
+          ? 'fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400 text-sm shrink-0'
+          : 'fa-solid fa-moon text-indigo-600 dark:text-indigo-400 text-sm shrink-0';
+      }
+      if (crossDayTitle) {
+        crossDayTitle.innerHTML = isDoneCross
+          ? `Sudah Absen Pulang Shift Kemarin (<span class="font-mono">${pendingCross.date || '-'}</span>)`
+          : `Absen Pulang Shift Kemarin (<span class="font-mono">${pendingCross.date || '-'}</span>)`;
+      }
+      if (crossDayDesc) {
+        crossDayDesc.innerText = isDoneCross
+          ? 'Sesi shift malam kemarin sudah tercatat pulang.'
+          : 'Klik tombol khusus untuk mencatat Absen Pulang shift malam kemarin.';
+      }
+      if (crossDayShiftEl) {
+        crossDayShiftEl.innerText = pendingCrossSh
+          ? `${pendingCrossSh.name} (${pendingCrossSh.start} - ${pendingCrossSh.end})`
+          : (pendingCross.shiftId || '-');
+      }
+      if (crossDayInEl) {
+        const cleanCrossIn = formatCleanTimeWIB(pendingCross.clockIn);
+        crossDayInEl.innerText = cleanCrossIn ? `${cleanCrossIn} WIB` : 'Belum absen masuk';
+        crossDayInEl.className = cleanCrossIn ? 'font-mono text-emerald-700 dark:text-emerald-300' : 'font-mono text-amber-700 dark:text-amber-300';
+      }
+    }
+
+    // Info Lokasi & Titik Geofence
+    const mapTitleEl = document.getElementById('emp-pres-map-section-title');
+    const officeBadgeEl = document.getElementById('emp-pres-office-badge');
+    const projLabelEl = document.getElementById('emp-pres-project-label');
+
+    if (mapTitleEl) mapTitleEl.innerText = isOfficeLocation ? 'Peta Lokasi & Geofence Kantor Pusat' : 'Peta Lokasi & Geofence Site';
+    if (officeBadgeEl) {
+      officeBadgeEl.innerText = prj ? prj.id : 'PRJ-OFFICE';
+      officeBadgeEl.classList.remove('hidden');
+    }
+    if (projLabelEl) {
+      projLabelEl.innerText = prj ? `${prj.id} — ${prj.name}` : 'Belum ditempatkan pada lokasi tugas';
+    }
+
+    const badgesEl = document.getElementById('emp-pres-geofence-points-badges');
+    if (badgesEl && prj) {
+      if (prj.isUnconfiguredOffice || !Array.isArray(prj.geofencePoints) || prj.geofencePoints.length === 0) {
+        badgesEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-semibold">
+            <i class="fa-solid fa-triangle-exclamation mr-1"></i>Koordinat GPS Kantor Pusat (PRJ-OFFICE) belum diatur oleh Admin/HRD.
+          </span>
+        `;
+      } else {
+        badgesEl.innerHTML = prj.geofencePoints.map(pt => `
+          <button type="button" onclick="empFocusMapToGeofencePoint(${pt.lat}, ${pt.lng})" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/40 border border-slate-200 dark:border-slate-700 font-mono text-slate-700 dark:text-slate-200 cursor-pointer transition">
+            <i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${pt.label} (R: ${pt.radius}m)
+          </button>
+        `).join('');
+      }
+    }
+
+    // Info Shift Aktif & Roster
+    const sh = st.activeShift;
+    const worktypeChip = document.getElementById('emp-pres-worktype-chip');
+    if (worktypeChip) {
+      worktypeChip.innerText = isShifter ? 'SHIFTER' : 'REGULER';
+      worktypeChip.className = isShifter
+        ? 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] sm:text-[10px] font-extrabold uppercase'
+        : 'px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] sm:text-[10px] font-extrabold uppercase';
+    }
+
+    const shiftTypeEl = document.getElementById('emp-pres-shift-type-label');
+    if (shiftTypeEl) {
+      shiftTypeEl.innerText = isShifter
+        ? (st.scheduleSource === 'DAILY_SCHEDULE' ? 'Jadwal Harian Site' : 'Shift Aktif (Roster)')
+        : 'Aturan Jam Kantor';
+    }
+
+    const shiftTitleEl = document.getElementById('emp-pres-shift-title');
+    if (shiftTitleEl) {
+      shiftTitleEl.innerText = sh
+        ? (sh.id === 'OFF' ? `${sh.name}` : `${sh.name} (${sh.start} - ${sh.end})`)
+        : (st.activeShiftId || '-');
+    }
+
+    const ruleNoteEl = document.getElementById('emp-pres-shift-rule-note');
+    if (ruleNoteEl && sh) {
+      if (!isShifter && sh.lateToleranceMin > 0) {
+        ruleNoteEl.innerText = `Toleransi keterlambatan kantor: ${sh.lateToleranceMin} menit setelah jam masuk.`;
+      } else if (isShifter) {
+        ruleNoteEl.innerText = st.scheduleSource === 'DAILY_SCHEDULE'
+          ? 'Sumber: Jadwal Harian Tanggal (Shifter_Daily_Schedules)'
+          : 'Sumber: Pola Mingguan Default (Weekly Roster)';
+      } else {
+        ruleNoteEl.innerText = '';
+      }
+    }
+
+    const periodLabel = empFormatSchedulePeriodLabel();
+    const validityTextEl = document.getElementById('emp-pres-schedule-validity-text');
+    const validityStatusEl = document.getElementById('emp-pres-schedule-validity-status');
+    if (validityTextEl) {
+      validityTextEl.innerHTML = `<i class="fa-regular fa-calendar-check mr-1 text-office-accent"></i>Berlaku: <b class="font-mono">${periodLabel}</b>`;
+    }
+    if (validityStatusEl) {
+      if (st.isRosterExpired) {
+        validityStatusEl.className = 'px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-extrabold uppercase';
+        validityStatusEl.innerText = 'JADWAL BERAKHIR';
+      } else {
+        validityStatusEl.className = 'px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold uppercase';
+        validityStatusEl.innerText = 'AKTIF';
+      }
+    }
+
+    const rosterBox = document.getElementById('emp-pres-shifter-roster-box');
+    const rosterGrid = document.getElementById('emp-pres-shifter-roster-grid');
+    const shifterPeriodBadge = document.getElementById('emp-pres-shifter-period-badge');
+    const rosterSrcBadge = document.getElementById('emp-pres-roster-source-badge');
+
+    if (rosterBox && rosterGrid) {
+      if (Array.isArray(st.weeklySchedule) && st.weeklySchedule.length > 0) {
+        rosterBox.classList.remove('hidden');
+        if (rosterSrcBadge) rosterSrcBadge.innerText = isShifter ? 'SHIFTER' : 'OFFICE';
+        if (shifterPeriodBadge) shifterPeriodBadge.innerText = periodLabel;
+        rosterGrid.innerHTML = st.weeklySchedule.map(d => `
+          <div title="${d.dayName} (${d.dateYmd}): ${d.shiftName} [${d.timeRange}]" class="p-1 rounded-lg border ${d.isToday ? 'bg-amber-500 text-slate-950 border-amber-600 font-extrabold shadow-2xs' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+            <span class="block uppercase">${String(d.dayName || '').substring(0, 3)}</span>
+            <span class="text-[8px] opacity-80 block">${d.shortDate || ''}</span>
+            <span class="font-mono font-bold block mt-0.5 truncate">${d.shiftId || '-'}</span>
+          </div>
+        `).join('');
+      } else {
+        rosterBox.classList.add('hidden');
+      }
+    }
+
+    // Status Masuk / Pulang Hari Ini
+    const myLog = st.todayMyLog;
+    const inValEl = document.getElementById('emp-pres-today-in-val');
+    const inSubEl = document.getElementById('emp-pres-today-in-sub');
+    const outValEl = document.getElementById('emp-pres-today-out-val');
+    const outSubEl = document.getElementById('emp-pres-today-out-sub');
+
+    const cleanIn = myLog ? formatCleanTimeWIB(myLog.clockIn) : '';
+    const cleanOut = myLog ? formatCleanTimeWIB(myLog.clockOut) : '';
+
+    if (inValEl) {
+      if (cleanIn) {
+        inValEl.innerText = `${cleanIn} WIB`;
+        inValEl.className = 'font-mono text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 font-extrabold block truncate';
+        if (inSubEl) inSubEl.innerText = myLog.lateMin > 0 ? `Terlambat ${myLog.lateMin} mnt` : 'Tepat waktu';
+      } else {
+        inValEl.innerText = 'Belum Absen';
+        inValEl.className = 'font-mono text-xs sm:text-sm text-slate-500 block truncate';
+        if (inSubEl) inSubEl.innerText = '1x absen tercepat';
+      }
+    }
+
+    if (outValEl) {
+      if (cleanOut) {
+        outValEl.innerText = `${cleanOut} WIB`;
+        const isEarlyStatus = String(myLog.status || '').indexOf('PULANG') !== -1 || String(myLog.notes || '').indexOf('Pulang Lebih Awal') !== -1;
+        outValEl.className = isEarlyStatus
+          ? 'font-mono text-xs sm:text-sm text-orange-600 dark:text-orange-400 font-extrabold block truncate'
+          : 'font-mono text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 font-extrabold block truncate';
+        if (outSubEl) {
+          outSubEl.innerText = isEarlyStatus
+            ? 'Pulang lebih awal'
+            : (myLog.overtimeMin > 0 ? `Lembur +${myLog.overtimeMin} mnt` : 'Tercatat');
+        }
+      } else {
+        outValEl.innerText = 'Belum Absen';
+        outValEl.className = 'font-mono text-xs sm:text-sm text-slate-500 block truncate';
+        if (outSubEl) outSubEl.innerText = 'Buka 4 jam sblm s/d 2 jam stlh';
+      }
+    }
+
+    empUpdateAttendanceButtonsBySchedule();
+    empRenderPresensiMap();
+    empRenderAttendanceHistoryTable();
+    empRenderOvertimeTable();
+  };
+
+  // 6. PARALLEL GPS, GEOFENCE & LEAFLET MAP
+  function empCalcHaversineJS(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = (deg) => (Number(deg) * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  window.evaluateGpsCoordsAgainstProject = function(lat, lng) {
+    const titleEl = document.getElementById('emp-pres-gps-title');
+    const detailEl = document.getElementById('emp-pres-gps-detail');
+    const badgeEl = document.getElementById('emp-pres-gps-badge');
+    const iconEl = document.getElementById('emp-pres-gps-icon');
+
+    if (detailEl) detailEl.innerText = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+
+    const prj = window.presensiState.assignedProject;
+    const pts = prj && Array.isArray(prj.geofencePoints) ? prj.geofencePoints : [];
+
+    if (!prj || prj.isUnconfiguredOffice || pts.length === 0) {
+      window.presensiState.isWithinRadius = false;
+      if (iconEl) {
+        iconEl.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm sm:text-base shrink-0';
+        iconEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      }
+      if (titleEl) titleEl.innerText = 'Titik Geofence Lokasi Belum Diatur';
+      if (badgeEl) {
+        badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] sm:text-xs font-extrabold';
+        badgeEl.innerText = 'BELUM SET';
+      }
+      empRenderPresensiMap();
+      return;
+    }
+
+    let minDist = Infinity;
+    let matched = null;
+    let nearest = pts[0] || { label: 'Lokasi', radius: 120 };
+
+    pts.forEach(pt => {
+      const d = empCalcHaversineJS(lat, lng, pt.lat, pt.lng);
+      if (d < minDist) {
+        minDist = d;
+        nearest = pt;
+      }
+      if (d <= (Number(pt.radius) || 120) && !matched) {
+        matched = pt;
+      }
+    });
+
+    window.presensiState.isWithinRadius = Boolean(matched);
+    window.presensiState.nearestDistance = minDist;
+    window.presensiState.nearestPointLabel = matched ? matched.label : nearest.label;
+
+    if (matched) {
+      if (iconEl) {
+        iconEl.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm sm:text-base shrink-0';
+        iconEl.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      }
+      if (titleEl) titleEl.innerText = `Dalam Radius: ${matched.label} (${minDist}m)`;
+      if (badgeEl) {
+        badgeEl.className = 'px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] sm:text-xs font-extrabold';
+        badgeEl.innerText = 'VALID';
+      }
+    } else {
+      if (iconEl) {
+        iconEl.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm sm:text-base shrink-0';
+        iconEl.innerHTML = '<i class="fa-solid fa-location-dot"></i>';
+      }
+      if (titleEl) titleEl.innerText = `Luar Radius (${minDist}m dari ${nearest.label})`;
+      if (badgeEl) {
+        badgeEl.className = 'px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] sm:text-xs font-extrabold';
+        badgeEl.innerText = `MAKS ${nearest.radius}M`;
+      }
+    }
+
+    empRenderPresensiMap();
+  };
+
+  window.refreshUserGpsPosition = function() {
+    return new Promise((resolve) => {
+      if (isPureOwnerRole()) {
+        resolve(null);
+        return;
+      }
+
+      const titleEl = document.getElementById('emp-pres-gps-title');
+      const detailEl = document.getElementById('emp-pres-gps-detail');
+      const badgeEl = document.getElementById('emp-pres-gps-badge');
+      const iconEl = document.getElementById('emp-pres-gps-icon');
+
+      if (!navigator.geolocation) {
+        if (titleEl) titleEl.innerText = 'Browser tidak mendukung GPS';
+        resolve(null);
+        return;
+      }
+
+      if (titleEl) titleEl.innerText = 'Mengunci Satelit GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          window.presensiState.userCoords = { lat, lng };
+          window.evaluateGpsCoordsAgainstProject(lat, lng);
+          resolve(window.presensiState.userCoords);
+        },
+        (err) => {
+          if (iconEl) {
+            iconEl.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm sm:text-base shrink-0';
+            iconEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+          }
+          if (titleEl) titleEl.innerText = 'Izin Lokasi Ditolak / Tidak Terjangkau';
+          if (detailEl) detailEl.innerText = err.message;
+          if (badgeEl) badgeEl.innerText = 'GPS OFF';
+          resolve(null);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
+    });
+  };
+
+  function empRenderPresensiMap() {
+    if (isPureOwnerRole()) return;
+
+    const container = document.getElementById('emp-presensi-leaflet-map');
+    if (!container || typeof L === 'undefined') return;
+    if (container.offsetParent === null) return;
+
+    if (empMapInvalidateTimer) {
+      clearTimeout(empMapInvalidateTimer);
+      empMapInvalidateTimer = null;
+    }
+
+    const st = window.presensiState;
+    const prj = st.assignedProject;
+    const hasConfiguredPts = prj && Array.isArray(prj.geofencePoints) && prj.geofencePoints.length > 0;
+    const pts = hasConfiguredPts
+      ? prj.geofencePoints
+      : [{ label: prj && prj.id === 'PRJ-OFFICE' ? 'Kantor Pusat (Belum Diset)' : 'Pusat Lokasi', lat: 1.1304, lng: 104.0530, radius: 120 }];
+
+    if (st.mapInstance) {
+      try { st.mapInstance.remove(); } catch (e) {}
+      st.mapInstance = null;
+    }
+
+    const centerLat = st.userCoords ? st.userCoords.lat : pts[0].lat;
+    const centerLng = st.userCoords ? st.userCoords.lng : pts[0].lng;
+
+    try {
+      const map = L.map('emp-presensi-leaflet-map', { attributionControl: false, zoomControl: false }).setView([centerLat, centerLng], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+      if (hasConfiguredPts) {
+        pts.forEach(pt => {
+          const isMatched = st.isWithinRadius && st.nearestPointLabel === pt.label;
+          L.circle([pt.lat, pt.lng], {
+            color: isMatched ? '#059669' : '#2563eb',
+            fillColor: isMatched ? '#10b981' : '#3b82f6',
+            fillOpacity: 0.2,
+            radius: Number(pt.radius) || 120
+          }).addTo(map).bindPopup(`<b>${pt.label}</b><br>Radius Maks: ${pt.radius}m`);
+        });
+      }
+
+      if (st.userCoords) {
+        L.marker([st.userCoords.lat, st.userCoords.lng])
+          .addTo(map)
+          .bindPopup('<b>Posisi Anda Sekarang</b>');
+      }
+
+      st.mapInstance = map;
+      empMapInvalidateTimer = setTimeout(() => {
+        if (st.mapInstance === map && container && container.offsetParent !== null) {
+          try { map.invalidateSize(); } catch (e) {}
+        }
+      }, 150);
+    } catch (e) {}
+  }
+
+  // 7. KAMERA LIVE + FALLBACK HP + AUTO-CAPTURE WATERMARK
+  function empStopPresensiCameraStream() {
+    if (window.presensiState.cameraStream) {
+      try {
+        window.presensiState.cameraStream.getTracks().forEach(t => t.stop());
+      } catch (e) {}
+      window.presensiState.cameraStream = null;
+    }
+    const video = document.getElementById('emp-pres-camera-video');
+    if (video) {
+      video.srcObject = null;
+      video.classList.add('hidden');
+    }
+    const overlay = document.getElementById('emp-pres-camera-countdown-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
+  async function empStartPresensiCamera() {
+    if (isPureOwnerRole()) return { ok: false, reason: 'OWNER' };
+
+    const video = document.getElementById('emp-pres-camera-video');
+    const snap = document.getElementById('emp-pres-camera-snapshot');
+    const placeholder = document.getElementById('emp-pres-camera-placeholder');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return { ok: false, reason: 'UNSUPPORTED' };
+    }
+
+    try {
+      empStopPresensiCameraStream();
+      empOpenMobileCameraModal();
+
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+      } catch (firstErr) {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+
+      window.presensiState.cameraStream = stream;
+      video.srcObject = stream;
+      video.setAttribute('playsinline', 'true');
+      video.muted = true;
+
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        video.onloadedmetadata = () => {
+          video.play().then(finish).catch(finish);
+        };
+        setTimeout(finish, 1200);
+      });
+
+      video.classList.remove('hidden');
+      if (snap) snap.classList.add('hidden');
+      if (placeholder) placeholder.classList.add('hidden');
+
+      return { ok: true };
+    } catch (err) {
+      const errName = String(err && err.name ? err.name : '');
+      return { ok: false, reason: errName || 'DENIED', message: err && err.message ? err.message : '' };
+    }
+  }
+
+  window.empTestPreviewPresensiCamera = async function() {
+    const camRes = await empStartPresensiCamera();
+    if (camRes.ok) {
+      AppNotify.toast('Kamera Aktif', 'Kamera depan berhasil terhubung dan siap digunakan.', 'success');
+    } else {
+      empCloseMobileCameraModal();
+      AppNotify.toast(
+        'Akses Kamera Terbatas',
+        'Browser/iframe membatasi live kamera. Saat klik Absen, sistem otomatis menggunakan kamera bawaan HP Anda.',
+        'warning'
+      );
+    }
+  };
+
+  function empApplyWatermarkToImageSource(imgSource, srcWidth, srcHeight, watermarkHeader) {
+    const canvas = document.getElementById('emp-pres-camera-canvas');
+    const snap = document.getElementById('emp-pres-camera-snapshot');
+    const placeholder = document.getElementById('emp-pres-camera-placeholder');
+    const st = window.presensiState;
+
+    const maxW = 720;
+    const scale = srcWidth > maxW ? (maxW / srcWidth) : 1;
+    const w = Math.round((srcWidth || 640) * scale);
+    const h = Math.round((srcHeight || 480) * scale);
+
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imgSource, 0, 0, w, h);
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+    ctx.fillRect(0, h - 82, w, 82);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(`${watermarkHeader} • ${window.DB.currentUser.name} (${window.DB.currentUser.username})`, 14, h - 54);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '12px monospace';
+    const timeLabel = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB';
+    const coordLabel = st.userCoords
+      ? `${st.userCoords.lat.toFixed(5)}, ${st.userCoords.lng.toFixed(5)} (${st.nearestPointLabel || st.userProjectId})`
+      : 'GPS Verified';
+    ctx.fillText(`${timeLabel} | ${coordLabel}`, 14, h - 26);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    if (snap) {
+      snap.src = dataUrl;
+      snap.classList.remove('hidden');
+    }
+    if (placeholder) placeholder.classList.add('hidden');
+    return dataUrl;
+  }
+
+  function empCaptureWatermarkedSelfieFromVideo(watermarkHeader) {
+    const video = document.getElementById('emp-pres-camera-video');
+    if (!video || video.readyState < 2 || !video.videoWidth) return '';
+    return empApplyWatermarkToImageSource(video, video.videoWidth, video.videoHeight, watermarkHeader);
+  }
+
+  function empCaptureSelfieViaNativeFallback(watermarkHeader) {
+    return new Promise((resolve) => {
+      const fileInp = document.getElementById('emp-pres-camera-file-fallback');
+      if (!fileInp) { resolve(''); return; }
+      fileInp.value = '';
+      fileInp.onchange = () => {
+        const file = fileInp.files && fileInp.files[0];
+        if (!file) { resolve(''); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => resolve(empApplyWatermarkToImageSource(img, img.width, img.height, watermarkHeader));
+          img.onerror = () => resolve('');
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      };
+      fileInp.click();
+    });
+  }
+
+  async function empRunCountdownAndAutoCapture(watermarkHeader) {
+    const overlay = document.getElementById('emp-pres-camera-countdown-overlay');
+    const numEl = document.getElementById('emp-pres-countdown-number');
+    const lblEl = document.getElementById('emp-pres-countdown-label');
+
+    if (overlay) overlay.classList.remove('hidden');
+
+    for (let sec = 2; sec >= 1; sec--) {
+      if (numEl) numEl.innerText = String(sec);
+      if (lblEl) lblEl.innerText = `Tahan posisi wajah... ${sec}`;
+      await new Promise(r => setTimeout(r, 900));
+    }
+
+    if (numEl) numEl.innerHTML = '<i class="fa-solid fa-camera"></i>';
+    if (lblEl) lblEl.innerText = 'Mengambil foto...';
+    await new Promise(r => setTimeout(r, 180));
+
+    const photoBase64 = empCaptureWatermarkedSelfieFromVideo(watermarkHeader);
+    empCloseMobileCameraModal();
+    return photoBase64;
+  }
+
+  window.empHandleTriggerAttendance = async function(actionType) {
+    const st = window.presensiState;
+    if (isPureOwnerRole() || st.isCapturingNow) return;
+
+    const isCrossDayAction = actionType === 'OUT_CROSSDAY';
+    const winState = isCrossDayAction ? empEvaluateCrossDayWindowState() : empEvaluateAttendanceWindowState();
+
+    if (actionType === 'IN' && !winState.canIn) {
+      AppNotify.toast('Absen Masuk Tidak Tersedia', winState.inReason, 'warning');
+      empUpdateAttendanceButtonsBySchedule();
+      return;
+    }
+    if (actionType === 'OUT' && !winState.canOut) {
+      AppNotify.toast('Absen Pulang Tidak Tersedia', winState.outReason, 'warning');
+      empUpdateAttendanceButtonsBySchedule();
+      return;
+    }
+    if (isCrossDayAction && winState.isCompleted) {
+      AppNotify.toast('Sudah Absen Pulang', winState.outReason, 'info');
+      empUpdateAttendanceButtonsBySchedule();
+      return;
+    }
+    if (isCrossDayAction && !winState.canOut) {
+      AppNotify.toast('Absen Pulang Shift Kemarin Belum Tersedia', winState.outReason, 'warning');
+      empUpdateAttendanceButtonsBySchedule();
+      return;
+    }
+
+    if (!st.userCoords) {
+      AppNotify.toast('Mengunci GPS', 'Mendeteksi lokasi GPS Anda sebelum membuka kamera...', 'info');
+      await window.refreshUserGpsPosition();
+      if (!st.userCoords) {
+        AppNotify.toast('GPS Gagal Terkunci', 'Pastikan izin lokasi (GPS) pada browser aktif.', 'error');
+        return;
+      }
+    }
+
+    if (!st.isWithinRadius) {
+      AppNotify.toast(
+        'Di Luar Radius Lokasi',
+        'Posisi Anda masih di luar radius geofence. Kamera tidak diaktifkan sebelum Anda masuk area absen.',
+        'error'
+      );
+      return;
+    }
+
+    const btnIn = document.getElementById('emp-btn-clock-in');
+    const btnOut = document.getElementById('emp-btn-clock-out');
+    const btnCrossOut = document.getElementById('emp-btn-clock-out-crossday');
+    const activeBtn = actionType === 'IN' ? btnIn : (isCrossDayAction ? btnCrossOut : btnOut);
+    const origBtnHtml = activeBtn ? activeBtn.innerHTML : '';
+
+    st.isCapturingNow = true;
+    if (btnIn) btnIn.disabled = true;
+    if (btnOut) btnOut.disabled = true;
+    if (btnCrossOut) btnCrossOut.disabled = true;
+    if (activeBtn) {
+      activeBtn.innerHTML = `<i class="fa-solid fa-camera fa-beat"></i> <span>Menyiapkan Kamera...</span>`;
+    }
+
+    const watermarkHeader = actionType === 'IN'
+      ? 'ABSEN MASUK'
+      : (isCrossDayAction
+          ? (winState.isEarlyOut ? 'PULANG AWAL SHIFT KEMARIN' : 'ABSEN PULANG SHIFT KEMARIN')
+          : (winState.isEarlyOut ? 'PULANG LEBIH AWAL' : 'ABSEN PULANG'));
+
+    try {
+      let photoBase64 = '';
+      const camRes = await empStartPresensiCamera();
+
+      if (camRes.ok) {
+        photoBase64 = await empRunCountdownAndAutoCapture(watermarkHeader);
+      } else {
+        empCloseMobileCameraModal();
+        AppNotify.toast(
+          'Gunakan Kamera Perangkat',
+          'Browser membatasi kamera langsung. Silakan ambil foto dari kamera HP Anda.',
+          'info'
+        );
+        photoBase64 = await empCaptureSelfieViaNativeFallback(watermarkHeader);
+      }
+
+      if (!photoBase64) {
+        st.isCapturingNow = false;
+        if (activeBtn) activeBtn.innerHTML = origBtnHtml;
+        empUpdateAttendanceButtonsBySchedule();
+        AppNotify.toast('Foto Dibatalkan', 'Pengambilan foto selfie belum selesai sehingga absensi belum disimpan.', 'warning');
+        return;
+      }
+
+      const notes = (document.getElementById('emp-pres-notes-input')?.value || '').trim();
+
+      if (!AppCore.isGAS) {
+        st.isCapturingNow = false;
+        if (activeBtn) activeBtn.innerHTML = origBtnHtml;
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' });
+        if (isCrossDayAction) {
+          if (st.pendingCrossDayLog) {
+            st.pendingCrossDayLog.clockOut = nowStr;
+            st.pendingCrossDayLog.isAlreadyClockedOut = true;
+          }
+        } else {
+          if (!st.todayMyLog) {
+            st.todayMyLog = { clockIn: '', clockOut: '', lateMin: 0, overtimeMin: 0, status: 'HADIR', notes: '' };
+          }
+          if (actionType === 'IN') {
+            st.todayMyLog.clockIn = nowStr;
+          } else {
+            st.todayMyLog.clockOut = nowStr;
+            st.todayMyLog.status = winState.isEarlyOut ? 'PULANG LEBIH AWAL' : 'HADIR';
+          }
+        }
+        window.renderPresensiEmployeeUI();
+        AppNotify.toast(`Simulasi ${watermarkHeader} Berhasil`, `Foto terambil & tersimpan otomatis pada ${nowStr} WIB.`, 'success');
+        return;
+      }
+
+      if (activeBtn) {
+        activeBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan...</span>`;
+      }
+      AppCore.setSyncIndicator('saving');
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          AppCore.setSyncIndicator('synced');
+          st.isCapturingNow = false;
+          if (activeBtn) activeBtn.innerHTML = origBtnHtml;
+          if (res && res.success) {
+            AppNotify.toast(`${watermarkHeader} Tersimpan`, res.message, 'success');
+            const noteEl = document.getElementById('emp-pres-notes-input');
+            if (noteEl) noteEl.value = '';
+            try {
+              localStorage.removeItem(`PRES_FAST_V3_${window.DB.companyId}_${window.DB.currentUser.username}`);
+              localStorage.removeItem(`PRES_FAST_V2_${window.DB.companyId}_${window.DB.currentUser.username}`);
+              localStorage.removeItem(`PRES_FAST_V1_${window.DB.companyId}_${window.DB.currentUser.username}`);
+            } catch (e) {}
+            initPresensiModule(true);
+          } else {
+            empUpdateAttendanceButtonsBySchedule();
+            AppNotify.toast('Absensi Ditolak', res?.message || 'Gagal mencatat presensi.', 'error');
+          }
+        })
+        .withFailureHandler((err) => {
+          AppCore.setSyncIndicator('sandbox');
+          st.isCapturingNow = false;
+          if (activeBtn) activeBtn.innerHTML = origBtnHtml;
+          empUpdateAttendanceButtonsBySchedule();
+          AppNotify.toast('Error Server', String(err), 'error');
+        })
+        .submitGpsAttendance({
+          companyId: window.DB.companyId,
+          username: window.DB.currentUser.username,
+          actionType: actionType,
+          lat: st.userCoords.lat,
+          lng: st.userCoords.lng,
+          photoBase64: photoBase64,
+          notes: notes
+        });
+    } catch (e) {
+      empCloseMobileCameraModal();
+      st.isCapturingNow = false;
+      if (activeBtn) activeBtn.innerHTML = origBtnHtml;
+      empUpdateAttendanceButtonsBySchedule();
+      AppNotify.toast('Kendala Kamera', 'Gagal memproses kamera: ' + String(e), 'error');
+    }
+  };
+
+  // 8. TABEL RIWAYAT SAYA & EXPORT EXCEL
+  function empGetMyAttendanceLogs() {
+    const uname = String(window.DB?.currentUser?.username || '').toLowerCase();
+    return (window.presensiState.attendanceLogs || []).filter(l => String(l.username || '').toLowerCase() === uname);
+  }
+
+  window.empResetPresensiFilters = function() {
+    const s = document.getElementById('emp-filter-pres-search');
+    const m = document.getElementById('emp-filter-pres-month');
+    const d = document.getElementById('emp-filter-pres-date');
+    const st = document.getElementById('emp-filter-pres-status');
+    if (s) s.value = '';
+    if (m) m.value = '';
+    if (d) d.value = '';
+    if (st) st.value = 'ALL';
+    empRenderAttendanceHistoryTable();
+  };
+
+  window.empRenderAttendanceHistoryTable = function() {
+    const tbody = document.getElementById('emp-pres-attendance-table-body');
+    const badge = document.getElementById('emp-pres-log-count-badge');
+    const scrollInfo = document.getElementById('emp-pres-log-scroll-info');
+    if (!tbody) return;
+
+    const searchQ = (document.getElementById('emp-filter-pres-search')?.value || '').trim().toLowerCase();
+    const monthFilter = document.getElementById('emp-filter-pres-month')?.value || '';
+    const dateFilter = document.getElementById('emp-filter-pres-date')?.value || '';
+    const statusFilter = document.getElementById('emp-filter-pres-status')?.value || 'ALL';
+
+    const myLogs = empGetMyAttendanceLogs();
+    const logs = myLogs.filter(l => {
+      if (monthFilter && !String(l.date || '').startsWith(monthFilter)) return false;
+      if (dateFilter && String(l.date || '') !== dateFilter) return false;
+
+      const stUpper = String(l.status || 'HADIR').toUpperCase();
+      if (statusFilter === 'HADIR' && stUpper !== 'HADIR') return false;
+      if (statusFilter === 'TERLAMBAT' && stUpper.indexOf('TERLAMBAT') === -1) return false;
+      if (statusFilter === 'PULANG_AWAL' && stUpper.indexOf('PULANG') === -1) return false;
+
+      if (searchQ) {
+        const hay = `${l.fullName} ${l.username} ${l.projectName} ${l.shiftId} ${l.notes} ${l.date}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    empFilteredLogsCache = logs;
+    if (badge) badge.innerText = `${logs.length} Log`;
+    if (scrollInfo) scrollInfo.innerText = `Menampilkan ${logs.length} dari ${myLogs.length} catatan presensi saya`;
+
+    const kpiTotal = document.getElementById('emp-kpi-pres-total');
+    const kpiOntime = document.getElementById('emp-kpi-pres-ontime');
+    const kpiLate = document.getElementById('emp-kpi-pres-late');
+    const kpiOt = document.getElementById('emp-kpi-pres-otmin');
+
+    if (kpiTotal) kpiTotal.innerText = String(logs.length);
+    if (kpiOntime) kpiOntime.innerText = String(logs.filter(x => String(x.status || '').toUpperCase() === 'HADIR').length);
+    if (kpiLate) kpiLate.innerText = String(logs.filter(x => String(x.status || '').toUpperCase() !== 'HADIR').length);
+    if (kpiOt) {
+      const totalOt = logs.reduce((acc, x) => acc + (Number(x.overtimeMin) || 0), 0);
+      kpiOt.innerText = `${totalOt} mnt`;
+    }
+
+    if (logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada catatan presensi pada filter yang dipilih.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = logs.map(l => {
+      const stUpper = String(l.status || 'HADIR').toUpperCase();
+      let statusBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-xs">${escapeHtmlSafe(stUpper)}</span>`;
+      if (stUpper.indexOf('PULANG') !== -1 || stUpper.indexOf('TANPA MASUK') !== -1) {
+        statusBadge = `<span class="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-300 font-bold text-xs">${escapeHtmlSafe(stUpper)}</span>`;
+      } else if (stUpper === 'TERLAMBAT') {
+        statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs">TERLAMBAT</span>`;
+      }
+
+      const catBadge = l.workType === 'SHIFTER'
+        ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-bold">LAPANGAN • SHIFTER</span>`
+        : `<span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-[11px] font-bold">OFFICE • REGULER</span>`;
+
+      const locLabel = l.projectId === 'PRJ-OFFICE'
+        ? 'PRJ-OFFICE • Kantor Pusat'
+        : `${l.projectId} • ${l.projectName}`;
+
+      const cleanIn = formatCleanTimeWIB(l.clockIn);
+      const cleanOut = formatCleanTimeWIB(l.clockOut);
+      const photoActionsHtml = buildPresensiPhotoActionHtml(l);
+      const notesSummaryHtml = buildPresensiNotesSummaryHtml(l);
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3">
+            <span class="font-mono font-bold text-slate-900 dark:text-white block">${escapeHtmlSafe(l.date)}</span>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 block">${escapeHtmlSafe(l.fullName)}</span>
+            <span class="text-[11px] text-slate-400">${escapeHtmlSafe(l.jabatan || l.username)}</span>
+          </td>
+          <td class="p-3 text-xs space-y-1">
+            <div>${catBadge}</div>
+            <span class="block font-mono font-bold text-slate-700 dark:text-slate-300">${escapeHtmlSafe(locLabel)}</span>
+            <span class="text-slate-500">Jadwal: ${escapeHtmlSafe(l.shiftId)}</span>
+            ${notesSummaryHtml}
+          </td>
+          <td class="p-3 font-mono text-xs whitespace-nowrap">
+            <span class="block text-emerald-600 dark:text-emerald-400 font-bold">IN: ${cleanIn || '-'} ${cleanIn ? '(' + l.inDistM + 'm)' : ''}</span>
+            <span class="block text-amber-600 dark:text-amber-400 font-bold">OUT: ${cleanOut || '-'} ${cleanOut ? '(' + l.outDistM + 'm)' : ''}</span>
+          </td>
+          <td class="p-3 text-xs whitespace-nowrap">
+            <span class="block ${l.lateMin > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'}">Telat: ${l.lateMin} mnt</span>
+            <span class="block ${l.overtimeMin > 0 ? 'text-blue-600 font-bold' : 'text-slate-400'}">Lembur: ${l.overtimeMin} mnt</span>
+          </td>
+          <td class="p-3 text-xs whitespace-nowrap">${photoActionsHtml}</td>
+          <td class="p-3 whitespace-nowrap">${statusBadge}</td>
+        </tr>
+      `;
+    }).join('');
+  };
+
+  window.empExportPresensiExcel = function() {
+    const rows = empFilteredLogsCache || [];
+    if (rows.length === 0) {
+      AppNotify.toast('Data Kosong', 'Tidak ada data presensi untuk diekspor.', 'warning');
+      return;
+    }
+    const headers = ['LOG_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'SHIFT', 'CLOCK_IN', 'JARAK_IN_M', 'CLOCK_OUT', 'JARAK_OUT_M', 'TELAT_MNT', 'LEMBUR_MNT', 'STATUS', 'CATATAN'];
+    const dataRows = rows.map(r => [
+      r.logId || '-', r.date || '-', r.username || '-', r.fullName || '-',
+      r.workType || '-', r.projectId || '-', r.projectName || '-', r.shiftId || '-',
+      formatCleanTimeWIB(r.clockIn) || '-', Number(r.inDistM || 0),
+      formatCleanTimeWIB(r.clockOut) || '-', Number(r.outDistM || 0),
+      Number(r.lateMin || 0), Number(r.overtimeMin || 0), r.status || '-', r.notes || ''
+    ]);
+    downloadPresensiExcelFile(
+      `Riwayat_Presensi_Saya_${window.presensiState.todayDate || 'Export'}`,
+      'Riwayat_Presensi',
+      headers,
+      dataRows
+    );
+  };
+
+  // 9. PENGAJUAN & RIWAYAT LEMBUR (OT) SAYA + EXPORT EXCEL
+  function empGetMyOvertimeLogs() {
+    const uname = String(window.DB?.currentUser?.username || '').toLowerCase();
+    return (window.presensiState.overtimeLogs || []).filter(o => String(o.username || '').toLowerCase() === uname);
+  }
+
+  window.empHandleSubmitOvertimeForm = function(e) {
+    e.preventDefault();
+    if (isPureOwnerRole()) return;
+
+    const btn = document.getElementById('emp-btn-submit-ot');
+    const fileInput = document.getElementById('emp-ot-proof-file');
+    const u = window.DB.currentUser;
+
+    const sendRequest = (base64Proof) => {
+      if (!AppCore.isGAS) {
+        AppNotify.toast('Simulasi Lembur', 'Pengajuan lembur dicatat pada mode preview.', 'success');
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Mengirim Pengajuan...';
+      }
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = 'Kirim Pengajuan Lembur';
+          }
+          if (res && res.success) {
+            AppNotify.toast('Pengajuan Terkirim', res.message, 'success');
+            const reasonEl = document.getElementById('emp-ot-reason-input');
+            if (reasonEl) reasonEl.value = '';
+            if (fileInput) fileInput.value = '';
+            initPresensiModule(true);
+          } else {
+            AppNotify.toast('Gagal', res?.message || 'Tidak dapat mengirim lembur.', 'error');
+          }
+        })
+        .withFailureHandler((err) => {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = 'Kirim Pengajuan Lembur';
+          }
+          AppNotify.toast('Error', String(err), 'error');
+        })
+        .submitOvertimeRequest({
+          companyId: window.DB.companyId,
+          username: u.username,
+          fullName: u.name,
+          projectId: u.projectId || (window.presensiState.assignedProject ? window.presensiState.assignedProject.id : 'PRJ-OFFICE'),
+          date: document.getElementById('emp-ot-date-input').value,
+          startTime: document.getElementById('emp-ot-start-input').value,
+          endTime: document.getElementById('emp-ot-end-input').value,
+          reason: document.getElementById('emp-ot-reason-input').value.trim(),
+          proofBase64: base64Proof
+        });
+    };
+
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => sendRequest(reader.result);
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      sendRequest('');
+    }
+  };
+
+  window.empResetOvertimeFilters = function() {
+    const s = document.getElementById('emp-filter-ot-search');
+    const m = document.getElementById('emp-filter-ot-month');
+    const st = document.getElementById('emp-filter-ot-status');
+    if (s) s.value = '';
+    if (m) m.value = '';
+    if (st) st.value = 'ALL';
+    empRenderOvertimeTable();
+  };
+
+  window.empRenderOvertimeTable = function() {
+    const tbody = document.getElementById('emp-pres-overtime-table-body');
+    const badge = document.getElementById('emp-ot-count-badge');
+    const scrollInfo = document.getElementById('emp-pres-ot-scroll-info');
+    if (!tbody) return;
+
+    const searchQ = (document.getElementById('emp-filter-ot-search')?.value || '').trim().toLowerCase();
+    const monthFilter = document.getElementById('emp-filter-ot-month')?.value || '';
+    const statusFilter = document.getElementById('emp-filter-ot-status')?.value || 'ALL';
+
+    const allMyOt = empGetMyOvertimeLogs();
+    const list = allMyOt.filter(o => {
+      if (monthFilter && !String(o.date || '').startsWith(monthFilter)) return false;
+      if (statusFilter !== 'ALL' && String(o.status || '').toUpperCase() !== statusFilter) return false;
+      if (searchQ) {
+        const hay = `${o.fullName} ${o.username} ${o.reason} ${o.projectName || ''} ${o.otId}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    empFilteredOvertimeCache = list;
+    if (badge) badge.innerText = `${list.length} Pengajuan`;
+    if (scrollInfo) scrollInfo.innerText = `Menampilkan ${list.length} dari ${allMyOt.length} pengajuan lembur saya`;
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada pengajuan lembur pada filter yang dipilih.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(o => {
+      const stColors = {
+        APPROVED: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
+        REJECTED: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300',
+        PENDING: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+      };
+      const stClass = stColors[o.status] || stColors.PENDING;
+      let proofHtml = '';
+      if (o.proofUrl) {
+        const otPayload = encodeURIComponent(JSON.stringify({
+          kind: 'OVERTIME',
+          photoUrl: o.proofUrl,
+          title: o.fullName || o.username || 'Bukti Lembur',
+          subtitle: `${o.date || '-'} • ${o.projectName || o.projectId || '-'}`,
+          timeLabel: `${o.startTime || '-'} - ${o.endTime || '-'} (${o.durationMin || 0} mnt)`
+        }));
+        proofHtml = `<button type="button" data-photo-payload="${otPayload}" onclick="openPresensiPhotoFromEl(this)" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-bold text-[11px] cursor-pointer transition"><i class="fa-solid fa-image"></i>Lihat Bukti</button>`;
+      }
+      const locTag = o.projectId
+        ? `<span class="text-[11px] font-mono text-slate-400 block">${escapeHtmlSafe(o.projectId)}${o.projectName ? ' • ' + escapeHtmlSafe(o.projectName) : ''}</span>`
+        : '';
+
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3">
+            <span class="font-mono font-bold text-slate-900 dark:text-white block">${escapeHtmlSafe(o.date)}</span>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 block">${escapeHtmlSafe(o.fullName)}</span>
+            ${locTag}
+          </td>
+          <td class="p-3 font-mono text-xs whitespace-nowrap">
+            <span class="block font-bold">${escapeHtmlSafe(o.startTime)} - ${escapeHtmlSafe(o.endTime)}</span>
+            <span class="text-office-accent font-bold">${o.durationMin} Menit</span>
+          </td>
+          <td class="p-3 text-xs">
+            <span class="text-slate-700 dark:text-slate-200">${escapeHtmlSafe(o.reason)}</span>
+            ${proofHtml}
+          </td>
+          <td class="p-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${stClass}">${escapeHtmlSafe(o.status)}</span></td>
+          <td class="p-3 text-right whitespace-nowrap">
+            <span class="text-xs text-slate-400">${o.approvedBy ? 'Oleh: ' + escapeHtmlSafe(o.approvedBy) : '-'}</span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  };
+
+  window.empExportOvertimeExcel = function() {
+    const rows = empFilteredOvertimeCache || [];
+    if (rows.length === 0) {
+      AppNotify.toast('Data Kosong', 'Tidak ada data lembur untuk diekspor.', 'warning');
+      return;
+    }
+    const headers = ['OT_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'PROJECT_ID', 'LOKASI', 'JAM_MULAI', 'JAM_SELESAI', 'DURASI_MNT', 'ALASAN', 'STATUS', 'DISETUJUI_OLEH'];
+    const dataRows = rows.map(o => [
+      o.otId || '-', o.date || '-', o.username || '-', o.fullName || '-',
+      o.projectId || '-', o.projectName || '-', o.startTime || '-', o.endTime || '-',
+      Number(o.durationMin || 0), o.reason || '', o.status || 'PENDING', o.approvedBy || '-'
+    ]);
+    downloadPresensiExcelFile(
+      `Riwayat_Lembur_Saya_${window.presensiState.todayDate || 'Export'}`,
+      'Riwayat_Lembur',
+      headers,
+      dataRows
+    );
+  };
+})();
+</script>
