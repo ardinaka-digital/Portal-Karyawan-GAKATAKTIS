@@ -1,3 +1,4 @@
+<!-- GAKA TAKTIS v15.0_UNIFIED_CORE — Tahap 6 Upgrade (Session Token Capture) -->
 <!-- ================================================================================ -->
 <!-- NAMA FILE: Login.html (PORTAL ENTERPRISE GaKa Taktis — BY ARDINAKA DIGITAL)      -->
 <!-- ================================================================================ -->
@@ -1197,6 +1198,7 @@
               ? ` Informasi akun telah dikirim ke ${payload.ownerEmail}.`
               : ` Workspace aktif (email tidak terkirim: ${res.emailNote || 'cek kuota email'}).`;
             AppNotify.toast('Terima Kasih, Registrasi Berhasil', `Workspace '${res.companyName}' (${res.companyId}) aktif.${emailInfo}`, 'success');
+            if (res && res.sessionToken) { if (window.DB) window.DB.sessionToken = res.sessionToken; window.AppSessionToken = res.sessionToken; try { sessionStorage.setItem('GAKA_SESSION_TOKEN', res.sessionToken); } catch (e) {} }
             AppCore.enterMainApp(res);
           });
         } else {
@@ -1249,6 +1251,7 @@
         if (res && res.success) {
           GakaLoginSplash.completeAndProceed(() => {
             AppNotify.toast('Login Berhasil', `Selamat datang kembali, ${res.user.name}.`, 'success');
+            if (res && res.sessionToken) { if (window.DB) window.DB.sessionToken = res.sessionToken; window.AppSessionToken = res.sessionToken; try { sessionStorage.setItem('GAKA_SESSION_TOKEN', res.sessionToken); } catch (e) {} }
             AppCore.enterMainApp(res);
           });
         } else {

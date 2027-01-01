@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * MODUL KEUANGAN ENTERPRISE — MODE PRODUKSI (FINOUTSOURCE ERP)
- * Sistem: MyCompany Enterprise v14.7_TALENT_POOL_STORAGE
+ * Sistem: GaKa Taktis v15.0_UNIFIED_CORE (Tahap 6 Upgrade - Cache Lintas Modul & Rapih Endpoint)
  * File: Keuangan.gs
  * VERSI OPTIMASI: Cross-Module Cache Reuse, Batch Row Delete & Single-Pass Portal
  * ============================================================================
@@ -704,7 +704,11 @@ function addCustomBank(companyId, payloadBank) {
       sheetCoa.appendRow([nextKodeCoa, coaLabel, 'Aset Lancar', 'DEBIT']);
     }
 
-    invalidateKeuanganCache_(infra.companyId);
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(infra.companyId, ['keuangan', 'manajemen']);
+    } else {
+      invalidateKeuanganCache_(infra.companyId);
+    }
 
     return {
       success: true,
@@ -828,7 +832,11 @@ function savePeriodeKeuangan(companyId, payload) {
     // C. SINKRONISASI KE SHEET BAWAAN CODE.GS (Client_Invoices, Payroll_Slips, Cash_Ledger)
     syncToLegacyCodeGsSheets_(ssKeuangan, idPeriode, details, payload, nowStr);
 
-    invalidateKeuanganCache_(infra.companyId);
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(infra.companyId, ['keuangan', 'manajemen']);
+    } else {
+      invalidateKeuanganCache_(infra.companyId);
+    }
 
     return {
       success: true,
@@ -1057,7 +1065,11 @@ function deletePeriodeKeuangan(companyId, idPeriode) {
     deleteRowsByColumnValue_(ssKeuangan.getSheetByName(KEU_SHEETS.PAYROLL_SLIPS), 2, idClean);
     deleteRowsByColumnValue_(ssKeuangan.getSheetByName(KEU_SHEETS.CASH_LEDGER), 2, idClean);
 
-    invalidateKeuanganCache_(infra.companyId);
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(infra.companyId, ['keuangan', 'manajemen']);
+    } else {
+      invalidateKeuanganCache_(infra.companyId);
+    }
 
     return {
       success: true,
@@ -1645,6 +1657,7 @@ function buildEmployeeFinancePortalData_(companyId, userId, periode) {
   };
 }
 
+/** @deprecated Gunakan getEmployeeFinancePortal() — dipertahankan untuk kompatibilitas. */
 function getPortalKeuanganKaryawan(companyId, userId, periode) {
   try {
     return buildEmployeeFinancePortalData_(companyId, userId, periode);
@@ -1709,7 +1722,11 @@ function submitPengajuanKeuanganKaryawan(companyId, payload) {
       buktiUrl
     ]);
 
-    invalidateKeuanganCache_(infra.companyId);
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(infra.companyId, ['keuangan', 'manajemen']);
+    } else {
+      invalidateKeuanganCache_(infra.companyId);
+    }
 
     return {
       success: true,
@@ -1839,7 +1856,11 @@ function processApprovalPengajuanKeuangan(companyId, payload) {
           shReq.getRange(rowNum, 8).setValue(0);
         }
 
-        invalidateKeuanganCache_(infra.companyId);
+        if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(infra.companyId, ['keuangan', 'manajemen']);
+    } else {
+      invalidateKeuanganCache_(infra.companyId);
+    }
 
         return {
           success: true,

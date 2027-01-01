@@ -1,5 +1,5 @@
 // ================================================================================
-// NAMA FILE: HumanCapital.gs (FASE 4: CUTI/IZIN/SAKIT, SURAT PERINGATAN & TALENT POOL)
+// NAMA FILE: 6.HumanCapital.gs (VERSI: v15.0_UNIFIED_CORE - Tahap 5 Upgrade) (FASE 4: CUTI/IZIN/SAKIT, SURAT PERINGATAN & TALENT POOL)
 // VERSI OPTIMASI: Cross-Module Cache Reuse, Batch Leave Sync & Atomic LockService
 // ================================================================================
 
@@ -45,14 +45,7 @@ function getHumanCapitalCacheVersion_(companyId) {
 }
 
 function normalizePhoneWA_(rawVal) {
-  let digits = String(rawVal || '').trim().replace(/[^0-9]/g, '');
-  if (!digits) return '';
-  if (digits.indexOf('62') === 0) {
-    digits = '0' + digits.slice(2);
-  } else if (digits.indexOf('8') === 0) {
-    digits = '0' + digits;
-  }
-  return digits;
+  return sharedNormalizeWhatsapp_(rawVal);
 }
 
 function extractDriveFileIdFromUrl_(url) {
@@ -407,8 +400,7 @@ function addTalentCandidateManual(payload) {
       notes, nowStr
     ]]);
 
-    invalidateHumanCapitalCache_(companyId);
-    if (typeof invalidateDevSummaryCache_ === 'function') invalidateDevSummaryCache_();
+    invalidateAllTenantCaches_(companyId, ['hc', 'dev']);
 
     return {
       success: true,
@@ -484,8 +476,7 @@ function bulkImportTalentCandidates(payload) {
     shTalent.getRange(startRow, 7, preparedRows.length, 1).setNumberFormat('@STRING@');
     shTalent.getRange(startRow, 1, preparedRows.length, HEADERS_TALENT_POOL.length).setValues(preparedRows);
 
-    invalidateHumanCapitalCache_(companyId);
-    if (typeof invalidateDevSummaryCache_ === 'function') invalidateDevSummaryCache_();
+    invalidateAllTenantCaches_(companyId, ['hc', 'dev']);
 
     return {
       success: true,
@@ -540,7 +531,7 @@ function deleteTalentCandidate(companyId, candidateId) {
         if (trashedAny && typeof invalidateCompanyStorageCache_ === 'function') {
           invalidateCompanyStorageCache_(companyId);
         }
-        invalidateHumanCapitalCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
         if (typeof invalidateDevSummaryCache_ === 'function') invalidateDevSummaryCache_();
 
         return {
@@ -609,7 +600,7 @@ function uploadTalentCandidateFiles(payload) {
         shTalent.getRange(i + 2, 12, 1, 2).setValues([[newPhotoUrl, newArchiveUrl]]);
         shTalent.getRange(i + 2, 17).setValue(getNowWIB_());
 
-        invalidateHumanCapitalCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
 
         return {
           success: true,
@@ -654,7 +645,7 @@ function updateTalentCandidateStage(payload) {
     for (let i = 0; i < rows.length; i++) {
       if (String(rows[i][0]).trim() === candidateId) {
         shTalent.getRange(i + 2, 14, 1, 4).setValues([[stage, interviewDate, notes, getNowWIB_()]]);
-        invalidateHumanCapitalCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
         return {
           success: true,
           message: 'Status kandidat ' + rows[i][2] + ' diperbarui ke tahap ' + stage + '.'
@@ -763,9 +754,7 @@ function promoteCandidateToEmployee(payload) {
       try { cache.put('USER_COMP_HINT_' + newUsername, companyId, 21600); } catch (e) {}
     }
 
-    invalidateHumanCapitalCache_(companyId);
-    if (typeof invalidateManajemenCache_ === 'function') invalidateManajemenCache_(companyId);
-    if (typeof invalidateDevSummaryCache_ === 'function') invalidateDevSummaryCache_();
+    invalidateAllTenantCaches_(companyId, ['hc', 'manajemen', 'presensi', 'keuangan', 'dev']);
 
     return {
       success: true,
@@ -850,7 +839,7 @@ function submitLeaveRequest(payload) {
       proofUrl, 'PENDING', '', ''
     ]);
 
-    invalidateHumanCapitalCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
 
     return {
       success: true,
@@ -970,7 +959,7 @@ function processLeaveDecision(payload) {
       }
     }
 
-    invalidateHumanCapitalCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
 
     return {
       success: true,
@@ -1058,7 +1047,7 @@ function issueWarningLetter(payload) {
       docUrl, issuedBy, 'AKTIF'
     ]);
 
-    invalidateHumanCapitalCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
 
     return {
       success: true,
@@ -1089,7 +1078,7 @@ function revokeWarningLetter(companyId, spId) {
     for (let i = 0; i < rows.length; i++) {
       if (String(rows[i][0]).trim() === String(spId).trim()) {
         shWarnings.getRange(i + 2, 12).setValue('DICABUT / SELESAI');
-        invalidateHumanCapitalCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['hc', 'keuangan']);
         return { success: true, message: 'Status ' + spId + ' telah dicabut / diselesaikan.' };
       }
     }

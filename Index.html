@@ -1,3 +1,4 @@
+<!-- GAKA TAKTIS v15.0_UNIFIED_CORE — Tahap 6 Upgrade (Session Token & Shell) -->
 <!-- ================================================================================ -->
 <!-- NAMA FILE: Index.html (SHELL UTAMA + ROLE-BASED WORKSPACE + INTEGRASI FASE 5)    -->
 <!-- ================================================================================ -->
@@ -529,6 +530,7 @@
       isExpired: false,
       links: null,
       currentUser: null,
+      sessionToken: '',
       shifts: [],
       projects: [],
       users: []
@@ -811,6 +813,7 @@
         try {
           const payload = {
             user: window.DB.currentUser,
+            sessionToken: window.DB.sessionToken || '',
             companyId: window.DB.companyId,
             companyName: window.DB.companyName,
             expiredAt: window.DB.expiredAt,
@@ -839,6 +842,9 @@
           }
 
           window.DB.currentUser = session.user;
+          window.DB.sessionToken = session.sessionToken || '';
+          window.AppSessionToken = window.DB.sessionToken;
+          try { if (window.DB.sessionToken) sessionStorage.setItem('GAKA_SESSION_TOKEN', window.DB.sessionToken); } catch (e) {}
           window.DB.companyId = session.companyId || '';
           window.DB.companyName = session.companyName || 'MyCompany Enterprise';
           window.DB.expiredAt = session.expiredAt || '';
@@ -1346,7 +1352,14 @@
       },
 
       logout(reasonMsg = 'Berhasil keluar dari sistem.', toastType = 'info') {
+        const _oldTok = window.DB.sessionToken || '';
+        if (this.isGAS && _oldTok) {
+          try { google.script.run.logoutSession(_oldTok); } catch (e) {}
+        }
         window.DB.currentUser = null;
+        window.DB.sessionToken = '';
+        window.AppSessionToken = '';
+        try { sessionStorage.removeItem('GAKA_SESSION_TOKEN'); } catch (e) {}
         window.DB.isExpired = false;
         if (this.idleCheckInterval) {
           clearInterval(this.idleCheckInterval);
