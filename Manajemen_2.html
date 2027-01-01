@@ -247,7 +247,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button type="button" id="btn-open-weekly-generator" onclick="autoRandomizeShifterFairly()" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer" title="Acak jadwal otomatis &amp; adil hanya dari Master Shift site ini (anti-tabrakan jam)">
+      <button type="button" id="btn-open-weekly-generator" onclick="openModalShifterRandomConfig()" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer" title="Acak jadwal otomatis &amp; adil hanya dari Master Shift site ini (anti-tabrakan jam)">
         <i class="fa-solid fa-shuffle text-amber-400"></i> Acak Shifter Otomatis
       </button>
       <button type="button" id="btn-save-shifter-schedules" onclick="saveShifterDailySchedules()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
@@ -844,6 +844,78 @@
       <button type="button" onclick="proceedDeleteProjectAction()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-trash-can"></i> Lanjutkan Hapus Site
       </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: KONFIGURASI ACAK SHIFTER OTOMATIS (KUOTA PER HARI & CENTANG SHIFT) -->
+<div id="modal-shifter-random-config" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-shuffle text-amber-400"></i>
+        <h3 class="text-sm sm:text-base font-extrabold">Acak Shifter Otomatis (Kuota Detail &amp; Adil)</h3>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleRandomShifterGuide()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-amber-300 flex items-center gap-1 cursor-pointer">
+          <i class="fa-solid fa-circle-question"></i> Panduan
+        </button>
+        <button type="button" onclick="closeManajemenModal('modal-shifter-random-config')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+      <!-- Box Panduan Detail (Collapsible agar layar tetap bersih) -->
+      <div id="rnd-shifter-guide-box" class="hidden p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-950 dark:text-sky-200 space-y-1.5">
+        <p class="font-extrabold"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> Panduan Pengaturan Acak Shifter</p>
+        <ul class="list-disc pl-4 space-y-1">
+          <li><b>Centang Shift Aktif:</b> Pilih hanya shift yang digunakan (mis. Shift 1 &amp; 2 saja, atau 1–3).</li>
+          <li><b>Kuota Orang / Shift:</b> Atur jumlah orang per shift untuk <b>Hari Kerja</b> &amp; <b>Akhir Pekan</b>. Sisa pekerja otomatis <code>OFF</code>.</li>
+          <li><b>Kustom per Tanggal:</b> Ubah angka di daftar kalender di bawah bila ada tanggal tertentu butuh lebih sedikit/banyak orang.</li>
+          <li><b>Adil &amp; Anti-Tabrakan:</b> Pekerja dengan jam masuk paling sedikit diprioritaskan, dan shift lintas hari yang bertabrakan otomatis dihindari.</li>
+        </ul>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Label / Nama Jadwal (Opsional)</label>
+          <input type="text" id="rnd-schedule-label" placeholder="Mis: Roster Jan 2027" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Default Orang / Shift (Sen–Jum)</label>
+          <input type="number" id="rnd-quota-weekday" min="0" value="2" onchange="syncRandomDailyQuotaInputs()" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-mono font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Default Orang / Shift (Sab–Min)</label>
+          <input type="number" id="rnd-quota-weekend" min="0" value="1" onchange="syncRandomDailyQuotaInputs()" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-mono font-bold">
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Shift yang Digunakan (Centang):</p>
+        <div id="rnd-shift-checkboxes" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Kustom Kuota Orang per Shift per Tanggal:</p>
+          <span class="text-[11px] text-slate-400">0 = semua OFF</span>
+        </div>
+        <div id="rnd-daily-quota-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[240px] overflow-y-auto p-1"></div>
+      </div>
+    </div>
+
+    <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 shrink-0">
+      <span id="rnd-summary-hint" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Pilih shift &amp; kuota lalu klik Acak Sekarang.</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeManajemenModal('modal-shifter-random-config')" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">Batal</button>
+        <button type="button" onclick="executeDetailedRandomShifter()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-shuffle"></i> Acak Sekarang
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -2259,6 +2331,198 @@
     AppNotify.toast(
       'Acak Shifter Selesai',
       `Jadwal ${chosenWorkers.length} pekerja (${dates.length} hari) diacak adil dari ${activeShifts.length} shift site${extraMsg}. Klik Simpan Jadwal Shifter untuk mengunci.`,
+      'success'
+    );
+  }
+
+  function getActiveSiteShiftsForScheduler_() {
+    const allShifts = Array.isArray(window.DB.shifts) ? window.DB.shifts : [];
+    const siteOwn = allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === shifterSchedulerSiteId);
+    return siteOwn.length > 0
+      ? siteOwn
+      : allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === 'GLOBAL');
+  }
+
+  function toggleRandomShifterGuide() {
+    const box = document.getElementById('rnd-shifter-guide-box');
+    if (box) box.classList.toggle('hidden');
+  }
+
+  function openModalShifterRandomConfig() {
+    if (!shifterSchedulerSiteId) {
+      AppNotify.toast('Site Belum Dipilih', 'Pilih Site terlebih dahulu sebelum mengacak jadwal.', 'warning');
+      return;
+    }
+    const chosenWorkers = (window.DB.users || []).filter(u => selectedShifterUsernames.includes(u.username));
+    if (chosenWorkers.length === 0) {
+      AppNotify.toast('Pekerja Belum Dipilih', 'Centang minimal 1 pekerja Shifter terlebih dahulu.', 'warning');
+      return;
+    }
+    const startVal = document.getElementById('shifter-period-start')?.value;
+    const endVal = document.getElementById('shifter-period-end')?.value;
+    const dates = generateDateRangeArray(startVal, endVal);
+    if (dates.length === 0) {
+      AppNotify.toast('Rentang Tanggal Kosong', 'Isi tanggal mulai dan tanggal akhir terlebih dahulu.', 'warning');
+      return;
+    }
+
+    const activeShifts = getActiveSiteShiftsForScheduler_();
+    if (activeShifts.length === 0) {
+      AppNotify.toast('Master Shift Kosong', 'Tambahkan minimal 1 tipe shift di Master Shift site ini.', 'warning');
+      return;
+    }
+
+    const cbWrap = document.getElementById('rnd-shift-checkboxes');
+    if (cbWrap) {
+      cbWrap.innerHTML = activeShifts.map(s => `
+        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold cursor-pointer">
+          <input type="checkbox" class="rnd-shift-chk accent-amber-600" value="${s.id}" checked>
+          <span>${s.name}</span>
+          <span class="font-mono text-[10px] text-slate-400">(${s.start}-${s.end})</span>
+        </label>
+      `).join('');
+    }
+
+    const defWk = Math.max(1, Math.floor(chosenWorkers.length / activeShifts.length));
+    const defWe = Math.max(1, Math.floor(defWk / 2));
+    const wkEl = document.getElementById('rnd-quota-weekday');
+    const weEl = document.getElementById('rnd-quota-weekend');
+    if (wkEl) wkEl.value = defWk;
+    if (weEl) weEl.value = defWe;
+
+    syncRandomDailyQuotaInputs();
+    const hint = document.getElementById('rnd-summary-hint');
+    if (hint) hint.innerText = `${chosenWorkers.length} pekerja dipilih • ${dates.length} hari (${startVal} s/d ${endVal})`;
+    document.getElementById('modal-shifter-random-config').classList.remove('hidden');
+  }
+
+  function syncRandomDailyQuotaInputs() {
+    const startVal = document.getElementById('shifter-period-start')?.value;
+    const endVal = document.getElementById('shifter-period-end')?.value;
+    const dates = generateDateRangeArray(startVal, endVal);
+    const qWk = Math.max(0, parseInt(document.getElementById('rnd-quota-weekday')?.value, 10) || 0);
+    const qWe = Math.max(0, parseInt(document.getElementById('rnd-quota-weekend')?.value, 10) || 0);
+    const grid = document.getElementById('rnd-daily-quota-grid');
+    if (!grid) return;
+
+    grid.innerHTML = dates.map(d => {
+      const isWe = (d.dayIdx === 0 || d.dayIdx === 6);
+      const val = isWe ? qWe : qWk;
+      const cls = isWe
+        ? 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30'
+        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60';
+      return `
+        <div class="p-2 rounded-xl border ${cls} flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-extrabold text-slate-800 dark:text-slate-100 truncate">${d.dayName.slice(0, 3)}, ${d.iso.slice(8, 10)}/${d.iso.slice(5, 7)}</p>
+            <p class="text-[10px] text-slate-400">${isWe ? 'Weekend' : 'Hari kerja'}</p>
+          </div>
+          <input type="number" min="0" data-date="${d.iso}" value="${val}" class="rnd-daily-quota-input w-12 p-1 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs font-extrabold">
+        </div>
+      `;
+    }).join('');
+  }
+
+  function executeDetailedRandomShifter() {
+    const chosenWorkers = (window.DB.users || []).filter(u => selectedShifterUsernames.includes(u.username));
+    const startVal = document.getElementById('shifter-period-start')?.value;
+    const endVal = document.getElementById('shifter-period-end')?.value;
+    const dates = generateDateRangeArray(startVal, endVal);
+    const labelTxt = (document.getElementById('rnd-schedule-label')?.value || '').trim();
+
+    const checkedIds = Array.from(document.querySelectorAll('.rnd-shift-chk:checked')).map(el => el.value);
+    const activeShifts = getActiveSiteShiftsForScheduler_().filter(s => checkedIds.includes(s.id));
+    if (activeShifts.length === 0) {
+      AppNotify.toast('Pilih Minimal 1 Shift', 'Centang minimal satu shift yang akan digunakan.', 'warning');
+      return;
+    }
+
+    const dailyQuotaMap = {};
+    document.querySelectorAll('.rnd-daily-quota-input').forEach(el => {
+      dailyQuotaMap[el.getAttribute('data-date')] = Math.max(0, parseInt(el.value, 10) || 0);
+    });
+
+    const shiftLookup = {};
+    activeShifts.forEach(s => { shiftLookup[s.id] = s; });
+
+    const totalWorkCount = {};
+    const perShiftCount = {};
+    chosenWorkers.forEach(w => {
+      totalWorkCount[w.username] = 0;
+      perShiftCount[w.username] = {};
+      activeShifts.forEach(s => { perShiftCount[w.username][s.id] = 0; });
+      if (!w.dailyRoster) w.dailyRoster = {};
+    });
+
+    const shuffleArr = (arr) => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    };
+
+    const assignedPrevDay = {};
+    let clashAvoided = 0;
+
+    dates.forEach((d, dayIdx) => {
+      const quotaPerShift = dailyQuotaMap[d.iso] !== undefined ? dailyQuotaMap[d.iso] : 1;
+      const daySlots = [];
+      activeShifts.forEach(s => {
+        for (let q = 0; q < quotaPerShift; q++) daySlots.push(s.id);
+      });
+
+      // Reset default semua ke OFF hari ini
+      const assignedToday = {};
+      chosenWorkers.forEach(w => { assignedToday[w.username] = 'OFF'; });
+
+      // Urutkan pekerja berdasarkan total masuk paling sedikit (adil!) + acak tie-breaker
+      const sortedWorkers = shuffleArr(chosenWorkers).sort((a, b) =>
+        (totalWorkCount[a.username] - totalWorkCount[b.username])
+      );
+      const usedWorkers = new Set();
+
+      shuffleArr(daySlots).forEach(shiftId => {
+        const candObj = shiftLookup[shiftId];
+        // Cari pekerja yang belum dapat slot hari ini, tidak tabrakan jam, dan paling sedikit dapat shift ini
+        let picked = null;
+        let bestScore = Infinity;
+        for (let i = 0; i < sortedWorkers.length; i++) {
+          const w = sortedWorkers[i];
+          if (usedWorkers.has(w.username)) continue;
+          const prevId = dayIdx > 0 ? assignedPrevDay[w.username] : null;
+          const prevObj = prevId && prevId !== 'OFF' ? shiftLookup[prevId] : null;
+          if (hasOvernightShiftClash_(prevObj, candObj)) continue;
+          const score = (totalWorkCount[w.username] * 20) + ((perShiftCount[w.username][shiftId] || 0) * 10) + Math.random();
+          if (score < bestScore) {
+            bestScore = score;
+            picked = w;
+          }
+        }
+        if (picked) {
+          usedWorkers.add(picked.username);
+          assignedToday[picked.username] = shiftId;
+          totalWorkCount[picked.username]++;
+          perShiftCount[picked.username][shiftId]++;
+        } else {
+          clashAvoided++;
+        }
+      });
+
+      chosenWorkers.forEach(w => {
+        w.dailyRoster[d.iso] = assignedToday[w.username];
+        assignedPrevDay[w.username] = assignedToday[w.username];
+      });
+    });
+
+    closeManajemenModal('modal-shifter-random-config');
+    renderShifterDailyScheduleTable();
+    const labelInfo = labelTxt ? ` [${labelTxt}]` : '';
+    const extraMsg = clashAvoided > 0 ? ` (${clashAvoided} slot tidak terisi karena kuota/tabrakan jam)` : '';
+    AppNotify.toast(
+      'Acak Shifter Selesai' + labelInfo,
+      `${chosenWorkers.length} pekerja (${dates.length} hari) diacak adil dari ${activeShifts.length} shift aktif${extraMsg}. Klik Simpan Jadwal Shifter untuk mengunci.`,
       'success'
     );
   }
