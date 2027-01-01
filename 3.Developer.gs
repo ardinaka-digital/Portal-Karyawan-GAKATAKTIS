@@ -1,6 +1,6 @@
 // ================================================================================
-// NAMA FILE: Developer.gs (KONSOL SUPER ADMIN KAIKAI: MONITORING, DUMMY, STORAGE & RESET)
-// VERSI OPTIMASI: Summary Cache, Atomic LockService & Sinkronisasi Cache Lintas Modul
+// NAMA FILE: 3.Developer.gs (KONSOL SUPER ADMIN KAIKAI: MONITORING, DUMMY, STORAGE & RESET)
+// VERSI: v15.0_UNIFIED_CORE (Tahap 2 Upgrade — Guard Sesi Developer & Cache Lintas Modul)
 // ================================================================================
 
 function invalidateDevSummaryCache_() {
@@ -11,7 +11,17 @@ function invalidateDevSummaryCache_() {
   } catch (e) {}
 }
 
-function getDeveloperCompaniesSummary() {
+
+function guardDeveloperAccess_(sessionToken) {
+  if (typeof requireSessionRole_ === 'function') {
+    return requireSessionRole_(sessionToken, ['DEVELOPER'], null);
+  }
+  return { ok: true, legacyFallback: true, session: null };
+}
+
+function getDeveloperCompaniesSummary(sessionToken) {
+  const authCheck = guardDeveloperAccess_(sessionToken);
+  if (!authCheck.ok) return { success: false, message: authCheck.message };
   try {
     const cache = getScriptCacheSafe_();
     if (cache) {
@@ -70,7 +80,7 @@ function getDeveloperCompaniesSummary() {
         folderAccessible = false;
       }
 
-      const expiredAt = normalizeDateYMD_(r[12]);
+      const expiredAt = sharedNormalizeDateYMD_(r[12]);
       const isExpired = expiredAt ? todayStr > expiredAt : false;
       const storageUsage = getCompanyStorageUsage_(compId);
 
@@ -98,7 +108,7 @@ function getDeveloperCompaniesSummary() {
       });
     }
 
-    const resultPayload = { success: true, companies: summaries };
+    const resultPayload = { success: true, schemaVersion: SCHEMA_VERSION, companies: summaries };
     if (cache) {
       try {
         cache.put('DEV_COMPANIES_SUMMARY_CACHE', JSON.stringify(resultPayload), 60);
@@ -153,7 +163,7 @@ function generateRandomIndonesianPerson_(usedNamesSet) {
 }
 
 function pad2_(n) {
-  return n < 10 ? '0' + n : String(n);
+  return typeof sharedPad2_ === 'function' ? sharedPad2_(n) : (n < 10 ? '0' + n : String(n));
 }
 
 // ================================================================================
@@ -161,7 +171,9 @@ function pad2_(n) {
 // PRESENSI JAN-NOV 2026 & KEUANGAN MUTASI BANK MASUK/KELUAR LENGKAP)
 // ================================================================================
 
-function createDummyCompanySimulation(payload) {
+function createDummyCompanySimulation(payload, sessionToken) {
+  const authCheck = guardDeveloperAccess_(sessionToken || (payload && payload.sessionToken));
+  if (!authCheck.ok) return { success: false, message: authCheck.message };
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
@@ -1158,8 +1170,12 @@ function createDummyCompanySimulation(payload) {
       companyId, companyName, 'AKTIF', nowStr
     ]);
 
-    invalidateRegistryCache_(companyId);
-    invalidateDevSummaryCache_();
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(companyId, ['registry', 'storage', 'dev']);
+    } else {
+      invalidateRegistryCache_(companyId);
+      invalidateDevSummaryCache_();
+    }
 
     const siteBreakdownText = siteCountsSummary.map(x => x.site.id + ': ' + x.count + ' org').join(', ');
 
@@ -1185,7 +1201,9 @@ function createDummyCompanySimulation(payload) {
   }
 }
 
-function updateCompanyExpiryDate(companyId, newExpiredDate) {
+function updateCompanyExpiryDate(companyId, newExpiredDate, sessionToken) {
+  const authCheck = guardDeveloperAccess_(sessionToken);
+  if (!authCheck.ok) return { success: false, message: authCheck.message };
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
@@ -1195,7 +1213,7 @@ function updateCompanyExpiryDate(companyId, newExpiredDate) {
       return { success: false, message: 'Perusahaan tidak ditemukan di registry.' };
     }
 
-    const cleanDate = normalizeDateYMD_(newExpiredDate);
+    const cleanDate = sharedNormalizeDateYMD_(newExpiredDate);
     if (!cleanDate) {
       return { success: false, message: 'Tanggal masa aktif tidak valid.' };
     }
@@ -1204,8 +1222,12 @@ function updateCompanyExpiryDate(companyId, newExpiredDate) {
     cell.setNumberFormat('@STRING@');
     cell.setValue(cleanDate);
 
-    invalidateRegistryCache_(companyId);
-    invalidateDevSummaryCache_();
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(companyId, ['registry', 'storage', 'dev']);
+    } else {
+      invalidateRegistryCache_(companyId);
+      invalidateDevSummaryCache_();
+    }
 
     return {
       success: true,
@@ -1218,7 +1240,9 @@ function updateCompanyExpiryDate(companyId, newExpiredDate) {
   }
 }
 
-function updateCompanyStorageLimit(companyId, newLimitMB) {
+function updateCompanyStorageLimit(companyId, newLimitMB, sessionToken) {
+  const authCheck = guardDeveloperAccess_(sessionToken);
+  if (!authCheck.ok) return { success: false, message: authCheck.message };
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
@@ -1235,8 +1259,12 @@ function updateCompanyStorageLimit(companyId, newLimitMB) {
 
     infra.regSheet.getRange(regFound.rowIndex, 16).setValue(parsedLimit);
 
-    invalidateRegistryCache_(companyId);
-    invalidateDevSummaryCache_();
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(companyId, ['registry', 'storage', 'dev']);
+    } else {
+      invalidateRegistryCache_(companyId);
+      invalidateDevSummaryCache_();
+    }
 
     return {
       success: true,
@@ -1249,7 +1277,9 @@ function updateCompanyStorageLimit(companyId, newLimitMB) {
   }
 }
 
-function resetCompanyDatabaseClean(companyId) {
+function resetCompanyDatabaseClean(companyId, sessionToken) {
+  const authCheck = guardDeveloperAccess_(sessionToken);
+  if (!authCheck.ok) return { success: false, message: authCheck.message };
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(25000);
@@ -1319,12 +1349,14 @@ function resetCompanyDatabaseClean(companyId) {
     clearAllSheetsData(dbHCId);
     clearAllSheetsData(dbKeuanganId);
 
-    invalidateRegistryCache_(companyId);
-    invalidateCompanyStorageCache_(companyId);
-    if (typeof invalidateManajemenCache_ === 'function') {
-      invalidateManajemenCache_(companyId);
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(companyId);
+    } else {
+      invalidateRegistryCache_(companyId);
+      invalidateCompanyStorageCache_(companyId);
+      if (typeof invalidateManajemenCache_ === 'function') invalidateManajemenCache_(companyId);
+      invalidateDevSummaryCache_();
     }
-    invalidateDevSummaryCache_();
 
     return {
       success: true,
@@ -1337,7 +1369,9 @@ function resetCompanyDatabaseClean(companyId) {
   }
 }
 
-function deleteCompanyPermanently(companyId) {
+function deleteCompanyPermanently(companyId, sessionToken) {
+  const authCheck = guardDeveloperAccess_(sessionToken);
+  if (!authCheck.ok) return { success: false, message: authCheck.message };
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(25000);
@@ -1371,12 +1405,14 @@ function deleteCompanyPermanently(companyId) {
       }
     }
 
-    invalidateRegistryCache_(companyId);
-    invalidateCompanyStorageCache_(companyId);
-    if (typeof invalidateManajemenCache_ === 'function') {
-      invalidateManajemenCache_(companyId);
+    if (typeof invalidateAllTenantCaches_ === 'function') {
+      invalidateAllTenantCaches_(companyId);
+    } else {
+      invalidateRegistryCache_(companyId);
+      invalidateCompanyStorageCache_(companyId);
+      if (typeof invalidateManajemenCache_ === 'function') invalidateManajemenCache_(companyId);
+      invalidateDevSummaryCache_();
     }
-    invalidateDevSummaryCache_();
 
     return {
       success: true,

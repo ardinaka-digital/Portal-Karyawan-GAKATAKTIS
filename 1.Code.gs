@@ -1,12 +1,14 @@
 // ================================================================================
-// NAMA FILE: Code.gs (INTI SISTEM, KONSTANTA SKEMA, STORAGE QUOTA & AUTO-MIGRASI)
-// VERSI OPTIMASI: High-Speed Caching, Memory Memoization & Multi-Tenant Security
+// NAMA FILE: 1.Code.gs (INTI SISTEM, SINGLE SOURCE SKEMA, HELPER TERPUSAT,
+//            SESSION TOKEN VAULT, INVALIDASI CACHE LINTAS MODUL & AUTO-MIGRASI)
+// VERSI: v15.0_UNIFIED_CORE (Tahap 1 Upgrade - Kompatibel Mundur Tahap 3-6)
 // ================================================================================
 
 const SYSTEM_ROOT_FOLDER_NAME = 'MyCompany_Enterprise_System';
 const MASTER_USERS_FILE_NAME = 'DB_Master_Users';
-const SCHEMA_VERSION = 'v14.7_TALENT_POOL_STORAGE';
+const SCHEMA_VERSION = 'v15.0_UNIFIED_CORE';
 const DEFAULT_COMPANY_STORAGE_MB = 100;
+const SESSION_TOKEN_TTL_SEC = 21600; // 6 jam
 
 const HEADERS_REGISTRY = [
   'COMPANY_ID', 'COMPANY_NAME', 'OWNER_USERNAME', 'OWNER_NAME',
@@ -41,10 +43,76 @@ const HEADERS_SHIFT_ROSTER = [
   'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU', 'MINGGU', 'UPDATED_AT'
 ];
 
+// Single Source of Truth untuk seluruh sheet (nama unik agar tidak bentrok dengan Tahap 3-6)
+const CORE_SCHEMA_HEADERS = {
+  Registry_Perusahaan: HEADERS_REGISTRY,
+  Master_Users: HEADERS_CENTRAL_USERS,
+  Company_Users: HEADERS_COMPANY_USERS,
+  Master_Projects: HEADERS_MASTER_PROJECTS,
+  Master_Shifts: HEADERS_MASTER_SHIFTS,
+  Shift_Roster: HEADERS_SHIFT_ROSTER,
+  Office_Work_Rules: ['RULE_KEY', 'RULE_JSON', 'UPDATED_AT'],
+  Shifter_Daily_Schedules: [
+    'SCHEDULE_ID', 'MONTH_KEY', 'TANGGAL', 'DAY_NAME', 'PROJECT_ID',
+    'USERNAME', 'NAMA_KARYAWAN', 'SHIFT_ID', 'SHIFT_NAME',
+    'JAM_MASUK', 'JAM_PULANG', 'SPARE_HOURS', 'UPDATED_AT'
+  ],
+  Attendance_Logs: [
+    'LOG_ID', 'DATE', 'USERNAME', 'FULL_NAME', 'PROJECT_ID', 'SHIFT_ID',
+    'CLOCK_IN', 'IN_LAT', 'IN_LNG', 'IN_DIST_M', 'IN_PHOTO_URL',
+    'CLOCK_OUT', 'OUT_LAT', 'OUT_LNG', 'OUT_DIST_M', 'OUT_PHOTO_URL',
+    'LATE_MIN', 'OVERTIME_MIN', 'STATUS', 'NOTES'
+  ],
+  Overtime_Logs: [
+    'OT_ID', 'DATE', 'USERNAME', 'FULL_NAME', 'PROJECT_ID',
+    'START_TIME', 'END_TIME', 'DURATION_MIN', 'REASON', 'PROOF_URL', 'STATUS', 'APPROVED_BY'
+  ],
+  Leave_Requests: [
+    'REQ_ID', 'SUBMITTED_AT', 'USERNAME', 'FULL_NAME', 'PROJECT_ID',
+    'LEAVE_TYPE', 'START_DATE', 'END_DATE', 'TOTAL_DAYS', 'REASON',
+    'ATTACHMENT_URL', 'STATUS', 'REVIEWED_BY'
+  ],
+  Warning_Letters: [
+    'SP_ID', 'ISSUED_DATE', 'USERNAME', 'FULL_NAME', 'PROJECT_ID',
+    'LEVEL', 'REASON', 'VALID_UNTIL', 'DOC_URL', 'STATUS', 'ISSUED_BY'
+  ],
+  Talent_Pool: [
+    'CANDIDATE_ID', 'FULL_NAME', 'EMAIL', 'PHONE_WA', 'POSITION_APPLIED',
+    'PREFERRED_PROJECT_ID', 'STAGE', 'SOURCE', 'EXPECTED_SALARY', 'NOTES',
+    'CV_URL', 'PORTFOLIO_URL', 'CREATED_AT', 'UPDATED_AT'
+  ],
+  Payroll_Slips: [
+    'SLIP_ID', 'PERIOD', 'USERNAME', 'FULL_NAME', 'PROJECT_ID', 'STATUS_PTKP',
+    'BASE_SALARY', 'ALLOWANCE_FIXED', 'OVERTIME_PAY', 'PENALTY_TOTAL',
+    'BPJS_EMP', 'PPH21_TER', 'TAKE_HOME_PAY', 'STATUS', 'GENERATED_AT'
+  ],
+  Client_Invoices: [
+    'INV_ID', 'PERIOD', 'PROJECT_ID', 'PROJECT_NAME', 'HEADCOUNT',
+    'BASE_BILLING', 'MGMT_FEE_AMOUNT', 'PPN_11', 'PPH23_2', 'NET_INVOICE', 'STATUS'
+  ],
+  Client_Invoices_Mgt: [
+    'INVOICE_NO', 'TANGGAL', 'JATUH_TEMPO', 'SCOPE_TYPE', 'PROJECT_ID',
+    'KLIEN_NAMA', 'PERIODE', 'HEADCOUNT', 'SUBTOTAL_DASAR', 'MGMT_FEE_AMT',
+    'LAIN_LAIN_AMT', 'PPN_AMT', 'PPH23_AMT', 'GRAND_TOTAL', 'ITEMS_JSON',
+    'STATUS', 'CREATED_BY', 'CREATED_AT'
+  ],
+  Cash_Ledger: [
+    'TRX_ID', 'DATE', 'TYPE', 'CATEGORY', 'ACCOUNT', 'DESCRIPTION', 'AMOUNT', 'PROOF_URL'
+  ]
+};
+
+function getSchemaHeaders_(sheetName) {
+  return CORE_SCHEMA_HEADERS[String(sheetName || '').trim()] || [];
+}
+
 // Memoization tingkat eksekusi (0 ms untuk pemanggilan berulang dalam 1 request)
 let _MEM_MASTER_INFRA = null;
 let _MEM_REGISTRY_ROWS = null;
 const _MEM_VERIFIED_SHEETS = {};
+
+// ================================================================================
+// ROUTING WEB APP
+// ================================================================================
 
 function doGet(e) {
   return HtmlService.createTemplateFromFile('Index')
@@ -61,7 +129,163 @@ function include(filename) {
 }
 
 // ================================================================================
-// HELPER CACHE & INVALIDASI AMAN
+// HELPER NORMALISASI TERPUSAT (SINGLE SOURCE — DIPAKAI SEMUA MODUL)
+// ================================================================================
+
+function sharedPad2_(n) {
+  const num = Number(n) || 0;
+  return num < 10 ? '0' + num : String(num);
+}
+
+function sharedNormalizeDateYMD_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  const str = String(val).replace(/^'+/, '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    return str.substring(0, 10);
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return '';
+}
+
+function sharedNormalizeTimeHM_(val, fallback) {
+  const def = fallback || '08:00';
+  if (val === null || val === undefined || val === '') return def;
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'HH:mm');
+  }
+  const str = String(val).replace(/^'+/, '').trim();
+  const match = str.match(/(\d{1,2}):(\d{2})/);
+  if (match) {
+    return sharedPad2_(Number(match[1])) + ':' + sharedPad2_(Number(match[2]));
+  }
+  return str || def;
+}
+
+function sharedNormalizeTimeHMS_(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'HH:mm:ss');
+  }
+  const str = String(val).replace(/^'+/, '').trim();
+  const match = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (match) {
+    return sharedPad2_(Number(match[1])) + ':' + sharedPad2_(Number(match[2])) + ':' + sharedPad2_(Number(match[3] || 0));
+  }
+  return str;
+}
+
+function sharedNormalizeWhatsapp_(rawWa) {
+  let cleaned = String(rawWa || '').trim().replace(/[\s\-().]/g, '');
+  if (!cleaned) return '';
+  if (cleaned.indexOf('+62') === 0) {
+    cleaned = '0' + cleaned.substring(3);
+  } else if (cleaned.indexOf('62') === 0 && cleaned.length >= 10) {
+    cleaned = '0' + cleaned.substring(2);
+  } else if (cleaned.indexOf('8') === 0) {
+    cleaned = '0' + cleaned;
+  }
+  cleaned = cleaned.replace(/[^0-9]/g, '');
+  if (cleaned && cleaned.indexOf('0') !== 0) {
+    cleaned = '0' + cleaned;
+  }
+  return cleaned;
+}
+
+function sharedEscapeHtml_(val) {
+  return String(val == null ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sharedGetDefaultOfficeWorkRules_() {
+  return {
+    officeStart: '08:00',
+    officeEnd: '17:00',
+    officeFridayEnd: '17:00',
+    lateToleranceMin: 15,
+    spareHours: 2,
+    workDays: ['1', '2', '3', '4', '5'],
+    followNationalHoliday: true
+  };
+}
+
+function sharedNormalizeOfficeWorkRules_(rawObj) {
+  const def = sharedGetDefaultOfficeWorkRules_();
+  const src = rawObj && typeof rawObj === 'object' ? rawObj : {};
+  const validDays = Array.isArray(src.workDays) && src.workDays.length > 0
+    ? src.workDays.map(function (d) { return String(d); })
+    : def.workDays;
+  return {
+    officeStart: sharedNormalizeTimeHM_(src.officeStart || def.officeStart, def.officeStart),
+    officeEnd: sharedNormalizeTimeHM_(src.officeEnd || def.officeEnd, def.officeEnd),
+    officeFridayEnd: sharedNormalizeTimeHM_(src.officeFridayEnd || def.officeFridayEnd, def.officeFridayEnd),
+    lateToleranceMin: isNaN(Number(src.lateToleranceMin)) ? def.lateToleranceMin : Math.max(0, Number(src.lateToleranceMin)),
+    spareHours: isNaN(Number(src.spareHours)) ? def.spareHours : Math.max(0, Number(src.spareHours)),
+    workDays: validDays,
+    followNationalHoliday: src.followNationalHoliday !== false
+  };
+}
+
+function sharedParseProjectCol8_(rawCol8, fallbackLat, fallbackLng, fallbackRadius, projectId) {
+  let parsed = null;
+  try {
+    parsed = JSON.parse(String(rawCol8 || '[]'));
+  } catch (e) {
+    parsed = [];
+  }
+
+  let pts = [];
+  let meta = {};
+
+  if (Array.isArray(parsed)) {
+    pts = parsed;
+  } else if (parsed && typeof parsed === 'object') {
+    pts = Array.isArray(parsed.points) ? parsed.points : [];
+    meta = parsed.meta && typeof parsed.meta === 'object' ? parsed.meta : {};
+  }
+
+  if (!pts.length && fallbackLat !== '' && fallbackLng !== '') {
+    pts = [{
+      id: (projectId || 'PRJ') + '-PT1',
+      label: 'Titik Utama',
+      lat: Number(fallbackLat) || 0,
+      lng: Number(fallbackLng) || 0,
+      radius: Number(fallbackRadius) || 120
+    }];
+  }
+
+  return {
+    points: pts,
+    meta: meta,
+    officeWorkRules: meta.officeWorkRules ? sharedNormalizeOfficeWorkRules_(meta.officeWorkRules) : null
+  };
+}
+
+function sharedBuildProjectCol8Json_(projectObj, officeRulesObj) {
+  const pts = Array.isArray(projectObj && projectObj.points) ? projectObj.points : [];
+  const meta = projectObj && projectObj.meta && typeof projectObj.meta === 'object'
+    ? Object.assign({}, projectObj.meta)
+    : {};
+  if (officeRulesObj) {
+    meta.officeWorkRules = sharedNormalizeOfficeWorkRules_(officeRulesObj);
+  }
+  return JSON.stringify({
+    points: pts,
+    meta: meta
+  });
+}
+
+// ================================================================================
+// HELPER CACHE, INVALIDASI LINTAS MODUL & SESSION TOKEN VAULT
 // ================================================================================
 
 function getScriptCacheSafe_() {
@@ -103,6 +327,123 @@ function updateCachedStorageBytes_(companyId, newTotalBytes) {
   } catch (e) {}
 }
 
+/**
+ * Invalidasi cache lintas modul dalam satu pintu agar semua modul selalu sinkron.
+ * scopes: array opsional ['registry','storage','dev','manajemen','presensi','hc','keuangan']
+ *         Jika dikosongkan, SEMUA modul untuk companyId tersebut akan di-invalidate.
+ */
+function invalidateAllTenantCaches_(companyId, scopes) {
+  const cleanId = String(companyId || '').trim();
+  const targetScopes = Array.isArray(scopes) && scopes.length > 0
+    ? scopes.map(function (s) { return String(s || '').toLowerCase(); })
+    : ['registry', 'storage', 'dev', 'manajemen', 'presensi', 'hc', 'keuangan'];
+
+  const has = function (name) {
+    return targetScopes.indexOf(name) !== -1;
+  };
+
+  if (has('registry')) {
+    invalidateRegistryCache_(cleanId || null);
+  }
+  if (has('storage') && cleanId) {
+    invalidateCompanyStorageCache_(cleanId);
+  }
+  if (has('dev') && typeof invalidateDevSummaryCache_ === 'function') {
+    try { invalidateDevSummaryCache_(); } catch (e) {}
+  }
+  if (has('manajemen') && cleanId && typeof invalidateManajemenCache_ === 'function') {
+    try { invalidateManajemenCache_(cleanId); } catch (e) {}
+  }
+  if (has('presensi') && cleanId && typeof invalidatePresensiCache_ === 'function') {
+    try { invalidatePresensiCache_(cleanId); } catch (e) {}
+  }
+  if (has('hc') && cleanId && typeof invalidateHumanCapitalCache_ === 'function') {
+    try { invalidateHumanCapitalCache_(cleanId); } catch (e) {}
+  }
+  if (has('keuangan') && cleanId && typeof invalidateKeuanganCache_ === 'function') {
+    try { invalidateKeuanganCache_(cleanId); } catch (e) {}
+  }
+}
+
+function createSessionToken_(sessionData) {
+  const rawToken = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const cache = getScriptCacheSafe_();
+  const record = {
+    username: String(sessionData.username || '').trim().toLowerCase(),
+    name: String(sessionData.name || '').trim(),
+    role: String(sessionData.role || 'KARYAWAN').trim().toUpperCase(),
+    companyId: String(sessionData.companyId || '').trim(),
+    issuedAt: Date.now()
+  };
+  if (cache) {
+    try {
+      cache.put('SESS_' + rawToken, JSON.stringify(record), SESSION_TOKEN_TTL_SEC);
+    } catch (e) {}
+  }
+  return rawToken;
+}
+
+function verifySessionToken_(token) {
+  const cleanToken = String(token || '').trim();
+  if (!cleanToken || cleanToken.length < 16) return null;
+  const cache = getScriptCacheSafe_();
+  if (!cache) return null;
+  try {
+    const raw = cache.get('SESS_' + cleanToken);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.username || !parsed.role) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+function revokeSessionToken_(token) {
+  const cleanToken = String(token || '').trim();
+  if (!cleanToken) return { success: true };
+  const cache = getScriptCacheSafe_();
+  if (cache) {
+    try { cache.remove('SESS_' + cleanToken); } catch (e) {}
+  }
+  return { success: true };
+}
+
+/**
+ * Validasi akses sesi server-side.
+ * Catatan kompatibilitas: selama transisi Tahap 1-5 (sebelum Index.html/Login.html Tahap 6
+ * di-deploy), mode STRICT_SESSION_AUTH di ScriptProperties bernilai 'false'.
+ * Jika token dikirim, token tetap diverifikasi ketat. Setelah Tahap 6 selesai,
+ * set ScriptProperty STRICT_SESSION_AUTH = 'true' untuk kunci keamanan penuh.
+ */
+function requireSessionRole_(token, allowedRoles, targetCompanyId) {
+  const props = PropertiesService.getScriptProperties();
+  const strictMode = String(props.getProperty('STRICT_SESSION_AUTH') || 'false').toLowerCase() === 'true';
+  const session = verifySessionToken_(token);
+
+  if (!session) {
+    if (strictMode || String(token || '').trim()) {
+      return { ok: false, message: 'Sesi login Anda tidak valid atau sudah berakhir. Silakan login ulang.' };
+    }
+    return { ok: true, legacyFallback: true, session: null };
+  }
+
+  const allowed = Array.isArray(allowedRoles)
+    ? allowedRoles.map(function (r) { return String(r || '').trim().toUpperCase(); })
+    : [];
+  if (allowed.length > 0 && allowed.indexOf(session.role) === -1) {
+    return { ok: false, message: 'Akses ditolak untuk peran ' + session.role + '.' };
+  }
+
+  if (targetCompanyId && session.role !== 'DEVELOPER') {
+    if (String(session.companyId || '').trim() !== String(targetCompanyId).trim()) {
+      return { ok: false, message: 'Akses lintas perusahaan ditolak.' };
+    }
+  }
+
+  return { ok: true, legacyFallback: false, session: session };
+}
+
 // ================================================================================
 // HELPER FOLDER, SPREADSHEET & TANGGAL
 // ================================================================================
@@ -138,7 +479,10 @@ function styleSheetHeader_(sheet, headers, bgColor) {
 
 function ensureSheetWithHeaders_(ss, sheetName, expectedHeaders, bgColor) {
   const ssId = ss.getId();
-  const memKey = ssId + '::' + sheetName + '::' + expectedHeaders.length;
+  const headersToUse = Array.isArray(expectedHeaders) && expectedHeaders.length > 0
+    ? expectedHeaders
+    : getSchemaHeaders_(sheetName);
+  const memKey = ssId + '::' + sheetName + '::' + headersToUse.length;
   if (_MEM_VERIFIED_SHEETS[memKey]) {
     const existingFast = ss.getSheetByName(sheetName);
     if (existingFast) return existingFast;
@@ -147,20 +491,20 @@ function ensureSheetWithHeaders_(ss, sheetName, expectedHeaders, bgColor) {
   let sheet = ss.getSheetByName(sheetName);
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
-    styleSheetHeader_(sheet, expectedHeaders, bgColor);
+    styleSheetHeader_(sheet, headersToUse, bgColor);
     _MEM_VERIFIED_SHEETS[memKey] = true;
     return sheet;
   }
 
   const lastCol = sheet.getLastColumn();
   if (lastCol === 0) {
-    styleSheetHeader_(sheet, expectedHeaders, bgColor);
+    styleSheetHeader_(sheet, headersToUse, bgColor);
     _MEM_VERIFIED_SHEETS[memKey] = true;
     return sheet;
   }
 
-  const currentHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
-  const missingHeaders = expectedHeaders.filter(h => currentHeaders.indexOf(h) === -1);
+  const currentHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
+  const missingHeaders = headersToUse.filter(function (h) { return currentHeaders.indexOf(h) === -1; });
 
   if (missingHeaders.length > 0) {
     const startCol = lastCol + 1;
@@ -190,7 +534,6 @@ function getOrCreateMasterInfra_() {
   let sysFolder = null;
   let masterSS = null;
 
-  // Jalur Cepat: Buka langsung via ID tersimpan tanpa scan Drive
   if (cachedSysFolderId && cachedMasterDbId) {
     try {
       const fCheck = DriveApp.getFolderById(cachedSysFolderId);
@@ -205,7 +548,6 @@ function getOrCreateMasterInfra_() {
     }
   }
 
-  // Jalur Fallback Aman: Jika belum ada atau file lama dipindahkan/dihapus
   if (!sysFolder || !masterSS) {
     const rootDrive = DriveApp.getRootFolder();
     sysFolder = getOrCreateFolder_(rootDrive, SYSTEM_ROOT_FOLDER_NAME);
@@ -241,7 +583,7 @@ function getOrCreateMasterInfra_() {
     props.setProperty('MASTER_INFRA_VERIFIED_VER', SCHEMA_VERSION);
   }
 
-  _MEM_MASTER_INFRA = { sysFolder, masterSS, regSheet, userSheet };
+  _MEM_MASTER_INFRA = { sysFolder: sysFolder, masterSS: masterSS, regSheet: regSheet, userSheet: userSheet };
   return _MEM_MASTER_INFRA;
 }
 
@@ -262,7 +604,6 @@ function findRegistryRowByCompanyId_(regSheet, companyId) {
   const cleanId = String(companyId || '').trim();
   if (!cleanId) return null;
 
-  // 1. Cek CacheService (TTL 3 menit) untuk menghindari pembacaan berulang
   const cache = getScriptCacheSafe_();
   const cacheKey = 'REG_ROW_' + cleanId;
   if (cache) {
@@ -277,7 +618,6 @@ function findRegistryRowByCompanyId_(regSheet, companyId) {
     } catch (e) {}
   }
 
-  // 2. Gunakan salinan baris di memori eksekusi jika sudah dibaca dalam request ini
   if (!_MEM_REGISTRY_ROWS) {
     const lastRow = regSheet.getLastRow();
     if (lastRow < 2) return null;
@@ -286,8 +626,7 @@ function findRegistryRowByCompanyId_(regSheet, companyId) {
 
   for (let i = 0; i < _MEM_REGISTRY_ROWS.length; i++) {
     if (String(_MEM_REGISTRY_ROWS[i][0]).trim() === cleanId) {
-      // Normalisasi tanggal menjadi string aman sebelum masuk JSON cache
-      const serializedRow = _MEM_REGISTRY_ROWS[i].map(cell => {
+      const serializedRow = _MEM_REGISTRY_ROWS[i].map(function (cell) {
         if (Object.prototype.toString.call(cell) === '[object Date]' && !isNaN(cell.getTime())) {
           return Utilities.formatDate(cell, 'Asia/Jakarta', 'yyyy-MM-dd');
         }
@@ -421,7 +760,7 @@ function saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fil
   if (!dataUrlOrBase64) return '';
 
   const incomingBytes = estimateBase64Bytes_(dataUrlOrBase64);
-  const maxSingleBytes = 12 * 1024 * 1024; // Batas aman eksekusi GAS 12 MB per file
+  const maxSingleBytes = 12 * 1024 * 1024;
   if (incomingBytes > maxSingleBytes) {
     throw new Error('Ukuran satu berkas melebihi batas unggah maksimal 12 MB per file.');
   }
@@ -473,7 +812,6 @@ function saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fil
   const createdFile = targetFolder.createFile(blob);
   createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
-  // Perbarui cache kuota storage secara inkremental agar tidak perlu scan Drive ulang
   const actualSavedBytes = Number(createdFile.getSize()) || incomingBytes;
   updateCachedStorageBytes_(companyId, quota.usedBytes + actualSavedBytes);
 
@@ -481,7 +819,7 @@ function saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fil
 }
 
 // ================================================================================
-// AUTO-UPGRADE & MIGRASI SKEMA DATABASE LAMA KE v14.7_TALENT_POOL_STORAGE
+// AUTO-UPGRADE & MIGRASI SKEMA DATABASE KE v15.0_UNIFIED_CORE
 // ================================================================================
 
 function upgradeExistingDatabases() {
@@ -500,12 +838,11 @@ function upgradeExistingDatabases() {
     const regLastRow = regSheet.getLastRow();
     if (regLastRow < 2) {
       PropertiesService.getScriptProperties().setProperty('LAST_MIGRATED_SCHEMA_VERSION', SCHEMA_VERSION);
-      invalidateRegistryCache_(null);
+      invalidateAllTenantCaches_(null, ['registry', 'dev']);
       return { success: true, schemaVersion: SCHEMA_VERSION, upgradedCompanies: 0 };
     }
 
     const regRows = regSheet.getRange(2, 1, regLastRow - 1, HEADERS_REGISTRY.length).getValues();
-
     const centralLastRow = userSheet.getLastRow();
     const centralRows = centralLastRow >= 2
       ? userSheet.getRange(2, 1, centralLastRow - 1, HEADERS_CENTRAL_USERS.length).getValues()
@@ -514,7 +851,7 @@ function upgradeExistingDatabases() {
     const nonOwnerByCompany = {};
     const keptCentralOwners = [];
 
-    centralRows.forEach(r => {
+    centralRows.forEach(function (r) {
       const uname = String(r[0] || '').trim();
       if (!uname) return;
       const role = String(r[3] || '').trim().toUpperCase();
@@ -563,20 +900,23 @@ function upgradeExistingDatabases() {
         oldWorkersSheet.setName('Company_Users');
         companyUsersSheet = oldWorkersSheet;
       }
-      companyUsersSheet = ensureSheetWithHeaders_(ssManajemen, 'Company_Users', HEADERS_COMPANY_USERS, '#0f766e');
-      ensureSheetWithHeaders_(ssManajemen, 'Master_Projects', HEADERS_MASTER_PROJECTS, '#1d4ed8');
-      ensureSheetWithHeaders_(ssManajemen, 'Master_Shifts', HEADERS_MASTER_SHIFTS, '#334155');
-      ensureSheetWithHeaders_(ssManajemen, 'Shift_Roster', HEADERS_SHIFT_ROSTER, '#b45309');
+
+      companyUsersSheet = ensureSheetWithHeaders_(ssManajemen, 'Company_Users', getSchemaHeaders_('Company_Users'), '#0f766e');
+      ensureSheetWithHeaders_(ssManajemen, 'Master_Projects', getSchemaHeaders_('Master_Projects'), '#1d4ed8');
+      ensureSheetWithHeaders_(ssManajemen, 'Master_Shifts', getSchemaHeaders_('Master_Shifts'), '#334155');
+      ensureSheetWithHeaders_(ssManajemen, 'Shift_Roster', getSchemaHeaders_('Shift_Roster'), '#b45309');
+      ensureSheetWithHeaders_(ssManajemen, 'Office_Work_Rules', getSchemaHeaders_('Office_Work_Rules'), '#0f172a');
+      ensureSheetWithHeaders_(ssManajemen, 'Shifter_Daily_Schedules', getSchemaHeaders_('Shifter_Daily_Schedules'), '#0369a1');
 
       const migratedEmployees = nonOwnerByCompany[compId] || [];
       if (migratedEmployees.length > 0) {
         const existingLast = companyUsersSheet.getLastRow();
         const existingUsernames = existingLast >= 2
-          ? companyUsersSheet.getRange(2, 1, existingLast - 1, 1).getValues().map(x => String(x[0]).trim().toLowerCase())
+          ? companyUsersSheet.getRange(2, 1, existingLast - 1, 1).getValues().map(function (x) { return String(x[0]).trim().toLowerCase(); })
           : [];
 
         const rowsToAppend = [];
-        migratedEmployees.forEach(emp => {
+        migratedEmployees.forEach(function (emp) {
           const uname = String(emp[0]).trim();
           if (existingUsernames.indexOf(uname.toLowerCase()) === -1) {
             rowsToAppend.push([
@@ -594,50 +934,32 @@ function upgradeExistingDatabases() {
 
       if (dbPresensiId) {
         const ssPresensi = SpreadsheetApp.openById(dbPresensiId);
-        ensureSheetWithHeaders_(ssPresensi, 'Attendance_Logs', [
-          'LOG_ID', 'DATE', 'USERNAME', 'FULL_NAME', 'PROJECT_ID', 'SHIFT_ID',
-          'CLOCK_IN', 'IN_LAT', 'IN_LNG', 'IN_DIST_M', 'IN_PHOTO_URL',
-          'CLOCK_OUT', 'OUT_LAT', 'OUT_LNG', 'OUT_DIST_M', 'OUT_PHOTO_URL',
-          'LATE_MIN', 'OVERTIME_MIN', 'STATUS', 'NOTES'
-        ], '#0369a1');
-        ensureSheetWithHeaders_(ssPresensi, 'Overtime_Logs', [
-          'OT_ID', 'DATE', 'USERNAME', 'FULL_NAME', 'PROJECT_ID',
-          'START_TIME', 'END_TIME', 'DURATION_MIN', 'REASON', 'PROOF_URL', 'STATUS', 'APPROVED_BY'
-        ], '#0369a1');
+        ensureSheetWithHeaders_(ssPresensi, 'Attendance_Logs', getSchemaHeaders_('Attendance_Logs'), '#0369a1');
+        ensureSheetWithHeaders_(ssPresensi, 'Overtime_Logs', getSchemaHeaders_('Overtime_Logs'), '#0369a1');
       }
 
       if (dbHCId) {
         const ssHC = SpreadsheetApp.openById(dbHCId);
-        ensureSheetWithHeaders_(ssHC, 'Leave_Requests', HEADERS_LEAVE_REQUESTS, '#4338ca');
-        ensureSheetWithHeaders_(ssHC, 'Warning_Letters', HEADERS_WARNING_LETTERS, '#991b1b');
-        ensureSheetWithHeaders_(ssHC, 'Talent_Pool', HEADERS_TALENT_POOL, '#0f766e');
+        ensureSheetWithHeaders_(ssHC, 'Leave_Requests', getSchemaHeaders_('Leave_Requests'), '#4338ca');
+        ensureSheetWithHeaders_(ssHC, 'Warning_Letters', getSchemaHeaders_('Warning_Letters'), '#991b1b');
+        ensureSheetWithHeaders_(ssHC, 'Talent_Pool', getSchemaHeaders_('Talent_Pool'), '#0f766e');
       }
 
       if (dbKeuanganId) {
         const ssKeu = SpreadsheetApp.openById(dbKeuanganId);
-        ensureSheetWithHeaders_(ssKeu, 'Payroll_Slips', [
-          'SLIP_ID', 'PERIOD', 'USERNAME', 'FULL_NAME', 'PROJECT_ID', 'STATUS_PTKP',
-          'BASE_SALARY', 'ALLOWANCE_FIXED', 'OVERTIME_PAY', 'PENALTY_TOTAL',
-          'BPJS_EMP', 'PPH21_TER', 'TAKE_HOME_PAY', 'STATUS', 'GENERATED_AT'
-        ], '#0f766e');
-        ensureSheetWithHeaders_(ssKeu, 'Client_Invoices', [
-          'INV_ID', 'PERIOD', 'PROJECT_ID', 'PROJECT_NAME', 'HEADCOUNT',
-          'BASE_BILLING', 'MGMT_FEE_AMOUNT', 'PPN_11', 'PPH23_2', 'NET_INVOICE', 'STATUS'
-        ], '#0f766e');
-        ensureSheetWithHeaders_(ssKeu, 'Cash_Ledger', [
-          'TRX_ID', 'DATE', 'TYPE', 'CATEGORY', 'ACCOUNT', 'DESCRIPTION', 'AMOUNT', 'PROOF_URL'
-        ], '#334155');
+        ensureSheetWithHeaders_(ssKeu, 'Payroll_Slips', getSchemaHeaders_('Payroll_Slips'), '#0f766e');
+        ensureSheetWithHeaders_(ssKeu, 'Client_Invoices', getSchemaHeaders_('Client_Invoices'), '#0f766e');
+        ensureSheetWithHeaders_(ssKeu, 'Cash_Ledger', getSchemaHeaders_('Cash_Ledger'), '#334155');
       }
 
       regRows[i][10] = SCHEMA_VERSION;
-      invalidateRegistryCache_(compId);
+      invalidateAllTenantCaches_(compId);
       upgradedCount++;
     }
 
-    // Batch write pembaruan Registry_Perusahaan sekaligus
     regSheet.getRange(2, 1, regRows.length, HEADERS_REGISTRY.length).setValues(regRows);
     PropertiesService.getScriptProperties().setProperty('LAST_MIGRATED_SCHEMA_VERSION', SCHEMA_VERSION);
-    invalidateRegistryCache_(null);
+    invalidateAllTenantCaches_(null, ['registry', 'dev']);
 
     return {
       success: true,

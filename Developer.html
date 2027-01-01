@@ -1,5 +1,6 @@
 <!-- ================================================================================ -->
 <!-- NAMA FILE: Developer.html (KONSOL SUPER ADMIN KAIKAI: DUMMY GENERATOR & MONITOR) -->
+<!-- VERSI: v15.0_UNIFIED_CORE (Tahap 2 Upgrade — Session Token & Schema Status)      -->
 <!-- ================================================================================ -->
 <div id="panel-developer-console" class="hidden space-y-5">
 
@@ -7,12 +8,13 @@
   <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
       <div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase">DEVELOPER CONSOLE</span>
-          <span class="text-xs font-mono text-slate-400">Vault & Storage Quota Protected</span>
+          <span id="dev-schema-badge" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-mono font-bold">v15.0_UNIFIED_CORE</span>
+          <span class="text-xs font-mono text-slate-400">Vault &amp; Storage Quota Protected</span>
         </div>
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Monitoring Perusahaan, Simulasi Dummy, Kuota & Database</h2>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Buat perusahaan dummy siap uji coba (4 Site, 10–20 karyawan acak/site, absensi Jan–Nov 2026 & mutasi bank lengkap).</p>
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Monitoring Perusahaan, Simulasi Dummy, Kuota &amp; Database</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Kelola seluruh tenant, masa aktif, kuota penyimpanan Drive, dan sinkronisasi cache lintas modul.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="openDevCreateDummyModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer">
@@ -65,10 +67,10 @@
       <table class="w-full text-left border-collapse text-xs sm:text-sm">
         <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
           <tr>
-            <th class="p-3">Perusahaan & Owner</th>
+            <th class="p-3">Perusahaan &amp; Owner</th>
             <th class="p-3">Rangkuman Data</th>
             <th class="p-3">Kapasitas Penyimpanan</th>
-            <th class="p-3">Aktivitas & Masa Aktif</th>
+            <th class="p-3">Aktivitas &amp; Masa Aktif</th>
             <th class="p-3 text-right">Aksi Manajemen DB</th>
           </tr>
         </thead>
@@ -90,8 +92,8 @@
           <i class="fa-solid fa-flask-vial"></i>
         </div>
         <div>
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Buat Perusahaan & Akun Dummy Simulasi</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis mengisi 4 database penuh (Jan–Nov 2026) & dapat dihapus kapan saja.</p>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Buat Perusahaan &amp; Akun Dummy Simulasi</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis mengisi 4 database penuh (Jan–Nov 2026) &amp; dapat dihapus kapan saja.</p>
         </div>
       </div>
       <button type="button" onclick="document.getElementById('modal-dev-dummy').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
@@ -129,7 +131,7 @@
       </div>
 
       <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs">
-        <p class="font-extrabold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-users-gear text-emerald-600 mr-1"></i> Akun & Cakupan Data Dummy yang Otomatis Dibuat:</p>
+        <p class="font-extrabold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-users-gear text-emerald-600 mr-1"></i> Akun &amp; Cakupan Data Dummy yang Otomatis Dibuat:</p>
         <div id="dev-dmy-preview-box" class="grid grid-cols-2 gap-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
           <span>• HRD: <b>demo01_hrd</b></span>
           <span>• Finance: <b>demo01_fin</b></span>
@@ -140,8 +142,8 @@
         </div>
         <ul class="text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 space-y-0.5 list-disc pl-4">
           <li><b>4 Project Site</b> aktif dengan masing-masing <b>12–18 karyawan nama acak</b> (total ±55–65 orang).</li>
-          <li><b>Presensi GPS & Keterlambatan</b> terisi penuh dari <b>Januari 2026 s/d November 2026</b> (Hadir, Telat, Lupa Pulang, Cuti, Alpha & Lembur).</li>
-          <li><b>Keuangan & Mutasi Bank</b> lengkap <b>11 Periode (2026-01 s/d 2026-11)</b>: Uang Masuk (Invoice & Mgmt Fee), Uang Keluar (Payroll, BPJS, Ops HO), Akrual PSAK 24 & Kasbon.</li>
+          <li><b>Presensi GPS &amp; Keterlambatan</b> terisi penuh dari <b>Januari 2026 s/d November 2026</b> (Hadir, Telat, Lupa Pulang, Cuti, Alpha &amp; Lembur).</li>
+          <li><b>Keuangan &amp; Mutasi Bank</b> lengkap <b>11 Periode (2026-01 s/d 2026-11)</b>: Uang Masuk, Uang Keluar, Akrual PSAK 24 &amp; Kasbon.</li>
         </ul>
       </div>
 
@@ -225,8 +227,27 @@
 <script>
   let devCompaniesList = [];
 
+  function getDevSessionToken() {
+    if (window.DB && window.DB.sessionToken) return String(window.DB.sessionToken);
+    if (window.AppSessionToken) return String(window.AppSessionToken);
+    try {
+      return String(sessionStorage.getItem('GAKA_SESSION_TOKEN') || '');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function devEscapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function initDeveloperConsole() {
-    if (window.DB.links && window.DB.links.sysFolderUrl) {
+    if (window.DB && window.DB.links && window.DB.links.sysFolderUrl) {
       const sysLink = document.getElementById('dev-link-sys-folder');
       if (sysLink) sysLink.href = window.DB.links.sysFolderUrl;
     }
@@ -239,7 +260,7 @@
         ownerName: 'Andi Ramadhan [DUMMY]',
         folderUrl: '#',
         dbManajemenUrl: '#',
-        schemaVersion: 'v14.7_TALENT_POOL_STORAGE',
+        schemaVersion: 'v15.0_UNIFIED_CORE',
         createdAt: '2026-11-21 10:00:00',
         expiredAt: '2026-12-21',
         isExpired: false,
@@ -259,20 +280,24 @@
 
     AppCore.setSyncIndicator('saving');
     google.script.run
-      .withSuccessHandler((res) => {
+      .withSuccessHandler(function (res) {
         AppCore.setSyncIndicator('synced');
         if (res && res.success) {
+          if (res.schemaVersion) {
+            const badge = document.getElementById('dev-schema-badge');
+            if (badge) badge.innerText = res.schemaVersion;
+          }
           devCompaniesList = res.companies || [];
           renderDeveloperCompaniesTable();
         } else {
-          AppNotify.toast('Gagal Memuat', res?.message || 'Tidak dapat mengambil data perusahaan.', 'error');
+          AppNotify.toast('Gagal Memuat', (res && res.message) || 'Tidak dapat mengambil data perusahaan.', 'error');
         }
       })
-      .withFailureHandler((err) => {
+      .withFailureHandler(function (err) {
         AppCore.setSyncIndicator('sandbox');
         AppNotify.toast('Error Server', String(err), 'error');
       })
-      .getDeveloperCompaniesSummary();
+      .getDeveloperCompaniesSummary(getDevSessionToken());
   }
 
   function renderDeveloperCompaniesTable() {
@@ -280,96 +305,100 @@
     if (!tbody) return;
 
     const totalCompanies = devCompaniesList.length;
-    const totalUsers = devCompaniesList.reduce((acc, c) => acc + (Number(c.totalUsers) || 0), 0);
-    const expiredCount = devCompaniesList.filter(c => c.isExpired).length;
+    const totalUsers = devCompaniesList.reduce(function (acc, c) { return acc + (Number(c.totalUsers) || 0); }, 0);
+    const expiredCount = devCompaniesList.filter(function (c) { return c.isExpired; }).length;
 
-    document.getElementById('dev-kpi-total-companies').innerText = `${totalCompanies} Perusahaan`;
-    document.getElementById('dev-kpi-total-users').innerText = `${totalUsers} Akun`;
-    document.getElementById('dev-kpi-expired-count').innerText = `${expiredCount} Perusahaan`;
+    document.getElementById('dev-kpi-total-companies').innerText = totalCompanies + ' Perusahaan';
+    document.getElementById('dev-kpi-total-users').innerText = totalUsers + ' Akun';
+    document.getElementById('dev-kpi-expired-count').innerText = expiredCount + ' Perusahaan';
 
     if (totalCompanies === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada perusahaan klien yang terdaftar di sistem. Klik <b>Buat Akun Dummy Simulasi</b> untuk menguji aplikasi.</td></tr>`;
+      tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada perusahaan klien yang terdaftar di sistem. Klik <b>Buat Akun Dummy Simulasi</b> untuk menguji aplikasi.</td></tr>';
       return;
     }
 
-    tbody.innerHTML = devCompaniesList.map(c => {
+    tbody.innerHTML = devCompaniesList.map(function (c) {
+      const safeId = devEscapeHtml(c.companyId);
+      const safeName = devEscapeHtml(c.companyName);
+      const safeOwnerName = devEscapeHtml(c.ownerName);
+      const safeOwnerUser = devEscapeHtml(c.ownerUsername);
+      const safeSchema = devEscapeHtml(c.schemaVersion || '-');
       const isDummy = String(c.companyName || '').toUpperCase().indexOf('DUMMY') !== -1;
+
       const dummyBadge = isDummy
-        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-extrabold">SIMULASI</span>`
+        ? '<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-extrabold">SIMULASI</span>'
         : '';
 
       const expBadge = c.isExpired
-        ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-mono font-bold text-xs">EXPIRED (${c.expiredAt})</span>`
-        : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono font-bold text-xs">${c.expiredAt}</span>`;
+        ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-mono font-bold text-xs">EXPIRED (' + devEscapeHtml(c.expiredAt) + ')</span>'
+        : '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono font-bold text-xs">' + devEscapeHtml(c.expiredAt) + '</span>';
 
       const pct = Math.min(100, Number(c.storagePercent) || 0);
       const barColor = c.storageIsFull || pct >= 90 ? 'bg-rose-600' : (pct >= 70 ? 'bg-amber-500' : 'bg-indigo-600');
+      const pctClass = c.storageIsFull ? 'text-rose-600' : 'text-indigo-600';
 
-      return `
-        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 align-top">
-          <td class="p-3.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded bg-office-soft text-office-accent font-mono text-xs font-bold">${c.companyId}</span>
-              ${dummyBadge}
-              <span class="font-extrabold text-slate-900 dark:text-white">${c.companyName}</span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Owner: <b>${c.ownerName}</b> (<span class="font-mono">${c.ownerUsername}</span>)</p>
-            <div class="flex items-center gap-2 mt-1.5">
-              <a href="${c.folderUrl}" target="_blank" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
-                <i class="fa-brands fa-google-drive mr-1"></i>Folder Drive
-              </a>
-              <span class="text-slate-300">•</span>
-              <a href="${c.dbManajemenUrl}" target="_blank" class="text-xs font-bold text-office-accent hover:underline">
-                <i class="fa-solid fa-table mr-1"></i>DB Master
-              </a>
-            </div>
-          </td>
-          <td class="p-3.5 text-xs">
-            <span class="block font-bold text-slate-800 dark:text-slate-200"><i class="fa-solid fa-users mr-1 text-office-accent"></i>${c.totalUsers} User Aktif</span>
-            <span class="block text-slate-500 dark:text-slate-400 mt-1"><i class="fa-solid fa-building-flag mr-1 text-emerald-500"></i>${c.totalProjects} Project Site</span>
-            <span class="block text-indigo-600 dark:text-indigo-400 font-semibold mt-1"><i class="fa-solid fa-user-tie mr-1"></i>${c.totalCandidates || 0} Kandidat Talent Pool</span>
-          </td>
-          <td class="p-3.5 text-xs min-w-[190px]">
-            <div class="flex items-center justify-between font-mono font-bold text-slate-800 dark:text-slate-200">
-              <span>${c.storageUsedMB} / ${c.storageLimitMB} MB</span>
-              <span class="${c.storageIsFull ? 'text-rose-600' : 'text-indigo-600'}">${pct}%</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1.5">
-              <div class="h-full ${barColor}" style="width:${pct}%"></div>
-            </div>
-            <button type="button" onclick="openDevStorageModal('${c.companyId}')" class="mt-2 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-hard-drive mr-1"></i> Atur Kuota Storage
-            </button>
-          </td>
-          <td class="p-3.5 text-xs">
-            <span class="font-mono font-bold text-slate-800 dark:text-slate-200 block">${c.lastLoginAt}</span>
-            <span class="text-slate-500 dark:text-slate-400 block mb-1.5">${c.lastLoginUser}</span>
-            ${expBadge}
-            <button type="button" onclick="openDevExpiryModal('${c.companyId}')" class="mt-1.5 block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-calendar-plus mr-1"></i> Atur Masa Aktif
-            </button>
-          </td>
-          <td class="p-3.5 text-right">
-            <div class="flex flex-col items-end gap-1.5">
-              <button type="button" onclick="confirmDevResetCompany('${c.companyId}')" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-broom"></i> Reset Bersih Data
-              </button>
-              <button type="button" onclick="confirmDevDeleteCompany('${c.companyId}')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-trash-can"></i> Hapus Permanen Folder
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
+      return (
+        '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 align-top">' +
+          '<td class="p-3.5">' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<span class="px-2 py-0.5 rounded bg-office-soft text-office-accent font-mono text-xs font-bold">' + safeId + '</span>' +
+              dummyBadge +
+              '<span class="font-extrabold text-slate-900 dark:text-white">' + safeName + '</span>' +
+            '</div>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Owner: <b>' + safeOwnerName + '</b> (<span class="font-mono">' + safeOwnerUser + '</span>)</p>' +
+            '<p class="text-[10px] font-mono text-slate-400 mt-0.5">Skema: ' + safeSchema + '</p>' +
+            '<div class="flex items-center gap-2 mt-1.5">' +
+              '<a href="' + devEscapeHtml(c.folderUrl) + '" target="_blank" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline"><i class="fa-brands fa-google-drive mr-1"></i>Folder Drive</a>' +
+              '<span class="text-slate-300">•</span>' +
+              '<a href="' + devEscapeHtml(c.dbManajemenUrl) + '" target="_blank" class="text-xs font-bold text-office-accent hover:underline"><i class="fa-solid fa-table mr-1"></i>DB Master</a>' +
+            '</div>' +
+          '</td>' +
+          '<td class="p-3.5 text-xs">' +
+            '<span class="block font-bold text-slate-800 dark:text-slate-200"><i class="fa-solid fa-users mr-1 text-office-accent"></i>' + Number(c.totalUsers || 0) + ' User Aktif</span>' +
+            '<span class="block text-slate-500 dark:text-slate-400 mt-1"><i class="fa-solid fa-building-flag mr-1 text-emerald-500"></i>' + Number(c.totalProjects || 0) + ' Project Site</span>' +
+            '<span class="block text-indigo-600 dark:text-indigo-400 font-semibold mt-1"><i class="fa-solid fa-user-tie mr-1"></i>' + Number(c.totalCandidates || 0) + ' Kandidat Talent Pool</span>' +
+          '</td>' +
+          '<td class="p-3.5 text-xs min-w-[190px]">' +
+            '<div class="flex items-center justify-between font-mono font-bold text-slate-800 dark:text-slate-200">' +
+              '<span>' + Number(c.storageUsedMB || 0) + ' / ' + Number(c.storageLimitMB || 100) + ' MB</span>' +
+              '<span class="' + pctClass + '">' + pct + '%</span>' +
+            '</div>' +
+            '<div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1.5">' +
+              '<div class="h-full ' + barColor + '" style="width:' + pct + '%"></div>' +
+            '</div>' +
+            '<button type="button" onclick="openDevStorageModal(\'' + safeId + '\')" class="mt-2 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold cursor-pointer">' +
+              '<i class="fa-solid fa-hard-drive mr-1"></i> Atur Kuota Storage' +
+            '</button>' +
+          '</td>' +
+          '<td class="p-3.5 text-xs">' +
+            '<span class="font-mono font-bold text-slate-800 dark:text-slate-200 block">' + devEscapeHtml(c.lastLoginAt) + '</span>' +
+            '<span class="text-slate-500 dark:text-slate-400 block mb-1.5">' + devEscapeHtml(c.lastLoginUser) + '</span>' +
+            expBadge +
+            '<button type="button" onclick="openDevExpiryModal(\'' + safeId + '\')" class="mt-1.5 block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">' +
+              '<i class="fa-solid fa-calendar-plus mr-1"></i> Atur Masa Aktif' +
+            '</button>' +
+          '</td>' +
+          '<td class="p-3.5 text-right">' +
+            '<div class="flex flex-col items-end gap-1.5">' +
+              '<button type="button" onclick="confirmDevResetCompany(\'' + safeId + '\')" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer">' +
+                '<i class="fa-solid fa-broom"></i> Reset Bersih Data' +
+              '</button>' +
+              '<button type="button" onclick="confirmDevDeleteCompany(\'' + safeId + '\')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">' +
+                '<i class="fa-solid fa-trash-can"></i> Hapus Permanen Folder' +
+              '</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>'
+      );
     }).join('');
   }
 
   function openDevCreateDummyModal() {
     const randNum = Math.floor(10 + Math.random() * 89);
-    document.getElementById('dev-dmy-comp-name').value = `PT Simulasi Karya ${randNum} [DUMMY]`;
-    document.getElementById('dev-dmy-owner-name').value = `Owner Simulasi ${randNum}`;
-    document.getElementById('dev-dmy-username').value = `demo${randNum}`;
-    document.getElementById('dev-dmy-password').value = `demo${randNum}`;
+    document.getElementById('dev-dmy-comp-name').value = 'PT Simulasi Karya ' + randNum + ' [DUMMY]';
+    document.getElementById('dev-dmy-owner-name').value = 'Owner Simulasi ' + randNum;
+    document.getElementById('dev-dmy-username').value = 'demo' + randNum;
+    document.getElementById('dev-dmy-password').value = 'demo' + randNum;
     document.getElementById('dev-dmy-days').value = 30;
     updateDummyUsernamePreview();
     document.getElementById('modal-dev-dummy').classList.remove('hidden');
@@ -380,14 +409,13 @@
     const p = raw.slice(0, 10) || 'sim';
     const box = document.getElementById('dev-dmy-preview-box');
     if (!box) return;
-    box.innerHTML = `
-      <span>• HRD: <b>${p}_hrd</b></span>
-      <span>• Finance: <b>${p}_fin</b></span>
-      <span>• Karyawan Site 1: <b>${p}_s1_01..</b></span>
-      <span>• Karyawan Site 2: <b>${p}_s2_..</b></span>
-      <span>• Karyawan Site 3: <b>${p}_s3_..</b></span>
-      <span>• Karyawan Site 4: <b>${p}_s4_..</b></span>
-    `;
+    box.innerHTML =
+      '<span>• HRD: <b>' + p + '_hrd</b></span>' +
+      '<span>• Finance: <b>' + p + '_fin</b></span>' +
+      '<span>• Karyawan Site 1: <b>' + p + '_s1_01..</b></span>' +
+      '<span>• Karyawan Site 2: <b>' + p + '_s2_..</b></span>' +
+      '<span>• Karyawan Site 3: <b>' + p + '_s3_..</b></span>' +
+      '<span>• Karyawan Site 4: <b>' + p + '_s4_..</b></span>';
   }
 
   function handleDevCreateDummy(e) {
@@ -410,9 +438,10 @@
       return;
     }
 
+    const token = getDevSessionToken();
     AppCore.setSyncIndicator('saving');
     google.script.run
-      .withSuccessHandler((res) => {
+      .withSuccessHandler(function (res) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Simulasi Sekarang';
         AppCore.setSyncIndicator('synced');
@@ -422,29 +451,30 @@
           AppNotify.toast('Akun Dummy Lengkap Siap!', res.message, 'success');
           initDeveloperConsole();
         } else {
-          AppNotify.toast('Gagal Membuat Dummy', res?.message || 'Terjadi kendala saat membuat data dummy.', 'error');
+          AppNotify.toast('Gagal Membuat Dummy', (res && res.message) || 'Terjadi kendala saat membuat data dummy.', 'error');
         }
       })
-      .withFailureHandler((err) => {
+      .withFailureHandler(function (err) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Simulasi Sekarang';
         AppCore.setSyncIndicator('sandbox');
         AppNotify.toast('Error Server', String(err), 'error');
       })
       .createDummyCompanySimulation({
-        companyName,
-        ownerName,
-        ownerUsername,
-        ownerPassword,
-        activeDays
-      });
+        companyName: companyName,
+        ownerName: ownerName,
+        ownerUsername: ownerUsername,
+        ownerPassword: ownerPassword,
+        activeDays: activeDays,
+        sessionToken: token
+      }, token);
   }
 
   function openDevExpiryModal(companyId) {
-    const comp = devCompaniesList.find(c => c.companyId === companyId);
+    const comp = devCompaniesList.find(function (c) { return c.companyId === companyId; });
     if (!comp) return;
     document.getElementById('dev-exp-company-id').value = comp.companyId;
-    document.getElementById('dev-exp-company-name').innerText = `${comp.companyId} — ${comp.companyName}`;
+    document.getElementById('dev-exp-company-name').innerText = comp.companyId + ' — ' + comp.companyName;
     document.getElementById('dev-exp-date-input').value = /^\d{4}-\d{2}-\d{2}$/.test(comp.expiredAt)
       ? comp.expiredAt
       : new Date().toISOString().slice(0, 10);
@@ -467,24 +497,24 @@
     if (!AppCore.isGAS) return;
     AppNotify.toast('Menyimpan Masa Aktif', 'Memperbarui tanggal kadaluarsa perusahaan...', 'info');
     google.script.run
-      .withSuccessHandler((res) => {
+      .withSuccessHandler(function (res) {
         if (res && res.success) {
           AppNotify.toast('Masa Aktif Diperbarui', res.message, 'success');
           initDeveloperConsole();
         } else {
-          AppNotify.toast('Gagal', res?.message || 'Tidak dapat menyimpan masa aktif.', 'error');
+          AppNotify.toast('Gagal', (res && res.message) || 'Tidak dapat menyimpan masa aktif.', 'error');
         }
       })
-      .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
-      .updateCompanyExpiryDate(companyId, newDate);
+      .withFailureHandler(function (err) { AppNotify.toast('Error', String(err), 'error'); })
+      .updateCompanyExpiryDate(companyId, newDate, getDevSessionToken());
   }
 
   function openDevStorageModal(companyId) {
-    const comp = devCompaniesList.find(c => c.companyId === companyId);
+    const comp = devCompaniesList.find(function (c) { return c.companyId === companyId; });
     if (!comp) return;
     document.getElementById('dev-str-company-id').value = comp.companyId;
-    document.getElementById('dev-str-company-name').innerText = `${comp.companyId} — ${comp.companyName}`;
-    document.getElementById('dev-str-current-usage').innerText = `Terpakai saat ini: ${comp.storageUsedMB} MB dari ${comp.storageLimitMB} MB (${comp.storagePercent}%)`;
+    document.getElementById('dev-str-company-name').innerText = comp.companyId + ' — ' + comp.companyName;
+    document.getElementById('dev-str-current-usage').innerText = 'Terpakai saat ini: ' + comp.storageUsedMB + ' MB dari ' + comp.storageLimitMB + ' MB (' + comp.storagePercent + '%)';
     document.getElementById('dev-str-limit-input').value = comp.storageLimitMB || 100;
     document.getElementById('modal-dev-storage').classList.remove('hidden');
   }
@@ -502,68 +532,68 @@
     if (!AppCore.isGAS) return;
     AppNotify.toast('Menyimpan Kuota Storage', 'Memperbarui batas penyimpanan perusahaan...', 'info');
     google.script.run
-      .withSuccessHandler((res) => {
+      .withSuccessHandler(function (res) {
         if (res && res.success) {
           AppNotify.toast('Kuota Storage Diperbarui', res.message, 'success');
           initDeveloperConsole();
         } else {
-          AppNotify.toast('Gagal', res?.message || 'Tidak dapat memperbarui kapasitas penyimpanan.', 'error');
+          AppNotify.toast('Gagal', (res && res.message) || 'Tidak dapat memperbarui kapasitas penyimpanan.', 'error');
         }
       })
-      .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
-      .updateCompanyStorageLimit(companyId, limitMB);
+      .withFailureHandler(function (err) { AppNotify.toast('Error', String(err), 'error'); })
+      .updateCompanyStorageLimit(companyId, limitMB, getDevSessionToken());
   }
 
   function confirmDevResetCompany(companyId) {
-    const comp = devCompaniesList.find(c => c.companyId === companyId);
+    const comp = devCompaniesList.find(function (c) { return c.companyId === companyId; });
     if (!comp) return;
 
     AppNotify.confirm({
-      title: `Reset Bersih Data "${comp.companyName}"?`,
+      title: 'Reset Bersih Data "' + comp.companyName + '"?',
       message: 'Seluruh data project, roster, karyawan non-Owner, talent pool, log absensi, cuti, dan keuangan perusahaan ini akan dikosongkan ke kondisi awal. Folder Drive & akun login Owner tetap utuh.',
       confirmText: 'Ya, Reset Bersih Data',
       danger: true,
-      onConfirm: () => {
+      onConfirm: function () {
         if (!AppCore.isGAS) return;
-        AppNotify.toast('Mereset Database', `Membersihkan data operasional ${comp.companyName}...`, 'info');
+        AppNotify.toast('Mereset Database', 'Membersihkan data operasional ' + comp.companyName + '...', 'info');
         google.script.run
-          .withSuccessHandler((res) => {
+          .withSuccessHandler(function (res) {
             if (res && res.success) {
               AppNotify.toast('Reset Berhasil', res.message, 'success');
               initDeveloperConsole();
             } else {
-              AppNotify.toast('Reset Gagal', res?.message || 'Terjadi kendala saat reset.', 'error');
+              AppNotify.toast('Reset Gagal', (res && res.message) || 'Terjadi kendala saat reset.', 'error');
             }
           })
-          .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
-          .resetCompanyDatabaseClean(companyId);
+          .withFailureHandler(function (err) { AppNotify.toast('Error', String(err), 'error'); })
+          .resetCompanyDatabaseClean(companyId, getDevSessionToken());
       }
     });
   }
 
   function confirmDevDeleteCompany(companyId) {
-    const comp = devCompaniesList.find(c => c.companyId === companyId);
+    const comp = devCompaniesList.find(function (c) { return c.companyId === companyId; });
     if (!comp) return;
 
     AppNotify.confirm({
-      title: `Hapus Permanen "${comp.companyName}"?`,
+      title: 'Hapus Permanen "' + comp.companyName + '"?',
       message: 'PERINGATAN KERAS: Seluruh Folder Perusahaan beserta 4 File Database di Google Drive dan akun Owner di pusat akan dihapus utuh tanpa tersisa!',
       confirmText: 'Ya, Hapus Permanen Utuh',
       danger: true,
-      onConfirm: () => {
+      onConfirm: function () {
         if (!AppCore.isGAS) return;
-        AppNotify.toast('Menghapus Perusahaan', `Menghapus folder Drive & registry ${comp.companyName}...`, 'warning');
+        AppNotify.toast('Menghapus Perusahaan', 'Menghapus folder Drive & registry ' + comp.companyName + '...', 'warning');
         google.script.run
-          .withSuccessHandler((res) => {
+          .withSuccessHandler(function (res) {
             if (res && res.success) {
               AppNotify.toast('Perusahaan Dihapus', res.message, 'success');
               initDeveloperConsole();
             } else {
-              AppNotify.toast('Gagal Menghapus', res?.message || 'Terjadi kendala saat menghapus.', 'error');
+              AppNotify.toast('Gagal Menghapus', (res && res.message) || 'Terjadi kendala saat menghapus.', 'error');
             }
           })
-          .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
-          .deleteCompanyPermanently(companyId);
+          .withFailureHandler(function (err) { AppNotify.toast('Error', String(err), 'error'); })
+          .deleteCompanyPermanently(companyId, getDevSessionToken());
       }
     });
   }
