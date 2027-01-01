@@ -149,6 +149,7 @@
               <option value="HADIR">HADIR (Tepat Waktu)</option>
               <option value="TERLAMBAT">TERLAMBAT</option>
               <option value="PULANG_AWAL">PULANG LEBIH AWAL</option>
+              <option value="ABSEN_OFF">ABSEN (HARI OFF / LIBUR)</option>
             </select>
             <select id="filter-pres-worktype" onchange="onPresensiDetailFilterChange()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
               <option value="ALL">Semua Kategori</option>
@@ -386,7 +387,7 @@
           <i class="fa-solid fa-circle-notch fa-spin text-2xl text-sky-400"></i>
           <span>Memuat foto...</span>
         </div>
-        <img id="pres-photo-modal-img" src="" alt="Bukti Foto Presensi" class="hidden max-w-full max-h-[65vh] object-contain select-none" onload="handlePresensiModalImgLoad()" onerror="handlePresensiModalImgError(this)">
+        <img id="pres-photo-modal-img" src="" referrerpolicy="no-referrer" alt="Bukti Foto Presensi" class="hidden max-w-full max-h-[65vh] object-contain select-none" onload="handlePresensiModalImgLoad()" onerror="handlePresensiModalImgError(this)">
         <div id="pres-photo-modal-error" class="hidden flex flex-col items-center justify-center text-center gap-2 p-6 text-slate-300 text-xs">
           <i class="fa-solid fa-image-slash text-3xl text-amber-400"></i>
           <p class="font-bold text-white">Pratinjau foto tidak dapat dimuat langsung.</p>
@@ -496,13 +497,28 @@
     return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId);
   }
 
+  function getDriveUcViewUrl(rawUrl) {
+    const fileId = extractDriveFileId(rawUrl);
+    if (!fileId) return String(rawUrl || '').trim();
+    return 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(fileId);
+  }
+
   function handlePresensiThumbError(imgEl) {
     if (!imgEl) return;
     const fb = imgEl.getAttribute('data-fallback') || '';
+    const raw = imgEl.getAttribute('data-raw-url') || fb || imgEl.src;
     if (fb && imgEl.getAttribute('data-tried-fb') !== '1') {
       imgEl.setAttribute('data-tried-fb', '1');
       imgEl.src = fb;
       return;
+    }
+    if (imgEl.getAttribute('data-tried-uc') !== '1') {
+      imgEl.setAttribute('data-tried-uc', '1');
+      const ucUrl = getDriveUcViewUrl(raw);
+      if (ucUrl && ucUrl !== imgEl.src) {
+        imgEl.src = ucUrl;
+        return;
+      }
     }
     imgEl.style.display = 'none';
   }
@@ -519,10 +535,19 @@
   function handlePresensiModalImgError(imgEl) {
     if (!imgEl) return;
     const fb = imgEl.getAttribute('data-fallback') || '';
+    const raw = (window.presensiState && window.presensiState.activeModalPhoto && window.presensiState.activeModalPhoto.photoUrl) || fb || imgEl.src;
     if (fb && imgEl.getAttribute('data-tried-fb') !== '1') {
       imgEl.setAttribute('data-tried-fb', '1');
       imgEl.src = fb;
       return;
+    }
+    if (imgEl.getAttribute('data-tried-uc') !== '1') {
+      imgEl.setAttribute('data-tried-uc', '1');
+      const ucUrl = getDriveUcViewUrl(raw);
+      if (ucUrl && ucUrl !== imgEl.src) {
+        imgEl.src = ucUrl;
+        return;
+      }
     }
     const loadEl = document.getElementById('pres-photo-modal-loading');
     const errEl = document.getElementById('pres-photo-modal-error');
@@ -580,6 +605,7 @@
     if (imgEl) {
       imgEl.classList.add('hidden');
       imgEl.setAttribute('data-tried-fb', '0');
+      imgEl.setAttribute('data-tried-uc', '0');
       imgEl.setAttribute('data-fallback', getDriveFallbackUrl(opts.photoUrl));
       imgEl.src = getDriveThumbnailUrl(opts.photoUrl, 1200);
     }
@@ -686,7 +712,7 @@
         timeLabel: cleanIn ? `Masuk ${cleanIn} (${l.inDistM || 0}m)` : 'Absen Masuk'
       }));
       inHtml = `<button type="button" data-photo-payload="${payloadIn}" onclick="openPresensiPhotoFromEl(this)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] cursor-pointer transition">
-        <img src="${escapeHtmlSafe(thumbIn)}" data-fallback="${escapeHtmlSafe(fbIn)}" onerror="handlePresensiThumbError(this)" alt="Foto IN" class="w-5 h-5 rounded object-cover border border-emerald-300 dark:border-emerald-700 shrink-0">
+        <img src="${escapeHtmlSafe(thumbIn)}" referrerpolicy="no-referrer" data-fallback="${escapeHtmlSafe(fbIn)}" data-raw-url="${escapeHtmlSafe(l.inPhotoUrl)}" onerror="handlePresensiThumbError(this)" alt="Foto IN" class="w-5 h-5 rounded object-cover border border-emerald-300 dark:border-emerald-700 shrink-0">
         <span>Foto IN</span>
       </button>`;
     } else {
@@ -708,7 +734,7 @@
         timeLabel: cleanOut ? `Pulang ${cleanOut} (${l.outDistM || 0}m)` : 'Absen Pulang'
       }));
       outHtml = `<button type="button" data-photo-payload="${payloadOut}" onclick="openPresensiPhotoFromEl(this)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/70 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-bold text-[11px] cursor-pointer transition">
-        <img src="${escapeHtmlSafe(thumbOut)}" data-fallback="${escapeHtmlSafe(fbOut)}" onerror="handlePresensiThumbError(this)" alt="Foto OUT" class="w-5 h-5 rounded object-cover border border-amber-300 dark:border-amber-700 shrink-0">
+        <img src="${escapeHtmlSafe(thumbOut)}" referrerpolicy="no-referrer" data-fallback="${escapeHtmlSafe(fbOut)}" data-raw-url="${escapeHtmlSafe(l.outPhotoUrl)}" onerror="handlePresensiThumbError(this)" alt="Foto OUT" class="w-5 h-5 rounded object-cover border border-amber-300 dark:border-amber-700 shrink-0">
         <span>Foto OUT</span>
       </button>`;
     } else {

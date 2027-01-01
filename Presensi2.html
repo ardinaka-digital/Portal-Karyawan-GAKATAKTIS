@@ -160,9 +160,12 @@
               <p id="emp-pres-countdown-label" class="text-xs font-extrabold mt-2.5 tracking-wide uppercase">Posisikan wajah, memotret otomatis...</p>
             </div>
 
-            <div id="emp-pres-camera-placeholder" class="text-center p-4 text-slate-400 text-xs space-y-2">
-              <i class="fa-solid fa-camera-retro text-2xl text-slate-500"></i>
-              <p>Klik <b>Absen Masuk</b> atau <b>Absen Pulang</b> — kamera otomatis menyala, memotret & menyimpan presensi.</p>
+            <div id="emp-pres-camera-placeholder" class="text-center p-4 text-slate-300 text-xs space-y-3">
+              <i class="fa-solid fa-camera-retro text-3xl text-emerald-400 block"></i>
+              <p id="emp-pres-camera-placeholder-text">Klik tombol di bawah untuk mengambil foto selfie langsung dari kamera perangkat Anda.</p>
+              <label for="emp-pres-camera-file-fallback" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer shadow-md transition">
+                <i class="fa-solid fa-camera"></i> Ambil Foto Selfie (Kamera HP)
+              </label>
             </div>
           </div>
           <input type="file" id="emp-pres-camera-file-fallback" accept="image/*" capture="user" class="hidden">
@@ -603,7 +606,13 @@
     let canIn = false;
     let inReason = '';
     if (sh.id === 'OFF') {
-      inReason = 'Hari ini jadwal libur (OFF)';
+      if (hasClockedIn) {
+        canIn = false;
+        inReason = `Sudah absen masuk di Hari OFF (${formatCleanTimeWIB(myLog.clockIn)} WIB)`;
+      } else {
+        canIn = true;
+        inReason = 'Hari OFF / Libur — absen tetap dibuka (tercatat sebagai ABSEN_OFF)';
+      }
     } else if (hasClockedIn) {
       inReason = `Sudah absen masuk (${formatCleanTimeWIB(myLog.clockIn)} WIB)`;
     } else if (nowMin < inOpenMin) {
@@ -621,7 +630,15 @@
     const earlyOutMin = isEarlyOut ? Math.max(0, sEnd - nowMin) : 0;
 
     if (sh.id === 'OFF') {
-      outReason = 'Hari ini jadwal libur (OFF)';
+      if (!hasClockedIn) {
+        canOut = false;
+        outReason = 'Absen masuk terlebih dahulu (Hari OFF / Libur)';
+      } else {
+        canOut = true;
+        outReason = hasClockedOut
+          ? 'Dapat memperbarui jam pulang terakhir (Hari OFF)'
+          : 'Hari OFF / Libur — absen pulang dibuka (tercatat ABSEN_OFF)';
+      }
     } else if (!hasClockedIn) {
       outReason = 'Wajib melakukan Absen Masuk terlebih dahulu';
     } else if (nowMin < outOpenMin) {
@@ -639,7 +656,11 @@
 
     return {
       canIn, canOut, hasClockedIn, hasClockedOut,
-      isEarlyOut, earlyOutMin, inWindowText, outWindowText, inReason, outReason
+      isEarlyOut: sh.id === 'OFF' ? false : isEarlyOut,
+      earlyOutMin: sh.id === 'OFF' ? 0 : earlyOutMin,
+      inWindowText: sh.id === 'OFF' ? '00:00 - 23:59 (OFF)' : inWindowText,
+      outWindowText: sh.id === 'OFF' ? '00:00 - 23:59 (OFF)' : outWindowText,
+      inReason, outReason
     };
   }
 
@@ -1277,6 +1298,7 @@
       window.presensiState.cameraStream = stream;
       video.srcObject = stream;
       video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
       video.muted = true;
 
       await new Promise((resolve) => {
@@ -1308,11 +1330,19 @@
     if (camRes.ok) {
       AppNotify.toast('Kamera Aktif', 'Kamera depan berhasil terhubung dan siap digunakan.', 'success');
     } else {
-      empCloseMobileCameraModal();
+      const video = document.getElementById('emp-pres-camera-video');
+      const placeholder = document.getElementById('emp-pres-camera-placeholder');
+      const phText = document.getElementById('emp-pres-camera-placeholder-text');
+      if (video) video.classList.add('hidden');
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (phText) {
+        phText.innerText = 'Live kamera dibatasi browser/iframe. Saat absen (atau ketuk tombol hijau di bawah), sistem otomatis memakai kamera bawaan perangkat.';
+      }
+      empOpenMobileCameraModal();
       AppNotify.toast(
-        'Akses Kamera Terbatas',
-        'Browser/iframe membatasi live kamera. Saat klik Absen, sistem otomatis menggunakan kamera bawaan HP Anda.',
-        'warning'
+        'Gunakan Kamera Perangkat',
+        'Kamera bawaan perangkat tetap bisa dipakai melalui tombol Ambil Foto Selfie.',
+        'info'
       );
     }
   };
@@ -1367,21 +1397,67 @@
     return new Promise((resolve) => {
       const fileInp = document.getElementById('emp-pres-camera-file-fallback');
       if (!fileInp) { resolve(''); return; }
+
+      let settled = false;
+      const done = (val) => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('focus', onFocusCancel);
+        empCloseMobileCameraModal();
+        resolve(val);
+      };
+
+      const onFocusCancel = () => {
+        // Beri jeda singkat agar onchange tetap sempat jalan jika user memilih foto
+        setTimeout(() => {
+          if (!settled && (!fileInp.files || fileInp.files.length === 0)) {
+            done('');
+          }
+        }, 700);
+      };
+
       fileInp.value = '';
       fileInp.onchange = () => {
         const file = fileInp.files && fileInp.files[0];
-        if (!file) { resolve(''); return; }
+        if (!file) { done(''); return; }
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
-          img.onload = () => resolve(empApplyWatermarkToImageSource(img, img.width, img.height, watermarkHeader));
-          img.onerror = () => resolve('');
+          img.onload = () => done(empApplyWatermarkToImageSource(img, img.width, img.height, watermarkHeader));
+          img.onerror = () => done('');
           img.src = reader.result;
         };
-        reader.onerror = () => resolve('');
+        reader.onerror = () => done('');
         reader.readAsDataURL(file);
       };
-      fileInp.click();
+
+      // Tampilkan modal kamera dengan tombol <label> asli agar tetap aman di iOS, Android & GitHub Pages
+      const video = document.getElementById('emp-pres-camera-video');
+      const snap = document.getElementById('emp-pres-camera-snapshot');
+      const placeholder = document.getElementById('emp-pres-camera-placeholder');
+      const phText = document.getElementById('emp-pres-camera-placeholder-text');
+      if (video) video.classList.add('hidden');
+      if (snap) snap.classList.add('hidden');
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (phText) {
+        phText.innerText = 'Live kamera dibatasi browser. Ketuk tombol hijau di bawah untuk langsung mengambil selfie dari kamera perangkat.';
+      }
+      empOpenMobileCameraModal();
+
+      // Pastikan tombol tutup modal ikut membatalkan promise
+      const modalWrap = document.getElementById('emp-pres-camera-modal-wrap');
+      if (modalWrap) {
+        const cancelWatcher = setInterval(() => {
+          if (settled) { clearInterval(cancelWatcher); return; }
+          if (modalWrap.classList.contains('hidden')) {
+            clearInterval(cancelWatcher);
+            done('');
+          }
+        }, 300);
+      }
+
+      window.addEventListener('focus', onFocusCancel, { once: true });
+      try { fileInp.click(); } catch (e) {}
     });
   }
 
@@ -1480,10 +1556,9 @@
       if (camRes.ok) {
         photoBase64 = await empRunCountdownAndAutoCapture(watermarkHeader);
       } else {
-        empCloseMobileCameraModal();
         AppNotify.toast(
           'Gunakan Kamera Perangkat',
-          'Browser membatasi kamera langsung. Silakan ambil foto dari kamera HP Anda.',
+          'Browser/iframe membatasi live kamera. Ketuk tombol hijau untuk ambil foto selfie dari kamera HP Anda.',
           'info'
         );
         photoBase64 = await empCaptureSelfieViaNativeFallback(watermarkHeader);

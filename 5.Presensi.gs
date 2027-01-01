@@ -1101,14 +1101,11 @@ function submitGpsAttendance(payload) {
     }
 
     if (actionType === 'IN') {
-      if (ctx.activeShiftId === 'OFF') {
-        return { success: false, message: 'Hari ini adalah jadwal libur (OFF). Gunakan pengajuan Lembur (OT) jika bekerja di hari libur.' };
-      }
-
+      const isOffDay = (ctx.activeShiftId === 'OFF');
       const winEval = evaluateServerAttendanceWindow_(ctx.activeShift, nowMinutes, false);
 
-      // 1. Validasi Jendela Waktu Absen Masuk: [start - spareHours, start + spareHours]
-      if (winEval.adjNow < winEval.inOpenMin || winEval.adjNow > winEval.inCloseMin) {
+      // 1. Validasi Jendela Waktu Absen Masuk (kecuali hari OFF / Libur: tetap dibuka agar tercatat)
+      if (!isOffDay && (winEval.adjNow < winEval.inOpenMin || winEval.adjNow > winEval.inCloseMin)) {
         return {
           success: false,
           message: 'Absen Masuk hanya dibuka pada pukul ' + winEval.inOpenLabel + ' - ' + winEval.inCloseLabel + ' WIB.'
@@ -1141,16 +1138,20 @@ function submitGpsAttendance(payload) {
         companyId
       );
 
-      const isShifterPending = (ctx.userProfile && ctx.userProfile.workType === 'SHIFTER' && ctx.scheduleSource !== 'DAILY_SCHEDULE');
+      const isShifterPending = !isOffDay && (ctx.userProfile && ctx.userProfile.workType === 'SHIFTER' && ctx.scheduleSource !== 'DAILY_SCHEDULE');
       const toleranceMin = Number(ctx.activeShift.lateToleranceMin) || 0;
       const rawDiffMin = winEval.adjNow - winEval.sStart;
-      const lateMin = isShifterPending ? 0 : (rawDiffMin > toleranceMin ? rawDiffMin : 0);
-      const statusLabel = isShifterPending ? 'PENDING_SHIFT' : (lateMin > 0 ? 'TERLAMBAT' : 'HADIR');
+      const lateMin = (isOffDay || isShifterPending) ? 0 : (rawDiffMin > toleranceMin ? rawDiffMin : 0);
+      const statusLabel = isOffDay
+        ? 'ABSEN_OFF'
+        : (isShifterPending ? 'PENDING_SHIFT' : (lateMin > 0 ? 'TERLAMBAT' : 'HADIR'));
       const logId = 'ATT-' + todayStr.replace(/-/g, '') + '-' + String(lastRow).padStart(4, '0');
       const baseNote = notes || ('Titik: ' + matchedPoint.label);
-      const inNotes = isShifterPending
-        ? ('[PENDING_SHIFT] Menunggu Penyesuaian Shift oleh PIC/HRD | ' + baseNote)
-        : (lateMin > 0 ? ('Terlambat (' + lateMin + ' mnt) | ' + baseNote) : baseNote);
+      const inNotes = isOffDay
+        ? ('[ABSEN_OFF] Absen pada Hari OFF / Libur | ' + baseNote)
+        : (isShifterPending
+          ? ('[PENDING_SHIFT] Menunggu Penyesuaian Shift oleh PIC/HRD | ' + baseNote)
+          : (lateMin > 0 ? ('Terlambat (' + lateMin + ' mnt) | ' + baseNote) : baseNote));
 
       const newRow = [
         logId, todayStr, username, userFullName, project.id, ctx.activeShiftId,
@@ -1171,7 +1172,7 @@ function submitGpsAttendance(payload) {
       return {
         success: true,
         photoUrl: photoUrl,
-        message: 'Absen Masuk (' + ctx.activeShift.name + ') berhasil di "' + matchedPoint.label + '" (' + minDistance + 'm).' + (lateMin > 0 ? ' Terlambat ' + lateMin + ' menit.' : ' Tepat waktu!')
+        message: 'Absen Masuk (' + (isOffDay ? 'Hari OFF / Libur' : ctx.activeShift.name) + ') berhasil di "' + matchedPoint.label + '" (' + minDistance + 'm).' + (isOffDay ? ' Tercatat sebagai ABSEN_OFF.' : (lateMin > 0 ? ' Terlambat ' + lateMin + ' menit.' : ' Tepat waktu!'))
       };
     } else if (actionType === 'OUT_CROSSDAY') {
       if (yesterdayClosedCandidate && !yesterdayOpenCandidate) {
@@ -1298,10 +1299,11 @@ function submitGpsAttendance(payload) {
         return { success: false, message: 'Anda belum melakukan Absen Masuk untuk sesi shift aktif hari ini.' };
       }
 
+      const isOutOffDay = (targetCandidate.shiftId === 'OFF') || (String(targetCandidate.data[18] || '').toUpperCase() === 'ABSEN_OFF');
       const winEval = evaluateServerAttendanceWindow_(targetShiftObj, nowMinutes, false);
 
-      // Validasi Jendela Waktu Absen Pulang: [end - 2*spareHours, end + spareHours]
-      if (winEval.adjNow < winEval.outOpenMin || winEval.adjNow > winEval.outCloseMin) {
+      // Validasi Jendela Waktu Absen Pulang (kecuali hari OFF / Libur: tetap dibuka)
+      if (!isOutOffDay && (winEval.adjNow < winEval.outOpenMin || winEval.adjNow > winEval.outCloseMin)) {
         return {
           success: false,
           message: 'Absen Pulang hanya dapat dilakukan pada pukul ' + winEval.outOpenLabel + ' - ' + winEval.outCloseLabel + ' WIB.'
@@ -1318,12 +1320,12 @@ function submitGpsAttendance(payload) {
         companyId
       );
 
-      const overtimeMin = Math.max(0, winEval.adjNow - winEval.sEnd);
-      const earlyOutMin = winEval.isEarlyOut ? winEval.earlyOutMin : 0;
+      const overtimeMin = isOutOffDay ? 0 : Math.max(0, winEval.adjNow - winEval.sEnd);
+      const earlyOutMin = isOutOffDay ? 0 : (winEval.isEarlyOut ? winEval.earlyOutMin : 0);
       const prevLateMin = Number(targetCandidate.data[16]) || 0;
 
-      let updatedStatus = prevLateMin > 0 ? 'TERLAMBAT' : 'HADIR';
-      if (earlyOutMin > 0) {
+      let updatedStatus = isOutOffDay ? 'ABSEN_OFF' : (prevLateMin > 0 ? 'TERLAMBAT' : 'HADIR');
+      if (!isOutOffDay && earlyOutMin > 0) {
         updatedStatus = prevLateMin > 0 ? 'TERLAMBAT & PULANG AWAL' : 'PULANG LEBIH AWAL';
       }
 
