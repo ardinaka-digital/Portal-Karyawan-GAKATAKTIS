@@ -242,13 +242,13 @@
         </h2>
       </div>
       <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-        Seluruh jadwal absensi GPS pekerja <b>SHIFTER</b> mengacu langsung ke tabel kalender harian di bawah. Gunakan tombol <b>Generator Pola Mingguan</b> untuk mengisi satu bulan dalam sekali klik.
+        Seluruh jadwal absensi GPS pekerja <b>SHIFTER</b> mengacu langsung ke tabel kalender harian di bawah. Gunakan tombol <b>Acak Shifter Otomatis</b> untuk pembagian shift adil per site tanpa bentrok jam kerja.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button type="button" id="btn-open-weekly-generator" onclick="openModalShifterWeeklyGenerator()" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Generator Pola Mingguan
+      <button type="button" id="btn-open-weekly-generator" onclick="autoRandomizeShifterFairly()" class="px-3.5 py-2 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer" title="Acak jadwal otomatis &amp; adil hanya dari Master Shift site ini (anti-tabrakan jam)">
+        <i class="fa-solid fa-shuffle text-amber-400"></i> Acak Shifter Otomatis
       </button>
       <button type="button" id="btn-save-shifter-schedules" onclick="saveShifterDailySchedules()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
         <i class="fa-solid fa-floppy-disk"></i> Simpan Jadwal Shifter
@@ -264,7 +264,7 @@
     </div>
     <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
       <span class="w-6 h-6 rounded-full bg-amber-600 text-white font-extrabold flex items-center justify-center shrink-0">2</span>
-      <span class="text-slate-700 dark:text-slate-200">Klik <b>Generator Pola Mingguan</b> untuk isi otomatis, lalu sesuaikan jika ada tukar shift.</span>
+      <span class="text-slate-700 dark:text-slate-200">Klik <b>Acak Shifter Otomatis</b> (adil &amp; anti-tabrakan jam dari Master Shift site), lalu sesuaikan bila perlu.</span>
     </div>
     <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
       <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center shrink-0">3</span>
@@ -2106,6 +2106,163 @@
     return list;
   }
 
+  function parseHHMMToMin_(hhmm) {
+    const parts = String(hhmm || '').split(':');
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (isNaN(h) || isNaN(m)) return -1;
+    return h * 60 + m;
+  }
+
+  function hasOvernightShiftClash_(prevShiftObj, nextShiftObj) {
+    if (!prevShiftObj || !nextShiftObj) return false;
+    if (prevShiftObj.id === 'OFF' || nextShiftObj.id === 'OFF') return false;
+    const pStart = parseHHMMToMin_(prevShiftObj.start);
+    const pEnd = parseHHMMToMin_(prevShiftObj.end);
+    const nStart = parseHHMMToMin_(nextShiftObj.start);
+    if (pStart < 0 || pEnd < 0 || nStart < 0) return false;
+    // Shift sebelumnya hanya berpotensi tabrakan dengan hari berikutnya jika lintas hari (pEnd <= pStart)
+    if (pEnd > pStart) return false;
+    // Tabrakan fisik terjadi jika jam masuk hari berikutnya < jam pulang shift lintas hari kemarin
+    return nStart < pEnd;
+  }
+
+  function detectShiftTimeClashes_(chosenWorkers, dates) {
+    const shiftLookup = {};
+    (window.DB.shifts || []).forEach(s => { shiftLookup[s.id] = s; });
+    const clashes = [];
+    chosenWorkers.forEach(w => {
+      const dr = w.dailyRoster || {};
+      for (let i = 1; i < dates.length; i++) {
+        const prevIso = dates[i - 1].iso;
+        const currIso = dates[i].iso;
+        const prevId = dr[prevIso] || 'OFF';
+        const currId = dr[currIso] || 'OFF';
+        if (prevId === 'OFF' || currId === 'OFF') continue;
+        const pObj = shiftLookup[prevId];
+        const cObj = shiftLookup[currId];
+        if (hasOvernightShiftClash_(pObj, cObj)) {
+          clashes.push({
+            username: w.username,
+            name: w.name || w.username,
+            prevDate: prevIso,
+            currDate: currIso,
+            prevLabel: `${pObj.name} (${pObj.start}-${pObj.end})`,
+            currLabel: `${cObj.name} (${cObj.start}-${cObj.end})`
+          });
+        }
+      }
+    });
+    return clashes;
+  }
+
+  function autoRandomizeShifterFairly() {
+    if (!shifterSchedulerSiteId) {
+      AppNotify.toast('Site Belum Dipilih', 'Pilih Site terlebih dahulu sebelum mengacak jadwal.', 'warning');
+      return;
+    }
+    const chosenWorkers = (window.DB.users || []).filter(u => selectedShifterUsernames.includes(u.username));
+    if (chosenWorkers.length === 0) {
+      AppNotify.toast('Pekerja Belum Dipilih', 'Centang minimal 1 pekerja Shifter terlebih dahulu.', 'warning');
+      return;
+    }
+    const startVal = document.getElementById('shifter-period-start')?.value;
+    const endVal = document.getElementById('shifter-period-end')?.value;
+    const dates = generateDateRangeArray(startVal, endVal);
+    if (dates.length === 0) {
+      AppNotify.toast('Rentang Tanggal Kosong', 'Isi tanggal mulai dan tanggal akhir terlebih dahulu.', 'warning');
+      return;
+    }
+
+    // HANYA membaca Master Shift milik site aktif (fallback GLOBAL jika site belum punya clone)
+    const allShifts = Array.isArray(window.DB.shifts) ? window.DB.shifts : [];
+    const siteOwnShifts = allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === shifterSchedulerSiteId);
+    const activeShifts = siteOwnShifts.length > 0
+      ? siteOwnShifts
+      : allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === 'GLOBAL');
+
+    if (activeShifts.length === 0) {
+      AppNotify.toast('Master Shift Kosong', 'Tambahkan minimal 1 tipe shift di Master Shift site ini.', 'warning');
+      return;
+    }
+
+    const shiftLookup = {};
+    activeShifts.forEach(s => { shiftLookup[s.id] = s; });
+
+    // Counter proporsional agar pembagian shift & OFF adil merata untuk semua pekerja terpilih
+    const totalCount = {};
+    const perShiftCount = {};
+    chosenWorkers.forEach(w => {
+      totalCount[w.username] = 0;
+      perShiftCount[w.username] = {};
+      activeShifts.forEach(s => { perShiftCount[w.username][s.id] = 0; });
+      if (!w.dailyRoster) w.dailyRoster = {};
+    });
+
+    // Helper shuffle Fisher-Yates
+    const shuffleArr = (arr) => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    };
+
+    const assignedPrevDay = {};
+    let clashAvoided = 0;
+
+    dates.forEach((d, dayIdx) => {
+      // Buat pool slot proporsional hari ini (minimal 1 per shift, atau ulang jika orang > shift)
+      const dayPool = [];
+      for (let wi = 0; wi < chosenWorkers.length; wi++) {
+        dayPool.push(activeShifts[wi % activeShifts.length].id);
+      }
+      const shuffledWorkers = shuffleArr(chosenWorkers);
+      const remainingPool = shuffleArr(dayPool);
+
+      shuffledWorkers.forEach(w => {
+        const prevShiftId = dayIdx > 0 ? assignedPrevDay[w.username] : null;
+        const prevShiftObj = prevShiftId && prevShiftId !== 'OFF' ? shiftLookup[prevShiftId] : null;
+
+        // Urutkan kandidat slot: anti-tabrakan dulu, lalu paling sedikit pernah didapat pekerja ini
+        let bestIdx = -1;
+        let bestScore = Infinity;
+        for (let pi = 0; pi < remainingPool.length; pi++) {
+          const candId = remainingPool[pi];
+          const candObj = shiftLookup[candId];
+          if (hasOvernightShiftClash_(prevShiftObj, candObj)) continue;
+          const score = (perShiftCount[w.username][candId] || 0) * 10 + Math.random();
+          if (score < bestScore) {
+            bestScore = score;
+            bestIdx = pi;
+          }
+        }
+
+        let chosenId = 'OFF';
+        if (bestIdx !== -1) {
+          chosenId = remainingPool.splice(bestIdx, 1)[0];
+          perShiftCount[w.username][chosenId] = (perShiftCount[w.username][chosenId] || 0) + 1;
+          totalCount[w.username] = (totalCount[w.username] || 0) + 1;
+        } else {
+          // Semua kandidat bentrok jam -> beri OFF agar tidak tabrakan fisik
+          clashAvoided++;
+        }
+
+        w.dailyRoster[d.iso] = chosenId;
+        assignedPrevDay[w.username] = chosenId;
+      });
+    });
+
+    renderShifterDailyScheduleTable();
+    const extraMsg = clashAvoided > 0 ? ` (${clashAvoided} potensi tabrakan jam otomatis diganti OFF)` : '';
+    AppNotify.toast(
+      'Acak Shifter Selesai',
+      `Jadwal ${chosenWorkers.length} pekerja (${dates.length} hari) diacak adil dari ${activeShifts.length} shift site${extraMsg}. Klik Simpan Jadwal Shifter untuk mengunci.`,
+      'success'
+    );
+  }
+
   function applyWeeklyTemplateToDateTable() {
     const startVal = document.getElementById('shifter-period-start')?.value;
     const endVal = document.getElementById('shifter-period-end')?.value;
@@ -2357,6 +2514,8 @@
       });
     };
 
+    const _timeClashes = detectShiftTimeClashes_(chosenWorkers, dates);
+    const _proceedAfterClashCheck = () => {
     if (_conflicts.length > 0 && typeof AppNotify !== 'undefined' && typeof AppNotify.confirm === 'function') {
       const uniqueNames = Array.from(new Set(_conflicts.map(c => c.name || c.username))).slice(0, 3).join(', ');
       const moreTxt = new Set(_conflicts.map(c => c.username)).size > 3 ? ', dkk.' : '';
@@ -2369,6 +2528,23 @@
       });
     } else {
       _proceedSave();
+    }
+    };
+
+    if (_timeClashes.length > 0 && typeof AppNotify !== 'undefined' && typeof AppNotify.confirm === 'function') {
+      const previewClashes = _timeClashes.slice(0, 3).map(c =>
+        `${c.name}: ${c.prevDate} ${c.prevLabel} bentrok ${c.currDate} ${c.currLabel}`
+      ).join(' | ');
+      const moreClash = _timeClashes.length > 3 ? ` (+${_timeClashes.length - 3} lainnya)` : '';
+      AppNotify.confirm({
+        title: `Peringatan Tabrakan Jam Shift (${_timeClashes.length})`,
+        message: `Ditemukan jadwal lintas hari yang bertabrakan jam masuknya: ${previewClashes}${moreClash}. Tetap simpan atau batal untuk diperbaiki?`,
+        confirmText: 'Tetap Simpan',
+        danger: true,
+        onConfirm: _proceedAfterClashCheck
+      });
+    } else {
+      _proceedAfterClashCheck();
     }
   }
 
