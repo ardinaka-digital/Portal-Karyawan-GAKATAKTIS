@@ -52,6 +52,60 @@
     </div>
   </div>
 
+  <!-- 1A. SUB-MENU BAR MASTER & PROJECT (4 GRUP RINGKAS, TANPA GESER KE KANAN) -->
+  <style>
+    .mgt-tab-hidden { display: none !important; }
+    .mgt-subtab-btn {
+      transition: all 0.16s ease;
+    }
+    .mgt-subtab-btn.is-active {
+      background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+    }
+    .dark .mgt-subtab-btn.is-active {
+      background: linear-gradient(135deg, #0f766e 0%, #0284c7 100%);
+      color: #ffffff;
+    }
+    .mgt-subtab-btn:not(.is-active) {
+      background-color: transparent;
+      color: #475569;
+      border-color: transparent;
+    }
+    .dark .mgt-subtab-btn:not(.is-active) {
+      color: #cbd5e1;
+    }
+    .mgt-subtab-btn:not(.is-active):hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .dark .mgt-subtab-btn:not(.is-active):hover {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+  </style>
+  <div id="mgt-top-submenu-bar" class="sticky top-2 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-800 p-1.5 shadow-sm">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <button type="button" id="mgt-tab-btn-site-shift" onclick="switchManajemenSubTab('site-shift')" class="mgt-subtab-btn is-active px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-building-circle-check shrink-0"></i>
+        <span class="truncate">Project &amp; Shift</span>
+      </button>
+      <button type="button" id="mgt-tab-btn-pegawai" onclick="switchManajemenSubTab('pegawai')" class="mgt-subtab-btn px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-users-gear shrink-0"></i>
+        <span class="truncate">Pegawai &amp; Akun</span>
+      </button>
+      <button type="button" id="mgt-tab-btn-shifter" onclick="switchManajemenSubTab('shifter')" class="mgt-subtab-btn px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-calendar-days shrink-0"></i>
+        <span class="truncate">Jadwal Shifter</span>
+      </button>
+      <button type="button" id="mgt-tab-btn-invoice" onclick="switchManajemenSubTab('invoice')" class="mgt-subtab-btn px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-file-invoice-dollar shrink-0"></i>
+        <span class="truncate">Invoice Klien</span>
+      </button>
+    </div>
+  </div>
+
   <!-- 1B. KONTROL PEGAWAI & AKUN PERUSAHAAN TERPUSAT -->
   <div id="section-owner-office-pair" class="hidden bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900/70 p-4 sm:p-5 shadow-2xs space-y-3.5">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -1721,5 +1775,76 @@
       win.focus();
       setTimeout(() => win.print(), 350);
     }
+  }
+
+  // ================================================================================
+  // KONTROL SUB-MENU BAR ATAS (MASTER & PROJECT) — TANPA MERUSAK CLASS 'hidden' ASLI
+  // ================================================================================
+  const MGT_SUBTAB_MAP = {
+    'site-shift': ['section-master-projects', 'section-master-shifts'],
+    'pegawai': ['section-owner-office-pair', 'section-workers-list'],
+    'shifter': ['section-shifter-matrix'],
+    'invoice': ['section-invoice-generator']
+  };
+  const MGT_SUBTAB_STORAGE_KEY = 'GAKA_MGT_ACTIVE_SUBTAB';
+  let currentManajemenSubTab = 'site-shift';
+
+  function switchManajemenSubTab(tabKey, skipSave) {
+    const validKey = MGT_SUBTAB_MAP[tabKey] ? tabKey : 'site-shift';
+    currentManajemenSubTab = validKey;
+
+    const allIds = [];
+    Object.keys(MGT_SUBTAB_MAP).forEach(function (k) {
+      MGT_SUBTAB_MAP[k].forEach(function (id) {
+        if (allIds.indexOf(id) === -1) allIds.push(id);
+      });
+    });
+
+    const activeIds = MGT_SUBTAB_MAP[validKey];
+    allIds.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (activeIds.indexOf(id) !== -1) {
+        el.classList.remove('mgt-tab-hidden');
+      } else {
+        el.classList.add('mgt-tab-hidden');
+      }
+    });
+
+    Object.keys(MGT_SUBTAB_MAP).forEach(function (k) {
+      const btn = document.getElementById('mgt-tab-btn-' + k);
+      if (!btn) return;
+      if (k === validKey) {
+        btn.classList.add('is-active');
+      } else {
+        btn.classList.remove('is-active');
+      }
+    });
+
+    if (!skipSave) {
+      try { sessionStorage.setItem(MGT_SUBTAB_STORAGE_KEY, validKey); } catch (e) {}
+    }
+
+    // Jika membuka tab Invoice dan riwayat belum dimuat, panggil lazy-loader bila tersedia
+    if (validKey === 'invoice' && typeof ensureManajemenInvoicesLoaded === 'function') {
+      try { ensureManajemenInvoicesLoaded(); } catch (e) {}
+    }
+  }
+
+  function initManajemenSubTabBar() {
+    let saved = 'site-shift';
+    try {
+      const raw = sessionStorage.getItem(MGT_SUBTAB_STORAGE_KEY);
+      if (raw && MGT_SUBTAB_MAP[raw]) saved = raw;
+    } catch (e) {}
+    switchManajemenSubTab(saved, true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(initManajemenSubTabBar, 0);
+    });
+  } else {
+    setTimeout(initManajemenSubTabBar, 0);
   }
 </script>
