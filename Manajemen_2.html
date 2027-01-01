@@ -2233,6 +2233,15 @@
       return;
     }
 
+    const _targetSetChk = new Set(selectedShifterUsernames);
+    const _conflicts = (window.DB.shifterDailySchedules || []).filter(item =>
+      item.projectId === shifterSchedulerSiteId &&
+      _targetSetChk.has(item.username) &&
+      item.tanggal >= startVal &&
+      item.tanggal <= endVal
+    );
+
+    const _proceedSave = () => {
     const prj = window.DB.projects.find(p => p.id === shifterSchedulerSiteId);
     if (prj) {
       prj.shifterPeriodStart = startVal;
@@ -2346,6 +2355,21 @@
         weeklyMap: weeklyMap,
         dailyEntries: dailyEntries
       });
+    };
+
+    if (_conflicts.length > 0 && typeof AppNotify !== 'undefined' && typeof AppNotify.confirm === 'function') {
+      const uniqueNames = Array.from(new Set(_conflicts.map(c => c.name || c.username))).slice(0, 3).join(', ');
+      const moreTxt = new Set(_conflicts.map(c => c.username)).size > 3 ? ', dkk.' : '';
+      AppNotify.confirm({
+        title: `Jadwal Bentrok Ditemukan (${_conflicts.length} Entri)`,
+        message: `Sudah ada ${_conflicts.length} jadwal tersimpan untuk ${uniqueNames}${moreTxt} pada rentang ${startVal} s/d ${endVal}. Lanjutkan menimpa dengan jadwal terbaru? (Data tidak akan menumpuk ganda.)`,
+        confirmText: 'Timpa Jadwal Lama',
+        danger: false,
+        onConfirm: _proceedSave
+      });
+    } else {
+      _proceedSave();
+    }
   }
 
   // ==========================================================================
