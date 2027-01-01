@@ -943,7 +943,7 @@
     const shiftTypeEl = document.getElementById('emp-pres-shift-type-label');
     if (shiftTypeEl) {
       shiftTypeEl.innerText = isShifter
-        ? (st.scheduleSource === 'DAILY_SCHEDULE' ? 'Jadwal Harian Site' : 'Shift Aktif (Roster)')
+        ? (st.scheduleSource === 'DAILY_SCHEDULE' ? 'Jadwal Harian Site' : 'Menunggu Jadwal (PENDING_SHIFT)')
         : 'Aturan Jam Kantor';
     }
 
@@ -959,9 +959,11 @@
       if (!isShifter && sh.lateToleranceMin > 0) {
         ruleNoteEl.innerText = `Toleransi keterlambatan kantor: ${sh.lateToleranceMin} menit setelah jam masuk.`;
       } else if (isShifter) {
-        ruleNoteEl.innerText = st.scheduleSource === 'DAILY_SCHEDULE'
-          ? 'Sumber: Jadwal Harian Tanggal (Shifter_Daily_Schedules)'
-          : 'Sumber: Pola Mingguan Default (Weekly Roster)';
+        if (st.scheduleSource === 'DAILY_SCHEDULE') {
+          ruleNoteEl.innerText = 'Sumber: Jadwal Harian Tanggal (Shifter_Daily_Schedules)';
+        } else {
+          ruleNoteEl.innerHTML = '<span class="text-amber-700 dark:text-amber-300 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Jadwal hari ini belum diatur. Absensi tetap tercatat sebagai <b>PENDING_SHIFT</b> (tanpa denda telat sebelum disesuaikan PIC/HRD).</span>';
+        }
       } else {
         ruleNoteEl.innerText = '';
       }

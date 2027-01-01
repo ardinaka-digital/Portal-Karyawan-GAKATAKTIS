@@ -803,7 +803,13 @@ function saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fil
   }
 
   const rootStorage = DriveApp.getFolderById(storageFolderId);
-  const targetFolder = subFolderName ? getOrCreateFolder_(rootStorage, subFolderName) : rootStorage;
+  let targetFolder = rootStorage;
+  if (subFolderName) {
+    const parts = String(subFolderName).split('/').map(function (seg) { return seg.trim(); }).filter(Boolean);
+    for (let pi = 0; pi < parts.length; pi++) {
+      targetFolder = getOrCreateFolder_(targetFolder, parts[pi]);
+    }
+  }
   const decoded = Utilities.base64Decode(base64Body);
   const stamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd_HHmmss');
   const finalName = fileNamePrefix + '_' + stamp + ext;

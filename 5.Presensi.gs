@@ -1132,21 +1132,25 @@ function submitGpsAttendance(payload) {
         };
       }
 
+      const siteSubFolderIn = 'Sites/' + String(project.id || 'PRJ-OFFICE').replace(/[^a-zA-Z0-9_-]/g, '') + '/Foto_Absensi/' + String(todayStr || '').slice(0, 7);
       const photoUrl = saveBase64ToCompanyStorage_(
         storageFolderId,
-        'Storage_Foto_Presensi',
+        siteSubFolderIn,
         'IN_' + username + '_' + todayStr + '_' + ctx.activeShiftId,
         photoBase64,
         companyId
       );
 
+      const isShifterPending = (ctx.userProfile && ctx.userProfile.workType === 'SHIFTER' && ctx.scheduleSource !== 'DAILY_SCHEDULE');
       const toleranceMin = Number(ctx.activeShift.lateToleranceMin) || 0;
       const rawDiffMin = winEval.adjNow - winEval.sStart;
-      const lateMin = rawDiffMin > toleranceMin ? rawDiffMin : 0;
-      const statusLabel = lateMin > 0 ? 'TERLAMBAT' : 'HADIR';
+      const lateMin = isShifterPending ? 0 : (rawDiffMin > toleranceMin ? rawDiffMin : 0);
+      const statusLabel = isShifterPending ? 'PENDING_SHIFT' : (lateMin > 0 ? 'TERLAMBAT' : 'HADIR');
       const logId = 'ATT-' + todayStr.replace(/-/g, '') + '-' + String(lastRow).padStart(4, '0');
       const baseNote = notes || ('Titik: ' + matchedPoint.label);
-      const inNotes = lateMin > 0 ? ('Terlambat (' + lateMin + ' mnt) | ' + baseNote) : baseNote;
+      const inNotes = isShifterPending
+        ? ('[PENDING_SHIFT] Menunggu Penyesuaian Shift oleh PIC/HRD | ' + baseNote)
+        : (lateMin > 0 ? ('Terlambat (' + lateMin + ' mnt) | ' + baseNote) : baseNote);
 
       const newRow = [
         logId, todayStr, username, userFullName, project.id, ctx.activeShiftId,
@@ -1203,7 +1207,7 @@ function submitGpsAttendance(payload) {
 
       const photoUrl = saveBase64ToCompanyStorage_(
         storageFolderId,
-        'Storage_Foto_Presensi',
+        'Sites/' + String((typeof project !== 'undefined' && project && project.id) ? project.id : 'UMUM').replace(/[^a-zA-Z0-9_-]/g, '') + '/Foto_Absensi/' + String(todayStr || '').slice(0, 7),
         'OUT_' + username + '_' + yesterdayStr + '_' + targetShiftObj.id,
         photoBase64,
         companyId
@@ -1308,7 +1312,7 @@ function submitGpsAttendance(payload) {
       const logDateRef = presNormalizeDateYMD_(targetCandidate.data[1]) || todayStr;
       const photoUrl = saveBase64ToCompanyStorage_(
         storageFolderId,
-        'Storage_Foto_Presensi',
+        'Sites/' + String((typeof project !== 'undefined' && project && project.id) ? project.id : 'UMUM').replace(/[^a-zA-Z0-9_-]/g, '') + '/Foto_Absensi/' + String(todayStr || '').slice(0, 7),
         'OUT_' + username + '_' + logDateRef + '_' + targetCandidate.shiftId,
         photoBase64,
         companyId
@@ -1399,7 +1403,7 @@ function submitOvertimeRequest(payload) {
 
     const proofUrl = saveBase64ToCompanyStorage_(
       storageFolderId,
-      'Storage_Foto_Presensi',
+      'Sites/' + String((typeof project !== 'undefined' && project && project.id) ? project.id : 'UMUM').replace(/[^a-zA-Z0-9_-]/g, '') + '/Foto_Absensi/' + String(todayStr || '').slice(0, 7),
       'OT_' + username + '_' + dateStr,
       proofBase64,
       companyId

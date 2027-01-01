@@ -717,8 +717,20 @@ function writeAllShifterDailySchedules_(shDaily, scheduleList, shiftsList, nowSt
   const shiftMap = {};
   (shiftsList || []).forEach(s => { shiftMap[s.id] = s; });
 
+  // Smart Upsert Anti-Bentrok: 1 Karyawan + 1 Tanggal = wajib 1 baris unik (terbaru menimpa yang lama)
+  const dedupMap = {};
+  const dedupOrder = [];
+  scheduleList.forEach(item => {
+    const tglKey = normalizePureDateStr_(item.tanggal);
+    const uKey = String(item.username || '').trim().toLowerCase();
+    const compositeKey = uKey + '|' + tglKey;
+    if (!(compositeKey in dedupMap)) dedupOrder.push(compositeKey);
+    dedupMap[compositeKey] = item;
+  });
+  const uniqueScheduleList = dedupOrder.map(k => dedupMap[k]);
+
   const normalizedOut = [];
-  const rows = scheduleList.map(item => {
+  const rows = uniqueScheduleList.map(item => {
     const tgl = normalizePureDateStr_(item.tanggal);
     const mKey = String(item.monthKey || tgl.slice(0, 7)).trim();
     const shfId = String(item.shiftId || 'OFF').trim();
