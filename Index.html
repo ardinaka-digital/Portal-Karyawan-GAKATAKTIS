@@ -145,6 +145,9 @@
       border-color: rgba(251, 113, 133, 0.18);
     }
   </style>
+  <style>
+    .leaflet-control-attribution { display: none !important; }
+  </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -175,6 +178,11 @@
         </button>
       </div>
     </div>
+
+    <!-- Mobile Bottom Navigation Bar (HP / Layar Kecil; di Laptop otomatis pakai Sidebar Kiri) -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-office-sidebar/95 backdrop-blur border-t border-white/15 px-1.5 py-1.5 shadow-2xl">
+      <div id="mobile-bottom-nav-list" class="flex items-center justify-around gap-1"></div>
+    </nav>
   </div>
 
   <!-- MODAL PENGATURAN PROFIL (UPDATE NAMA & PASSWORD UNTUK SEMUA ROLE) -->
@@ -342,12 +350,12 @@
             <span class="font-bold text-white">Auto-Logout</span>
             <span id="session-idle-badge" class="font-mono text-emerald-300 font-bold">60m</span>
           </div>
-          <p class="text-slate-400">Sesi tahan refresh • Skema v14.7</p>
+          <p class="text-slate-400">Sesi tahan refresh • Skema v15.0</p>
         </div>
       </aside>
 
       <!-- Main Workspace -->
-      <main class="flex-1 p-3.5 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-5 min-w-0">
+      <main class="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-6xl w-full mx-auto space-y-5 min-w-0">
         
         <!-- PANEL KHUSUS PEMELIHARAAN & UPGRADE SISTEM -->
         <div id="panel-maintenance-upgrade" class="hidden space-y-5">
@@ -423,94 +431,6 @@
         <!-- MODUL FASE 5: KEUANGAN KANTOR, PAYROLL OTOMATIS, INVOICE KLIEN & AKUNTANSI -->
         <?!= include('Keuangan'); ?>
         
-
-        <!-- PANEL VERIFIKASI HIRARKI FOLDER & FILE DATABASE PER FITUR -->
-        <div id="panel-fase1-infra" class="hidden space-y-5">
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase">SKEMA DATABASE v14.7 AKTIF</span>
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1.5">Struktur Folder & Isolasi Database Perusahaan</h2>
-                <p class="text-sm text-slate-600 dark:text-slate-400">User karyawan tersimpan terpisah di <code>Company_Users</code> dalam database perusahaan Anda.</p>
-              </div>
-              <button type="button" onclick="AppCore.runManualDatabaseUpgrade()" class="px-4 py-2.5 bg-office-primary hover:bg-office-primary text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 self-start sm:self-auto cursor-pointer">
-                <i class="fa-solid fa-rotate"></i> Sinkron & Upgrade Skema DB
-              </button>
-            </div>
-
-            <div id="fase1-sandbox-alert" class="hidden p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-sm text-amber-950 dark:text-amber-200 flex items-start gap-3">
-              <i class="fa-solid fa-triangle-exclamation text-amber-600 dark:text-amber-400 text-lg mt-0.5"></i>
-              <div>
-                <p class="font-bold">Mode Sandbox Aktif (Belum Mendaftarkan Perusahaan)</p>
-                <p class="text-xs sm:text-sm mt-1">Klik tombol <b>Keluar</b> lalu pilih tab <b>Daftar PT Baru</b> untuk membangun Folder Induk, <code>DB_Master_Users</code>, Folder Perusahaan, dan 4 File Database Fitur di Google Drive Anda.</p>
-              </div>
-            </div>
-
-            <div id="infra-hierarchy-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
-                <div class="space-y-1.5">
-                  <span class="px-2.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs">TINGKAT 1 • PUSAT</span>
-                  <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Folder Sistem & Akun Pusat</h3>
-                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400"><code>DB_Master_Users</code> hanya berisi registry perusahaan & akun Owner pusat.</p>
-                </div>
-                <div class="flex flex-col gap-2 pt-3 border-t border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
-                  <a id="link-sys-folder" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-folder text-amber-400 mr-2"></i>Folder Induk Sistem</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-                  </a>
-                  <a id="link-master-users" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-users-gear text-office-accent mr-2"></i>DB_Master_Users</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-                  </a>
-                </div>
-              </div>
-
-              <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 flex flex-col justify-between gap-3">
-                <div class="space-y-1.5">
-                  <span class="px-2.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold text-xs">TINGKAT 2 • PERUSAAN</span>
-                  <h3 id="card-company-folder-title" class="font-extrabold text-slate-900 dark:text-white text-base">Folder Nama Perusahaan</h3>
-                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Wadah khusus milik perusahaan terdaftar beserta 3 sub-folder penyimpanan bukti lampiran.</p>
-                </div>
-                <div class="flex flex-col gap-2 pt-3 border-t border-amber-200 dark:border-amber-800/60 text-xs sm:text-sm">
-                  <a id="link-company-folder" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold flex items-center justify-between">
-                    <span><i class="fa-brands fa-google-drive mr-2"></i>Buka Folder Perusahaan</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-                  </a>
-                  <a id="link-storage-folder" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-folder-open text-amber-600 mr-2"></i>Storage_Lampiran</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-                  </a>
-                </div>
-              </div>
-
-              <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 flex flex-col justify-between gap-3">
-                <div class="space-y-1.5">
-                  <span class="px-2.5 py-0.5 rounded bg-emerald-200 dark:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-bold text-xs">TINGKAT 3 • DB PER FITUR</span>
-                  <h3 class="font-extrabold text-slate-900 dark:text-white text-base">4 File Database Terpisah</h3>
-                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">User karyawan perusahaan tersimpan di <code>DB_Manajemen_Master</code> &rarr; <code>Company_Users</code>.</p>
-                </div>
-                <div class="grid grid-cols-1 gap-1.5 pt-3 border-t border-emerald-200 dark:border-emerald-800/60 font-mono text-xs">
-                  <a id="link-db-manajemen" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>1. DB_Manajemen_Master</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                  </a>
-                  <a id="link-db-presensi" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>2. DB_Presensi_GPS</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                  </a>
-                  <a id="link-db-hc" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>3. DB_Human_Capital</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                  </a>
-                  <a id="link-db-keuangan" href="#" target="_blank" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 font-bold flex items-center justify-between">
-                    <span><i class="fa-solid fa-table text-emerald-600 mr-2"></i>4. DB_Keuangan_Pajak</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
       </main>
     </div>
@@ -1044,7 +964,7 @@
         if (window.DB.isExpired) return ['maintenance'];
 
         if (role === 'OWNER' || role === 'ADMIN') {
-          return ['manajemen', 'presensi', 'hc', 'keuangan', 'infra', 'maintenance'];
+          return ['manajemen', 'presensi', 'hc', 'keuangan', 'maintenance'];
         }
         if (role === 'HRD') {
           return ['manajemen', 'presensi', 'hc', 'maintenance'];
@@ -1080,7 +1000,6 @@
         const panelPresensi = document.getElementById('panel-fase3-presensi');
         const panelHC = document.getElementById('panel-fase4-hc');
         const panelKeuangan = document.getElementById('panel-fase5-keuangan');
-        const panelInfra = document.getElementById('panel-fase1-infra');
 
         if (panelMaint) panelMaint.classList.toggle('hidden', sectionKey !== 'maintenance');
         if (panelDev) panelDev.classList.toggle('hidden', sectionKey !== 'developer');
@@ -1088,7 +1007,6 @@
         if (panelPresensi) panelPresensi.classList.toggle('hidden', sectionKey !== 'presensi');
         if (panelHC) panelHC.classList.toggle('hidden', sectionKey !== 'hc');
         if (panelKeuangan) panelKeuangan.classList.toggle('hidden', sectionKey !== 'keuangan');
-        if (panelInfra) panelInfra.classList.toggle('hidden', sectionKey !== 'infra');
 
         if (sectionKey === 'presensi' && typeof initPresensiModule === 'function') {
           initPresensiModule();
@@ -1122,7 +1040,6 @@
             { id: 'presensi', label: 'Rekap Presensi & Lembur', icon: 'fa-clipboard-check' },
             { id: 'hc', label: 'Human Capital (Cuti & SP)', icon: 'fa-user-doctor' },
             { id: 'keuangan', label: 'Keuangan, Payroll & Invoice', icon: 'fa-sack-dollar' },
-            { id: 'infra', label: 'Infrastruktur Drive & DB', icon: 'fa-folder-tree' },
             { id: 'maintenance', label: 'Status Masa Aktif & Upgrade', icon: 'fa-shield-halved' }
           ];
         } else if (role === 'HRD') {
@@ -1167,6 +1084,33 @@
             <span class="truncate">Ubah Nama & Password</span>
           </button>
         `;
+
+        const mobileNavList = document.getElementById('mobile-bottom-nav-list');
+        if (mobileNavList) {
+          const shortLabels = {
+            developer: 'Dev',
+            manajemen: 'Site',
+            presensi: 'Presensi',
+            hc: 'HC',
+            keuangan: 'Keuangan',
+            maintenance: 'Status'
+          };
+          mobileNavList.innerHTML = items.map(item => {
+            const active = this.activeMainSection === item.id;
+            const sLabel = shortLabels[item.id] || item.label.split(' ')[0];
+            return `
+              <button type="button" onclick="AppCore.switchSection('${item.id}')" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${active ? 'bg-office-primary text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'}">
+                <i class="fa-solid ${item.icon} text-sm"></i>
+                <span class="text-[10px] font-bold truncate max-w-full">${sLabel}</span>
+              </button>
+            `;
+          }).join('') + `
+            <button type="button" onclick="AppCore.openProfileModal()" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer text-slate-300 hover:bg-white/10 hover:text-white">
+              <i class="fa-solid fa-user-gear text-sm text-amber-300"></i>
+              <span class="text-[10px] font-bold truncate max-w-full">Profil</span>
+            </button>
+          `;
+        }
       },
 
       renderWorkspace() {

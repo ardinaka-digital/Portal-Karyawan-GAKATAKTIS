@@ -445,7 +445,7 @@
         </div>
       </div>
 
-      <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+      <div id="prj-rules-fields-box" class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="font-extrabold text-indigo-950 dark:text-indigo-200 text-xs sm:text-sm">
             <i class="fa-solid fa-scale-balanced mr-1"></i> Standar Gaji & Aturan Denda Default Site Ini
@@ -519,7 +519,7 @@
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="closeManajemenModal('modal-project')" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl font-bold cursor-pointer">Simpan Project &amp; Titik GPS</button>
+          <button type="submit" id="btn-submit-project-modal" class="px-4 py-2 bg-office-primary hover:bg-office-primary text-white rounded-xl font-bold cursor-pointer">Simpan Project &amp; Titik GPS</button>
         </div>
       </div>
     </form>
@@ -1080,15 +1080,13 @@
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">${count} Org</span>
-              ${!isClientSite ? `
-                <button type="button" onclick="event.stopPropagation(); openModalEditProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
-                  <i class="fa-solid fa-pen"></i> Edit
+              <button type="button" onclick="event.stopPropagation(); openModalEditProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer" title="${isClientSite ? 'Edit Titik GPS Absensi Site' : 'Edit Site'}">
+                <i class="fa-solid ${isClientSite ? 'fa-map-location-dot text-rose-500' : 'fa-pen'}"></i> ${isClientSite ? 'Edit Titik GPS' : 'Edit'}
+              </button>
+              ${!isClientSite && !isOffice ? `
+                <button type="button" onclick="event.stopPropagation(); openModalDeleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" title="Hapus Site">
+                  <i class="fa-solid fa-trash-can"></i>
                 </button>
-                ${!isOffice ? `
-                  <button type="button" onclick="event.stopPropagation(); openModalDeleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" title="Hapus Site">
-                    <i class="fa-solid fa-trash-can"></i>
-                  </button>
-                ` : ''}
               ` : ''}
             </div>
           </div>
@@ -1290,9 +1288,28 @@
     document.getElementById('prj-def-noclockout').value = prj.noClockOutPenalty ?? 50000;
     document.getElementById('prj-def-alpha').value = prj.alphaPenaltyDay ?? 150000;
     document.getElementById('prj-sync-rules-to-workers').checked = false;
+    const isClientSiteMode = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase() === 'CLIENT_SITE';
     const delPrjBtn = document.getElementById('btn-delete-project-modal');
-    if (delPrjBtn) delPrjBtn.classList.toggle('hidden', isOffice);
+    if (delPrjBtn) delPrjBtn.classList.toggle('hidden', isOffice || isClientSiteMode);
+    const rulesBox = document.getElementById('prj-rules-fields-box');
+    const billRow = document.getElementById('prj-billing-fields-row');
+    const nameEl = document.getElementById('prj-name');
+    const submitBtn = document.getElementById('btn-submit-project-modal');
+    if (isClientSiteMode) {
+      document.getElementById('modal-project-title').innerText = `Edit Titik GPS & Radius Absensi (${prj.id})`;
+      document.getElementById('prj-site-type').disabled = true;
+      if (nameEl) nameEl.disabled = true;
+      if (billRow) billRow.classList.add('hidden');
+      if (rulesBox) rulesBox.classList.add('hidden');
+      if (submitBtn) submitBtn.innerText = 'Simpan Titik GPS';
+    } else {
+      if (nameEl) nameEl.disabled = false;
+      if (billRow) billRow.classList.toggle('hidden', isOffice);
+      if (rulesBox) rulesBox.classList.remove('hidden');
+      if (submitBtn) submitBtn.innerText = 'Simpan Project & Titik GPS';
+    }
     handleProjectSiteTypeChange();
+    if (isClientSiteMode && billRow) billRow.classList.add('hidden');
 
     modalProjectPointsDraft = JSON.parse(JSON.stringify(getProjectPoints(prj)));
     activeMapPointIdx = 0;
@@ -1322,7 +1339,7 @@
       if (readout) readout.innerText = `Titik ${activeMapPointIdx + 1}: ${lat.toFixed(6)}, ${lng.toFixed(6)} (${rad}m)`;
 
       if (!prjLeafletMap) {
-        prjLeafletMap = L.map('prj-leaflet-map').setView([lat, lng], 16);
+        prjLeafletMap = L.map('prj-leaflet-map', { attributionControl: false }).setView([lat, lng], 16);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
           attribution: '&copy; OpenStreetMap'
@@ -1485,16 +1502,26 @@
     if (editId) {
       const existing = window.DB.projects.find(p => p.id === editId);
       if (existing) {
-        Object.assign(existing, {
-          name, billing, mgmtFee,
-          siteType: isOffice ? 'OFFICE' : 'PROJECT',
-          defaultBaseSalary, defaultAllowance,
-          latePenaltyMin, noClockInPenalty, noClockOutPenalty, alphaPenaltyDay,
-          geofencePoints: cleanedPoints,
-          lat: cleanedPoints[0].lat,
-          lng: cleanedPoints[0].lng,
-          radius: cleanedPoints[0].radius
-        });
+        const isClientSiteSave = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase() === 'CLIENT_SITE';
+        if (isClientSiteSave) {
+          Object.assign(existing, {
+            geofencePoints: cleanedPoints,
+            lat: cleanedPoints[0].lat,
+            lng: cleanedPoints[0].lng,
+            radius: cleanedPoints[0].radius
+          });
+        } else {
+          Object.assign(existing, {
+            name, billing, mgmtFee,
+            siteType: isOffice ? 'OFFICE' : 'PROJECT',
+            defaultBaseSalary, defaultAllowance,
+            latePenaltyMin, noClockInPenalty, noClockOutPenalty, alphaPenaltyDay,
+            geofencePoints: cleanedPoints,
+            lat: cleanedPoints[0].lat,
+            lng: cleanedPoints[0].lng,
+            radius: cleanedPoints[0].radius
+          });
+        }
       }
     } else {
       const clientSitesCount = window.DB.projects.filter(p => p.id !== 'PRJ-OFFICE').length;
