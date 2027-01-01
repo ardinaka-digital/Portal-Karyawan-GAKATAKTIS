@@ -86,14 +86,14 @@
     }
   </style>
   <div id="mgt-top-submenu-bar" class="sticky top-2 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-800 p-1.5 shadow-sm">
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+    <div id="mgt-submenu-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
       <button type="button" id="mgt-tab-btn-site-shift" onclick="switchManajemenSubTab('site-shift')" class="mgt-subtab-btn is-active px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
         <i class="fa-solid fa-building-circle-check shrink-0"></i>
-        <span class="truncate">Project &amp; Shift</span>
+        <span id="mgt-tab-label-site-shift" class="truncate">Project &amp; Shift</span>
       </button>
       <button type="button" id="mgt-tab-btn-pegawai" onclick="switchManajemenSubTab('pegawai')" class="mgt-subtab-btn px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
         <i class="fa-solid fa-users-gear shrink-0"></i>
-        <span class="truncate">Pegawai &amp; Akun</span>
+        <span class="truncate">Akun &amp; PIC Site</span>
       </button>
       <button type="button" id="mgt-tab-btn-shifter" onclick="switchManajemenSubTab('shifter')" class="mgt-subtab-btn px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
         <i class="fa-solid fa-calendar-days shrink-0"></i>
@@ -111,30 +111,34 @@
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">KONTROL AKUN & PEGAWAI</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">KONTROL AKUN OFFICE &amp; PIC SITE</span>
           <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
-            <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400 mr-1"></i> Kontrol Semua Pegawai, Akun Jabatan & Akses Permanen
+            <i class="fa-solid fa-users-gear text-indigo-600 dark:text-indigo-400 mr-1"></i> Kontrol Akun Manajemen Kantor, PIC Site &amp; Filter Pegawai
           </h2>
         </div>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Seluruh akun operasional kantor (HRD & Finance) maupun pekerja lapangan dikelompokkan dalam satu tabel kontrol lengkap dengan edit & hapus permanen.</p>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Khusus tambah <b>akun office</b> (HRD/Finance) dan pantau akun <b>PIC Site Klien</b>. Tambah/upload massal karyawan lapangan dilakukan langsung di tab <b>Project &amp; Shift</b> sesuai site.</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <input type="text" id="ctrl-emp-search" oninput="renderEmployeeControlTable()" placeholder="Cari nama / username / jabatan..." class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs w-48 sm:w-56">
+        <input type="text" id="ctrl-emp-search" oninput="renderEmployeeControlTable()" placeholder="Cari nama / username / jabatan..." class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs w-44 sm:w-52">
+        <select id="ctrl-emp-site-filter" onchange="renderEmployeeControlTable()" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold max-w-[190px]">
+          <option value="ALL">Semua Site / Kantor</option>
+        </select>
         <select id="ctrl-emp-role-filter" onchange="renderEmployeeControlTable()" class="p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold">
           <option value="ALL">Semua Role</option>
+          <option value="OFFICE_ONLY">Akun Kantor (Owner/HRD/Finance)</option>
+          <option value="CLIENT_SITE">CLIENT_SITE (PIC Site)</option>
           <option value="HRD">HRD</option>
           <option value="FINANCE">FINANCE</option>
           <option value="KARYAWAN">KARYAWAN</option>
-          <option value="CLIENT_SITE">CLIENT_SITE (PIC Site)</option>
           <option value="OWNER">OWNER</option>
         </select>
         <button type="button" onclick="openModalOfficePair()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-user-shield"></i> Quick Setup HRD & Finance
+          <i class="fa-solid fa-user-shield"></i> Setup HRD &amp; Finance
         </button>
-        <button type="button" onclick="downloadSiteUsersCsv()" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="Download daftar akun user per site (.csv)"><i class="fa-solid fa-file-arrow-down"></i> Download List Akun</button>
-          <button type="button" onclick="openModalAddUser()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-user-plus"></i> Tambah Akun
+        <button type="button" onclick="downloadSiteUsersCsv()" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="Download daftar akun user per site (.csv)"><i class="fa-solid fa-file-arrow-down"></i> Download CSV</button>
+        <button type="button" onclick="openModalAddOfficeUser()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="Tambah akun manajemen kantor (HRD / Finance)">
+          <i class="fa-solid fa-user-tie"></i> Tambah Akun Office
         </button>
       </div>
     </div>
@@ -153,7 +157,7 @@
         </div>
         <span id="client-site-pic-summary-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0 / 0 Site Teratur</span>
       </div>
-      <div id="client-site-pic-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+      <div id="client-site-pic-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[260px] overflow-y-auto pr-1"></div>
     </div>
 
     <div class="max-h-[340px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
@@ -248,12 +252,20 @@
         </div>
       </div>
 
+      <div id="usr-client-site-info" class="hidden p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-start gap-2.5 text-xs text-indigo-900 dark:text-indigo-200">
+        <i class="fa-solid fa-building-shield text-indigo-600 dark:text-indigo-400 text-sm mt-0.5 shrink-0"></i>
+        <div>
+          <p class="font-extrabold">Mode Akun PIC Site Klien (Vendor)</p>
+          <p class="text-[11px] text-indigo-700 dark:text-indigo-300 mt-0.5">Hanya mengisi data PIC &amp; site yang dikelola. Akun ini tidak memiliki akses ke Keuangan, Payroll, PTKP, Gaji, maupun Invoice.</p>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="sm:col-span-2">
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Pekerja</label>
+        <div id="usr-field-nama" class="sm:col-span-2">
+          <label id="usr-label-nama" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Pekerja</label>
           <input type="text" id="usr-nama" required placeholder="Ahmad Fauzi" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
         </div>
-        <div>
+        <div id="usr-field-ptkp">
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Status PTKP (PPh 21)</label>
           <select id="usr-ptkp" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
             <option value="TK/0">TK/0 (Tidak Kawin)</option>
@@ -265,26 +277,26 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div id="usr-row-job-comp" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jabatan</label>
+          <label id="usr-label-jabatan" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jabatan</label>
           <input type="text" id="usr-jabatan" required value="Security" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
         </div>
         <div>
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Project Site</label>
+          <label id="usr-label-project" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Project Site</label>
           <select id="usr-project" onchange="applySelectedSiteDefaultsToUserForm(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
         </div>
-        <div>
+        <div id="usr-field-salary">
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Gaji Pokok (Rp)</label>
           <input type="number" id="usr-salary" required value="3800000" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
         </div>
-        <div>
+        <div id="usr-field-allowance">
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tunjangan Tetap</label>
           <input type="number" id="usr-allowance" value="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div id="usr-row-schedule" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Jadwal Kerja</label>
           <select id="usr-worktype" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
@@ -865,14 +877,28 @@
 
     if (secOfficePair) secOfficePair.classList.toggle('hidden', !(isOwner || isHRD));
     if (secInvoice) secInvoice.classList.toggle('hidden', !(isOwner || isFinance));
+    const btnTabPegawai = document.getElementById('mgt-tab-btn-pegawai');
     const btnTabInvoice = document.getElementById('mgt-tab-btn-invoice');
+    const lblTabSiteShift = document.getElementById('mgt-tab-label-site-shift');
+    const subMenuGrid = document.getElementById('mgt-submenu-grid');
+    if (btnTabPegawai) btnTabPegawai.classList.toggle('hidden', isClientSite || isFinance);
     if (btnTabInvoice) btnTabInvoice.classList.toggle('hidden', isClientSite || isHRD);
+    if (lblTabSiteShift) lblTabSiteShift.innerText = isClientSite ? 'Site Saya & Shift' : 'Project & Shift';
+    if (subMenuGrid) {
+      subMenuGrid.classList.remove('sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4');
+      if (isClientSite) subMenuGrid.classList.add('sm:grid-cols-2');
+      else if (isHRD || isFinance) subMenuGrid.classList.add('sm:grid-cols-3');
+      else subMenuGrid.classList.add('sm:grid-cols-4');
+    }
     const kpiBillingCard = document.getElementById('kpi-est-billing') ? document.getElementById('kpi-est-billing').closest('.rounded-2xl') : null;
     const kpiFeeCard = document.getElementById('kpi-nett-fee') ? document.getElementById('kpi-nett-fee').closest('.rounded-2xl') : null;
     if (kpiBillingCard) kpiBillingCard.classList.toggle('hidden', isClientSite);
     if (kpiFeeCard) kpiFeeCard.classList.toggle('hidden', isClientSite);
-    if (isClientSite && typeof switchManajemenSubTab === 'function' && currentManajemenSubTab === 'invoice') {
+    if (isClientSite && typeof switchManajemenSubTab === 'function' && (currentManajemenSubTab === 'invoice' || currentManajemenSubTab === 'pegawai')) {
       switchManajemenSubTab('site-shift', true);
+    }
+    if (isFinance && typeof switchManajemenSubTab === 'function' && currentManajemenSubTab === 'pegawai') {
+      switchManajemenSubTab('invoice', true);
     }
     if (secShifts) secShifts.classList.toggle('hidden', isFinance);
     if (secProjects) secProjects.classList.toggle('hidden', isFinance);
@@ -973,11 +999,34 @@
     const tbody = document.getElementById('employee-control-table-body');
     if (!tbody) return;
 
+    const siteSel = document.getElementById('ctrl-emp-site-filter');
+    if (siteSel) {
+      const prevSite = siteSel.value || 'ALL';
+      const prjs = Array.isArray(window.DB.projects) ? window.DB.projects : [];
+      const optHtml = ['<option value="ALL">Semua Site / Kantor</option>'].concat(
+        prjs.map(p => `<option value="${p.id}">${p.id} — ${p.name}</option>`)
+      ).join('');
+      siteSel.innerHTML = optHtml;
+      if (prevSite === 'ALL' || prjs.some(p => p.id === prevSite)) {
+        siteSel.value = prevSite;
+      } else {
+        siteSel.value = 'ALL';
+      }
+    }
+
     const kw = (document.getElementById('ctrl-emp-search')?.value || '').trim().toLowerCase();
+    const siteFilter = siteSel ? (siteSel.value || 'ALL') : 'ALL';
     const roleFilter = document.getElementById('ctrl-emp-role-filter')?.value || 'ALL';
 
     const filtered = window.DB.users.filter(u => {
-      if (roleFilter !== 'ALL' && String(u.role || '').toUpperCase() !== roleFilter) return false;
+      const uRoleUp = String(u.role || '').toUpperCase();
+      const uPid = String(u.projectId || 'PRJ-OFFICE').trim();
+      if (siteFilter !== 'ALL' && uPid !== siteFilter) return false;
+      if (roleFilter === 'OFFICE_ONLY') {
+        if (!['OWNER', 'ADMIN', 'HRD', 'FINANCE'].includes(uRoleUp)) return false;
+      } else if (roleFilter !== 'ALL' && uRoleUp !== roleFilter) {
+        return false;
+      }
       if (!kw) return true;
       return (
         String(u.username || '').toLowerCase().includes(kw) ||
@@ -1003,6 +1052,7 @@
       if (uRole === 'OWNER') roleBadge = 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300';
       else if (uRole === 'HRD') roleBadge = 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300';
       else if (uRole === 'FINANCE') roleBadge = 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300';
+      else if (uRole === 'CLIENT_SITE') roleBadge = 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
 
       return `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
@@ -1249,10 +1299,69 @@
   }
 
   function handleUserRoleChangeInModal() {
-    const role = document.getElementById('usr-role')?.value || 'KARYAWAN';
+    const role = String(document.getElementById('usr-role')?.value || 'KARYAWAN').toUpperCase();
+    const isClientSite = role === 'CLIENT_SITE';
+
+    const infoBanner = document.getElementById('usr-client-site-info');
+    const fieldNama = document.getElementById('usr-field-nama');
+    const lblNama = document.getElementById('usr-label-nama');
+    const inpNama = document.getElementById('usr-nama');
+    const fieldPtkp = document.getElementById('usr-field-ptkp');
+    const rowJobComp = document.getElementById('usr-row-job-comp');
+    const lblJabatan = document.getElementById('usr-label-jabatan');
+    const inpJabatan = document.getElementById('usr-jabatan');
+    const lblProject = document.getElementById('usr-label-project');
+    const fieldSalary = document.getElementById('usr-field-salary');
+    const inpSalary = document.getElementById('usr-salary');
+    const fieldAllowance = document.getElementById('usr-field-allowance');
+    const inpAllowance = document.getElementById('usr-allowance');
+    const rowSchedule = document.getElementById('usr-row-schedule');
+    const penaltySec = document.getElementById('usr-penalty-rules-section');
     const wtSel = document.getElementById('usr-worktype');
-    if (!wtSel) return;
-    wtSel.value = role === 'KARYAWAN' ? 'SHIFTER' : 'REGULER';
+    const delBtn = document.getElementById('btn-delete-user-modal');
+
+    if (infoBanner) infoBanner.classList.toggle('hidden', !isClientSite);
+    if (fieldPtkp) fieldPtkp.classList.toggle('hidden', isClientSite);
+    if (fieldSalary) fieldSalary.classList.toggle('hidden', isClientSite);
+    if (fieldAllowance) fieldAllowance.classList.toggle('hidden', isClientSite);
+    if (rowSchedule) rowSchedule.classList.toggle('hidden', isClientSite);
+    if (isClientSite && penaltySec) penaltySec.classList.add('hidden');
+
+    if (fieldNama) {
+      fieldNama.classList.toggle('sm:col-span-3', isClientSite);
+      fieldNama.classList.toggle('sm:col-span-2', !isClientSite);
+    }
+    if (rowJobComp) {
+      rowJobComp.classList.toggle('lg:grid-cols-2', isClientSite);
+      rowJobComp.classList.toggle('lg:grid-cols-4', !isClientSite);
+    }
+
+    if (isClientSite) {
+      if (lblNama) lblNama.innerText = 'Nama PIC Site Klien';
+      if (inpNama) inpNama.placeholder = 'Contoh: Budi Santoso (PIC Area)';
+      if (lblJabatan) lblJabatan.innerText = 'Jabatan / Divisi PIC';
+      if (inpJabatan) inpJabatan.placeholder = 'Contoh: Site Supervisor / Manager Vendor';
+      if (lblProject) lblProject.innerText = 'Site Klien yang Dikelola';
+      if (inpSalary) {
+        inpSalary.required = false;
+        inpSalary.value = 0;
+      }
+      if (inpAllowance) inpAllowance.value = 0;
+      if (wtSel) wtSel.value = 'REGULER';
+      if (delBtn) delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Hapus Akun PIC';
+    } else {
+      if (lblNama) lblNama.innerText = 'Nama Lengkap Pekerja';
+      if (inpNama) inpNama.placeholder = 'Ahmad Fauzi';
+      if (lblJabatan) lblJabatan.innerText = 'Jabatan';
+      if (inpJabatan) inpJabatan.placeholder = 'Security';
+      if (lblProject) lblProject.innerText = 'Project Site';
+      if (inpSalary) {
+        inpSalary.required = true;
+        if (!Number(inpSalary.value)) inpSalary.value = 3800000;
+      }
+      if (wtSel) wtSel.value = role === 'KARYAWAN' ? 'SHIFTER' : 'REGULER';
+      if (delBtn) delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Hapus Karyawan';
+    }
   }
 
   function openModalAddUser() {
@@ -1280,6 +1389,7 @@
     populateUserModalDropdowns(selectedManajemenProjectId, window.DB.shifts[0]?.id || 'SH-01');
     applySelectedSiteDefaultsToUserForm(selectedManajemenProjectId, false);
     document.getElementById('usr-offday').value = 'WEEKEND';
+    handleUserRoleChangeInModal();
     document.getElementById('modal-user').classList.remove('hidden');
   }
 
@@ -1317,6 +1427,7 @@
     if (ownerBadge) ownerBadge.classList.toggle('hidden', !isPrimaryOwner);
 
     populateUserModalDropdowns(user.projectId || 'PRJ-OFFICE', user.shiftId);
+    handleUserRoleChangeInModal();
     document.getElementById('modal-user').classList.remove('hidden');
   }
 
@@ -1812,8 +1923,8 @@
   // KONTROL SUB-MENU BAR ATAS (MASTER & PROJECT) — TANPA MERUSAK CLASS 'hidden' ASLI
   // ================================================================================
   const MGT_SUBTAB_MAP = {
-    'site-shift': ['section-master-projects', 'section-master-shifts'],
-    'pegawai': ['section-owner-office-pair', 'section-workers-list'],
+    'site-shift': ['section-master-projects', 'section-workers-list', 'section-master-shifts'],
+    'pegawai': ['section-owner-office-pair'],
     'shifter': ['section-shifter-matrix'],
     'invoice': ['section-invoice-generator']
   };
@@ -1963,7 +2074,17 @@
     }
 
     let configuredCount = 0;
-    const htmlCards = clientSites.map(function (site) {
+    const sortedSites = clientSites.slice().sort(function (a, b) {
+      const aHas = users.some(function (u) {
+        return String(u.projectId || '').trim() === String(a.id || '').trim() && String(u.role || '').trim().toUpperCase() === 'CLIENT_SITE';
+      });
+      const bHas = users.some(function (u) {
+        return String(u.projectId || '').trim() === String(b.id || '').trim() && String(u.role || '').trim().toUpperCase() === 'CLIENT_SITE';
+      });
+      if (aHas === bHas) return String(a.name || a.id).localeCompare(String(b.name || b.id));
+      return aHas ? 1 : -1;
+    });
+    const htmlCards = sortedSites.map(function (site) {
       const pid = String(site.id || '').trim();
       const pname = String(site.name || pid).trim();
       const pics = users.filter(function (u) {
@@ -2035,6 +2156,25 @@
 
   function handleQuickEditClientSitePic(username) {
     if (typeof openModalEditUser === 'function') openModalEditUser(username);
+  }
+
+  function openModalAddOfficeUser() {
+    if (typeof openModalAddUser === 'function') {
+      openModalAddUser();
+    }
+    const roleEl = document.getElementById('usr-role');
+    if (roleEl) {
+      roleEl.value = 'HRD';
+      if (typeof handleUserRoleChangeInModal === 'function') handleUserRoleChangeInModal();
+    }
+    const prjEl = document.getElementById('usr-project');
+    if (prjEl) prjEl.value = 'PRJ-OFFICE';
+    const wtEl = document.getElementById('usr-worktype');
+    if (wtEl) wtEl.value = 'REGULER';
+    const jabEl = document.getElementById('usr-jabatan');
+    if (jabEl) jabEl.value = 'Staff HRD';
+    const titleEl = document.getElementById('modal-user-title');
+    if (titleEl) titleEl.innerText = 'Tambah Akun Manajemen Kantor (Office)';
   }
 
   function openModalCreateClientSitePic(projectId) {
