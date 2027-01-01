@@ -656,14 +656,27 @@ function filterPresensiForClientSite_(resObj, siteProjectId) {
   });
 }
 
-function loadPresensiDashboard(companyId, username, role) {
+function loadPresensiDashboard(companyId, username, role, opts) {
   try {
     const cleanCompId = String(companyId || '').trim();
     const cleanUser = String(username || '').trim();
     const upperRole = String(role || '').toUpperCase();
     const todayStr = getTodayYMDWIB_();
+    const reqOpts = opts && typeof opts === 'object' ? opts : {};
+    const rawDays = reqOpts.days === 'ALL' ? 'ALL' : (Number(reqOpts.days) > 0 ? Math.min(365, Math.floor(Number(reqOpts.days))) : 7);
+    const rangeStartDate = (function () {
+      if (rawDays === 'ALL') return '';
+      const p = todayStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(p[0], (p[1] || 1) - 1, p[2] || 1));
+      dt.setUTCDate(dt.getUTCDate() - (rawDays - 1));
+      const yy = dt.getUTCFullYear();
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      return yy + '-' + mm + '-' + dd;
+    })();
+    const activeRangeKey = rawDays === 'ALL' ? 'ALL' : ('D' + rawDays);
     const cacheVer = getPresensiCacheVersion_(cleanCompId);
-    const dashCacheKey = 'PRES_DASH_V2_' + cacheVer + '_' + cleanCompId + '_' + cleanUser.toLowerCase() + '_' + upperRole + '_' + todayStr;
+    const dashCacheKey = 'PRES_DASH_V3_' + cacheVer + '_' + cleanCompId + '_' + cleanUser.toLowerCase() + '_' + upperRole + '_' + todayStr + '_' + activeRangeKey;
 
     if (typeof getChunkedManajemenCache_ === 'function') {
       const cachedDash = getChunkedManajemenCache_(dashCacheKey);
@@ -812,7 +825,8 @@ function loadPresensiDashboard(companyId, username, role) {
           }
         }
 
-        if (allLogs.length < maxReadAtt) {
+        const inDateRange = !rangeStartDate || !logDate || logDate >= rangeStartDate;
+        if (inDateRange && allLogs.length < maxReadAtt) {
           allLogs.push(item);
         }
       }
@@ -892,9 +906,11 @@ function loadPresensiDashboard(companyId, username, role) {
             : (otPrjId === 'PRJ-OFFICE' ? 'Kantor Pusat (PRJ-OFFICE)' : otPrjId);
           const otMeta = contextInfo.usersMetaMap[otUser.toLowerCase()] || { workType: 'REGULER', jabatan: '-' };
 
+          const otDateClean = presNormalizeDateYMD_(r[1]);
+          if (rangeStartDate && otDateClean && otDateClean < rangeStartDate) continue;
           overtimeList.push({
             otId: String(r[0]).trim(),
-            date: presNormalizeDateYMD_(r[1]),
+            date: otDateClean,
             username: otUser,
             fullName: String(r[3]).trim(),
             workType: otMeta.workType,
@@ -917,6 +933,9 @@ function loadPresensiDashboard(companyId, username, role) {
     const responseObj = {
       success: true,
       todayDate: todayStr,
+      activeRangeDays: rawDays,
+      rangeStartDate: rangeStartDate,
+      rangeEndDate: todayStr,
       userWorkType: contextInfo.userProfile ? contextInfo.userProfile.workType : 'REGULER',
       userProjectId: contextInfo.userProfile ? contextInfo.userProfile.projectId : 'PRJ-OFFICE',
       rosterValidFrom: contextInfo.userProfile ? contextInfo.userProfile.rosterValidFrom : '',

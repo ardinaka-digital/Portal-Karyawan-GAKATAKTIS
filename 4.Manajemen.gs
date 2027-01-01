@@ -343,7 +343,16 @@ function scopeManajemenResultForClientSite_(resObj, siteProjectId) {
   const safeSchedules = (resObj.shifterDailySchedules || []).filter(function (s) {
     return String(s.projectId || '').trim() === targetPid;
   });
+  const allShifts = resObj.shifts || [];
+  const siteOwnShifts = allShifts.filter(function (s) {
+    return String(s.projectId || 'GLOBAL').trim() === targetPid;
+  });
+  const safeShifts = siteOwnShifts.length > 0
+    ? siteOwnShifts
+    : allShifts.filter(function (s) { return String(s.projectId || 'GLOBAL').trim() === 'GLOBAL'; });
+
   return Object.assign({}, resObj, {
+    shifts: safeShifts,
     projects: safeProjects,
     users: safeUsers,
     shifterDailySchedules: safeSchedules,
@@ -391,7 +400,8 @@ function loadManajemenData(companyId, options) {
             name: String(r[1]).trim(),
             start: normalizePureTimeStr_(r[2]),
             end: normalizePureTimeStr_(r[3]),
-            spareHours: Number(r[4]) || 2
+            spareHours: Number(r[4]) || 2,
+            projectId: String(r[5] || '').trim() || 'GLOBAL'
           });
         }
       });
@@ -600,7 +610,8 @@ function saveManajemenData(companyId, payload) {
       s.name,
       normalizePureTimeStr_(s.start),
       normalizePureTimeStr_(s.end),
-      Number(s.spareHours) || 2
+      Number(s.spareHours) || 2,
+      String(s.projectId || '').trim() || 'GLOBAL'
     ]);
     writeSheetTableFast_(shShifts, HEADERS_MASTER_SHIFTS, '#334155', shiftRows, [3, 4]);
 

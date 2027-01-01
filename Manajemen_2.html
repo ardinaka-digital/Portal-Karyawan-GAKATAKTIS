@@ -904,13 +904,39 @@
     const container = document.getElementById('master-shifts-container');
     if (!container) return;
 
-    container.innerHTML = window.DB.shifts.map(s => {
+    const curRole = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+    const isClientSite = curRole === 'CLIENT_SITE';
+    const activePid = isClientSite
+      ? String((window.DB.currentUser && window.DB.currentUser.projectId) || selectedManajemenProjectId || '').trim()
+      : String(selectedManajemenProjectId || '').trim();
+
+    const allShifts = Array.isArray(window.DB.shifts) ? window.DB.shifts : [];
+    let visibleShifts = [];
+    if (activePid && activePid !== 'PRJ-OFFICE') {
+      const siteOwn = allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === activePid);
+      visibleShifts = siteOwn.length > 0
+        ? siteOwn
+        : allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === 'GLOBAL');
+    } else {
+      visibleShifts = allShifts.filter(s => String(s.projectId || 'GLOBAL').trim() === 'GLOBAL');
+    }
+
+    if (visibleShifts.length === 0) {
+      container.innerHTML = '<div class="col-span-full text-xs text-slate-400 italic py-3">Belum ada shift untuk site ini. Klik <b>Tambah Tipe Shift</b> untuk membuat shift khusus site.</div>';
+      return;
+    }
+
+    container.innerHTML = visibleShifts.map(s => {
       const cross = isCrossDayShift(s.start, s.end);
+      const sPid = String(s.projectId || 'GLOBAL').trim();
+      const isGlobal = sPid === 'GLOBAL';
+      const canModify = !isClientSite || !isGlobal;
       return `
         <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2.5">
           <div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2 py-0.5 bg-office-soft text-office-accent rounded text-xs font-mono font-bold">${s.id}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${isGlobal ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'}">${isGlobal ? 'GLOBAL' : sPid}</span>
               <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">${s.name}</h4>
             </div>
             <p class="text-xs sm:text-sm font-mono font-bold text-office-accent mt-1.5">
@@ -919,14 +945,18 @@
             </p>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Toleransi Spare: <b>±${s.spareHours} Jam</b></p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="openModalShift('${s.id}')" class="p-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 text-xs cursor-pointer" title="Edit Shift">
-              <i class="fa-solid fa-pen"></i>
-            </button>
-            <button type="button" onclick="confirmDeleteShift('${s.id}')" class="p-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-300 dark:border-slate-600 hover:border-rose-300 rounded-lg text-rose-600 dark:text-rose-400 text-xs cursor-pointer" title="Hapus Shift">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
+          ${canModify ? `
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openModalShift('${s.id}')" class="p-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 text-xs cursor-pointer" title="Edit Shift">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" onclick="confirmDeleteShift('${s.id}')" class="p-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-300 dark:border-slate-600 hover:border-rose-300 rounded-lg text-rose-600 dark:text-rose-400 text-xs cursor-pointer" title="Hapus Shift">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          ` : `
+            <span class="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-bold text-slate-500 dark:text-slate-300"><i class="fa-solid fa-lock mr-1"></i>Template</span>
+          `}
         </div>
       `;
     }).join('');
@@ -973,7 +1003,11 @@
       AppNotify.toast('Shift Diperbarui', `Pengaturan '${name}' berhasil disimpan.`, 'success');
     } else {
       const newId = `SH-0${window.DB.shifts.length + 1}`;
-      window.DB.shifts.push({ id: newId, name, start, end, spareHours });
+      const _shiftActorRole = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+      const _targetShiftPid = _shiftActorRole === 'CLIENT_SITE'
+        ? String((window.DB.currentUser && window.DB.currentUser.projectId) || 'GLOBAL').trim()
+        : (selectedManajemenProjectId && selectedManajemenProjectId !== 'PRJ-OFFICE' ? selectedManajemenProjectId : 'GLOBAL');
+      window.DB.shifts.push({ id: newId, name, start, end, spareHours, projectId: _targetShiftPid });
       AppNotify.toast('Shift Ditambahkan', `Tipe shift baru '${name}' siap digunakan.`, 'success');
     }
 
@@ -1187,6 +1221,7 @@
       document.getElementById('active-prj-total-billing').innerText = `Rp ${(baseBilling + feeAmt).toLocaleString('id-ID')}`;
     }
 
+    if (typeof renderMasterShifts === 'function') renderMasterShifts();
     renderProjectWorkersTable();
   }
 
@@ -1487,6 +1522,23 @@
         geofencePoints: cleanedPoints
       });
       selectedManajemenProjectId = targetPrjId;
+      // Auto-clone shift template GLOBAL ke site baru agar setiap site punya shift sendiri
+      if (!isOffice) {
+        const globalTemplates = (window.DB.shifts || []).filter(s => String(s.projectId || 'GLOBAL').trim() === 'GLOBAL');
+        globalTemplates.forEach(tpl => {
+          const clonedId = `${targetPrjId}-${tpl.id}`;
+          if (!window.DB.shifts.some(existing => existing.id === clonedId)) {
+            window.DB.shifts.push({
+              id: clonedId,
+              name: tpl.name,
+              start: tpl.start,
+              end: tpl.end,
+              spareHours: Number(tpl.spareHours) || 2,
+              projectId: targetPrjId
+            });
+          }
+        });
+      }
     }
 
     if (syncToWorkers && targetPrjId) {

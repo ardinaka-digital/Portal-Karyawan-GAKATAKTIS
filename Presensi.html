@@ -216,6 +216,12 @@
               <option value="REGULER">Office / Reguler</option>
               <option value="SHIFTER">Lapangan / Shifter</option>
             </select>
+            <select id="pres-period-days-select" onchange="onPresensiPeriodDaysChange(this.value)" class="px-3 py-2 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 font-bold" title="Rentang data yang dimuat dari server (default 7 hari agar cepat)">
+              <option value="7" selected>7 Hari Terakhir (Cepat)</option>
+              <option value="14">14 Hari Terakhir</option>
+              <option value="30">30 Hari Terakhir</option>
+              <option value="ALL">Semua Data</option>
+            </select>
             <select id="filter-recap-project" onchange="onPresensiProjectDropdownChange(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
               <option value="ALL">Semua Lokasi & Project</option>
             </select>
@@ -1110,7 +1116,15 @@
         finishPresensiLoadingProgress('Koneksi gagal');
         AppNotify.toast('Error Server', String(err), 'error');
       })
-      .loadPresensiDashboard(window.DB.companyId, u.username, u.role);
+      .loadPresensiDashboard(window.DB.companyId, u.username, u.role, { days: (document.getElementById('pres-period-days-select') ? document.getElementById('pres-period-days-select').value : 7) });
+  }
+
+  function onPresensiPeriodDaysChange(daysVal) {
+    if (typeof loadPresensiFromServer === 'function') {
+      loadPresensiFromServer();
+    } else if (typeof initPresensiModule === 'function') {
+      initPresensiModule();
+    }
   }
 
   function renderActivePresensiView() {
