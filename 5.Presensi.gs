@@ -1,5 +1,5 @@
 // ================================================================================
-// NAMA FILE: Presensi.gs (UPGRADE FASE 4.0: FULL TAIL-READ O(1) REALTIME,
+// NAMA FILE: 5.Presensi.gs (VERSI: v15.0_UNIFIED_CORE - Tahap 4 Upgrade) (UPGRADE FASE 4.0: FULL TAIL-READ O(1) REALTIME,
 //            TOMBOL KHUSUS ABSEN PULANG SHIFT 3 H-1 + NOTIF SUDAH PULANG)
 // VERSI OPTIMASI: Cross-Module Cache Reuse, Tail-Read O(1) & Atomic LockService
 // ================================================================================
@@ -52,40 +52,15 @@ function getTimeHMSWIB_() {
 }
 
 function presNormalizeDateYMD_(val) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
-  }
-  return String(val).replace(/^'+/, '').trim().slice(0, 10);
+  return sharedNormalizeDateYMD_(val);
 }
 
 function presNormalizeTimeHM_(val, fallback) {
-  const def = fallback !== undefined ? fallback : '08:00';
-  if (val === null || val === undefined || val === '') return def;
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, 'Asia/Jakarta', 'HH:mm');
-  }
-  const str = String(val).replace(/^'+/, '').trim();
-  const match = str.match(/(\d{1,2}):(\d{2})/);
-  if (match) {
-    return String(match[1]).padStart(2, '0') + ':' + String(match[2]).padStart(2, '0');
-  }
-  return str || def;
+  return sharedNormalizeTimeHM_(val, fallback);
 }
 
 function presNormalizeTimeHMS_(val) {
-  if (val === null || val === undefined || val === '') return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, 'Asia/Jakarta', 'HH:mm:ss');
-  }
-  const str = String(val).replace(/^'+/, '').trim();
-  const match = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-  if (match) {
-    return String(match[1]).padStart(2, '0') + ':' +
-           String(match[2]).padStart(2, '0') + ':' +
-           String(match[3] || '00').padStart(2, '0');
-  }
-  return '';
+  return sharedNormalizeTimeHMS_(val);
 }
 
 function haversineMeters_(lat1, lon1, lat2, lon2) {
@@ -155,6 +130,9 @@ function evaluateServerAttendanceWindow_(activeShift, nowMinutes, forceNextDayCo
 
 function saveBase64ToCompanyStorage_(storageFolderId, subFolderName, fileNamePrefix, base64DataUrl, companyId) {
   if (!base64DataUrl || String(base64DataUrl).indexOf('base64,') === -1) return '';
+  if (typeof saveBase64FileWithQuota_ === 'function' && companyId && storageFolderId) {
+    return saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fileNamePrefix, base64DataUrl, '');
+  }
   try {
     const storageFolder = DriveApp.getFolderById(storageFolderId);
     const targetSub = getOrCreateFolder_(storageFolder, subFolderName);
@@ -1149,7 +1127,7 @@ function submitGpsAttendance(payload) {
       shAtt.getRange(insertedRow, 2).setNumberFormat('@STRING@').setValue(todayStr);
       shAtt.getRange(insertedRow, 7).setNumberFormat('@STRING@').setValue(nowTimeStr);
 
-      invalidatePresensiCache_(companyId);
+      invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
 
       return {
         success: true,
@@ -1221,7 +1199,7 @@ function submitGpsAttendance(payload) {
           overtimeMin, updatedStatus, combinedNotes
         ]]);
 
-        invalidatePresensiCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
 
         const detailSuffix = earlyOutMin > 0
           ? ' Status: Pulang Lebih Awal (' + earlyOutMin + ' menit).'
@@ -1252,7 +1230,7 @@ function submitGpsAttendance(payload) {
         shAtt.getRange(insertedRow, 2).setNumberFormat('@STRING@').setValue(yesterdayStr);
         shAtt.getRange(insertedRow, 12).setNumberFormat('@STRING@').setValue(nowTimeStr);
 
-        invalidatePresensiCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
 
         return {
           success: true,
@@ -1325,7 +1303,7 @@ function submitGpsAttendance(payload) {
         overtimeMin, updatedStatus, combinedNotes
       ]]);
 
-      invalidatePresensiCache_(companyId);
+      invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
 
       const actionPrefix = isUpdateOut ? 'Pembaruan Absen Pulang berhasil' : 'Absen Pulang berhasil';
       const detailSuffix = earlyOutMin > 0
@@ -1402,7 +1380,7 @@ function submitOvertimeRequest(payload) {
     shOt.getRange(insertedOtRow, 2).setNumberFormat('@STRING@').setValue(dateStr);
     shOt.getRange(insertedOtRow, 6, 1, 2).setNumberFormat('@STRING@').setValues([[startTime, endTime]]);
 
-    invalidatePresensiCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
 
     return {
       success: true,
@@ -1438,7 +1416,7 @@ function updateOvertimeApproval(companyId, otId, decision, approverName) {
     for (let i = tailRows.length - 1; i >= 0; i--) {
       if (String(tailRows[i][0]).trim() === cleanOtId) {
         shOt.getRange(startTailRow + i, 11, 1, 2).setValues([[decision, approverName]]);
-        invalidatePresensiCache_(companyId);
+        invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
         return { success: true, message: 'Status lembur ' + otId + ' diubah menjadi ' + decision + '.' };
       }
     }
@@ -1450,7 +1428,7 @@ function updateOvertimeApproval(companyId, otId, decision, approverName) {
       for (let i = olderRows.length - 1; i >= 0; i--) {
         if (String(olderRows[i][0]).trim() === cleanOtId) {
           shOt.getRange(i + 2, 11, 1, 2).setValues([[decision, approverName]]);
-          invalidatePresensiCache_(companyId);
+          invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
           return { success: true, message: 'Status lembur ' + otId + ' diubah menjadi ' + decision + '.' };
         }
       }

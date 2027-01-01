@@ -1,5 +1,5 @@
 // ================================================================================
-// NAMA FILE: Manajemen.gs (UPGRADE SUPER-FAST v2.1: UNIFIED SHIFTER SCHEDULER,
+// NAMA FILE: 4.Manajemen.gs (VERSI: v15.0_UNIFIED_CORE - Tahap 3 Upgrade) (UPGRADE SUPER-FAST v2.1: UNIFIED SHIFTER SCHEDULER,
 //            SCHEMA-BYPASS CACHE, LAZY-LOAD INVOICES, ACTIVE-WINDOW SCHEDULES,
 //            IN-PLACE BATCH WRITE & ATOMIC LOCKSERVICE)
 // ================================================================================
@@ -147,53 +147,19 @@ function invalidateManajemenCache_(companyId) {
 }
 
 function getDefaultOfficeWorkRules_() {
-  return {
-    officeStart: '08:00',
-    officeEnd: '17:00',
-    officeFridayEnd: '17:00',
-    lateToleranceMin: 15,
-    spareHours: 2,
-    workDays: ['1', '2', '3', '4', '5'],
-    followNationalHoliday: true
-  };
+  return sharedGetDefaultOfficeWorkRules_();
 }
 
 function normalizePureTimeStr_(val) {
-  if (val === null || val === undefined || val === '') return '08:00';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, 'Asia/Jakarta', 'HH:mm');
-  }
-  const str = String(val).replace(/^'+/, '').trim();
-  const match = str.match(/(\d{1,2}):(\d{2})/);
-  if (match) {
-    return String(match[1]).padStart(2, '0') + ':' + String(match[2]).padStart(2, '0');
-  }
-  return str || '08:00';
+  return sharedNormalizeTimeHM_(val, '08:00');
 }
 
 function normalizePureDateStr_(val) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
-  }
-  return String(val).replace(/^'+/, '').trim().slice(0, 10);
+  return sharedNormalizeDateYMD_(val);
 }
 
 function normalizeOfficeWorkRules_(rawObj) {
-  const def = getDefaultOfficeWorkRules_();
-  const src = rawObj && typeof rawObj === 'object' ? rawObj : {};
-  const validDays = Array.isArray(src.workDays) && src.workDays.length > 0
-    ? src.workDays.map(d => String(d))
-    : def.workDays;
-  return {
-    officeStart: normalizePureTimeStr_(src.officeStart || def.officeStart),
-    officeEnd: normalizePureTimeStr_(src.officeEnd || def.officeEnd),
-    officeFridayEnd: normalizePureTimeStr_(src.officeFridayEnd || src.officeEnd || def.officeFridayEnd),
-    lateToleranceMin: src.lateToleranceMin !== undefined ? Number(src.lateToleranceMin) : def.lateToleranceMin,
-    spareHours: src.spareHours !== undefined ? Number(src.spareHours) : def.spareHours,
-    workDays: validDays,
-    followNationalHoliday: src.followNationalHoliday !== undefined ? Boolean(src.followNationalHoliday) : true
-  };
+  return sharedNormalizeOfficeWorkRules_(rawObj);
 }
 
 function parseProjectCol8Payload_(rawCol8, fallbackLat, fallbackLng, fallbackRadius, projectId) {
@@ -683,10 +649,7 @@ function saveManajemenData(companyId, payload) {
       } catch (e) {}
     }
 
-    invalidateManajemenCache_(compId);
-    if (typeof invalidateDevSummaryCache_ === 'function') {
-      invalidateDevSummaryCache_();
-    }
+    invalidateAllTenantCaches_(compId, ['manajemen', 'presensi', 'hc', 'keuangan', 'dev']);
 
     return { success: true };
   } catch (err) {
@@ -860,7 +823,7 @@ function saveShifterScheduleBatch(companyId, batchPayload) {
     const mergedAll = [...preserved, ...enrichedNew];
     const updatedAll = writeAllShifterDailySchedules_(shDaily, mergedAll, shiftsList, nowStr);
 
-    invalidateManajemenCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['manajemen', 'presensi', 'keuangan']);
 
     const bounds = getActiveMonthWindowBounds_();
     const activeSlice = updatedAll.filter(x => !x.monthKey || (x.monthKey >= bounds.minMonthKey && x.monthKey <= bounds.maxMonthKey));
@@ -926,7 +889,7 @@ function deleteShifterScheduleBatch(companyId, deletePayload) {
     });
 
     const updatedAll = writeAllShifterDailySchedules_(shDaily, remaining, shiftsList, nowStr);
-    invalidateManajemenCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['manajemen', 'presensi', 'keuangan']);
 
     const bounds = getActiveMonthWindowBounds_();
     const activeSlice = updatedAll.filter(x => !x.monthKey || (x.monthKey >= bounds.minMonthKey && x.monthKey <= bounds.maxMonthKey));
@@ -1053,10 +1016,7 @@ function deleteManajemenUserPermanent(companyId, targetUsername, actorUsername) 
       try { cache.remove('USER_COMP_HINT_' + cleanTarget.toLowerCase()); } catch (e) {}
     }
 
-    invalidateManajemenCache_(compId);
-    if (typeof invalidateDevSummaryCache_ === 'function') {
-      invalidateDevSummaryCache_();
-    }
+    invalidateAllTenantCaches_(compId, ['manajemen', 'presensi', 'hc', 'keuangan', 'dev']);
 
     return {
       success: true,
@@ -1150,7 +1110,7 @@ function saveManajemenInvoice(companyId, inv) {
     ];
 
     shInv.appendRow(rowData);
-    invalidateManajemenCache_(companyId);
+    invalidateAllTenantCaches_(companyId, ['manajemen', 'presensi', 'keuangan']);
 
     const updatedList = readClientInvoicesFromKeuangan_(dbKeuanganId);
     return { success: true, invoices: updatedList };
