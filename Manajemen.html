@@ -85,6 +85,22 @@
       color: #ffffff;
     }
   </style>
+  <!-- NOTIFIKASI UTAMA PKWT JATUH TEMPO (<= 30 HARI) -->
+  <div id="pkwt-expiry-alert-bar" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-bell"></i>
+      </span>
+      <div class="min-w-0">
+        <p id="pkwt-expiry-alert-title" class="text-xs sm:text-sm font-extrabold text-amber-900 dark:text-amber-200 truncate">Perhatian Masa Kontrak PKWT</p>
+        <p id="pkwt-expiry-alert-subtitle" class="text-[11px] text-amber-800/80 dark:text-amber-300/80 truncate">Ada karyawan yang masa kontraknya segera berakhir dalam 30 hari.</p>
+      </div>
+    </div>
+    <button type="button" onclick="openPkwtAlertsModal('')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0">
+      <i class="fa-solid fa-list-check"></i> Lihat Daftar
+    </button>
+  </div>
+
   <div id="mgt-top-submenu-bar" class="sticky top-2 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-800 p-1.5 shadow-sm">
     <div id="mgt-submenu-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
       <button type="button" id="mgt-tab-btn-site-shift" onclick="switchManajemenSubTab('site-shift')" class="mgt-subtab-btn is-active px-3 py-2.5 rounded-xl border text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer">
@@ -304,23 +320,22 @@
         </div>
       </div>
 
-      <div id="usr-row-schedule" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div id="usr-row-schedule" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Jadwal Kerja</label>
-          <select id="usr-worktype" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
-            <option value="SHIFTER">SHIFTER (Patokan Jadwal Harian)</option>
-            <option value="REGULER">REGULER (Patokan Jam Office)</option>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Karyawan</label>
+          <select id="usr-worktype" onchange="handleWorkTypeChangeInModal()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+            <option value="SHIFTER">Karyawan Shift (Jadwal Harian / Roster)</option>
+            <option value="REGULER">Karyawan Reguler (Jam Kerja Office)</option>
           </select>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Shift Cadangan (Fallback)</label>
+        <div id="usr-field-shift" class="hidden">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Shift Default</label>
           <select id="usr-shift" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Aturan Hari Libur</label>
+        <div id="usr-field-offday" class="hidden">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Hari Libur Mingguan (Reguler)</label>
           <select id="usr-offday" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
-            <option value="NONE">Sesuai Jadwal Shifter</option>
-            <option value="WEEKEND">Sabtu & Minggu (Weekend)</option>
+            <option value="WEEKEND">Sabtu &amp; Minggu (Weekend)</option>
             <option value="0">Minggu Saja</option>
             <option value="1">Senin</option>
             <option value="2">Selasa</option>
@@ -328,7 +343,19 @@
             <option value="4">Kamis</option>
             <option value="5">Jumat</option>
             <option value="6">Sabtu</option>
+            <option value="NONE">Tanpa Libur Tetap</option>
           </select>
+        </div>
+      </div>
+
+      <div id="usr-row-pkwt" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60">
+        <div>
+          <label class="block text-xs font-bold text-amber-900 dark:text-amber-200 mb-1"><i class="fa-regular fa-calendar mr-1"></i>Tanggal Mulai PKWT</label>
+          <input type="date" id="usr-pkwt-start" class="w-full p-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-amber-900 dark:text-amber-200 mb-1"><i class="fa-solid fa-bell mr-1 text-amber-500"></i>Tanggal Berakhir PKWT</label>
+          <input type="date" id="usr-pkwt-end" class="w-full p-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-mono">
         </div>
       </div>
 
@@ -629,6 +656,24 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+
+<!-- MODAL: DAFTAR PKWT JATUH TEMPO (<= 30 HARI) -->
+<div id="modal-pkwt-alerts" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[85vh] flex flex-col">
+    <div class="px-5 py-4 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-bell"></i></span>
+        <div>
+          <h3 id="modal-pkwt-alerts-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Daftar PKWT Segera Jatuh Tempo</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Karyawan dengan masa kontrak berakhir ≤ 30 hari ke depan atau sudah lewat.</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeManajemenModal('modal-pkwt-alerts')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <div id="modal-pkwt-alerts-body" class="p-4 overflow-y-auto space-y-2.5 text-xs sm:text-sm"></div>
   </div>
 </div>
 
@@ -936,6 +981,7 @@
     }
 
     updateManajemenKPIs();
+    if (typeof updatePkwtExpiryAlertBar === 'function') updatePkwtExpiryAlertBar();
     renderEmployeeControlTable();
     renderManajemenInvoicesHistory();
 
@@ -1341,6 +1387,14 @@
     if (fieldSalary) fieldSalary.classList.toggle('hidden', isClientSite);
     if (fieldAllowance) fieldAllowance.classList.toggle('hidden', isClientSite);
     if (rowSchedule) rowSchedule.classList.toggle('hidden', isClientSite);
+    const rowPkwt = document.getElementById('usr-row-pkwt');
+    const actorIsClientSite = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase() === 'CLIENT_SITE';
+    const pkwtStartEl = document.getElementById('usr-pkwt-start');
+    const pkwtEndEl = document.getElementById('usr-pkwt-end');
+    if (rowPkwt) rowPkwt.classList.toggle('hidden', isClientSite);
+    if (pkwtStartEl) pkwtStartEl.disabled = actorIsClientSite;
+    if (pkwtEndEl) pkwtEndEl.disabled = actorIsClientSite;
+    if (typeof handleWorkTypeChangeInModal === 'function') handleWorkTypeChangeInModal();
     if (isClientSite && penaltySec) penaltySec.classList.add('hidden');
 
     if (fieldNama) {
@@ -1406,14 +1460,14 @@
 
     const lockRole = Boolean(o.lockRole);
     if (roleWrap) roleWrap.classList.toggle('hidden', lockRole);
-    if (roleLockedWrap) roleLockedWrap.classList.toggle('hidden', !lockRole);
+    if (roleLockedWrap) roleLockedWrap.classList.add('hidden');
     if (roleLockedText && o.lockedRoleLabel) roleLockedText.innerText = o.lockedRoleLabel;
 
     if (prjSel) {
       if (o.projectId) prjSel.value = o.projectId;
       prjSel.disabled = Boolean(o.lockProject);
     }
-    if (prjNote) prjNote.classList.toggle('hidden', !o.lockProject);
+    if (prjNote) prjNote.classList.add('hidden');
   }
 
   function openModalAddUser() {
@@ -1427,7 +1481,9 @@
     document.getElementById('usr-ptkp').value = 'TK/0';
     document.getElementById('usr-jabatan').value = 'Security';
     document.getElementById('usr-worktype').value = 'SHIFTER';
-    document.getElementById('usr-offday').value = 'WEEKEND';
+    document.getElementById('usr-offday').value = 'NONE';
+    if (document.getElementById('usr-pkwt-start')) document.getElementById('usr-pkwt-start').value = '';
+    if (document.getElementById('usr-pkwt-end')) document.getElementById('usr-pkwt-end').value = '';
     document.getElementById('usr-status').value = 'AKTIF';
 
     const penaltySec = document.getElementById('usr-penalty-rules-section');
@@ -1488,6 +1544,8 @@
     document.getElementById('usr-noclockout-penalty').value = user.noClockOutPenalty ?? 50000;
     document.getElementById('usr-alpha-penalty').value = user.alphaPenaltyDay ?? 150000;
     document.getElementById('usr-status').value = user.status || 'AKTIF';
+    if (document.getElementById('usr-pkwt-start')) document.getElementById('usr-pkwt-start').value = user.pkwtStart || '';
+    if (document.getElementById('usr-pkwt-end')) document.getElementById('usr-pkwt-end').value = user.pkwtEnd || '';
 
     const penaltySec = document.getElementById('usr-penalty-rules-section');
     if (penaltySec) penaltySec.classList.remove('hidden');
@@ -1635,6 +1693,10 @@
     const noClockOutPenalty = parseInt(document.getElementById('usr-noclockout-penalty').value) || 0;
     const alphaPenaltyDay = parseInt(document.getElementById('usr-alpha-penalty').value) || 0;
     const status = document.getElementById('usr-status').value;
+    const _actorIsClientSiteSave = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase() === 'CLIENT_SITE';
+    const _existingForPkwt = origUsername ? window.DB.users.find(u => u.username === origUsername) : null;
+    const pkwtStart = _actorIsClientSiteSave && _existingForPkwt ? (_existingForPkwt.pkwtStart || '') : (document.getElementById('usr-pkwt-start')?.value || '').trim();
+    const pkwtEnd = _actorIsClientSiteSave && _existingForPkwt ? (_existingForPkwt.pkwtEnd || '') : (document.getElementById('usr-pkwt-end')?.value || '').trim();
 
     if (editOrig) {
       const existing = window.DB.users.find(u => u.username === editOrig);
@@ -1657,7 +1719,7 @@
         weeklyRoster: { '1': shiftId, '2': shiftId, '3': shiftId, '4': shiftId, '5': shiftId, '6': shiftId, '0': 'OFF' },
         dailyRoster: {},
         latePenaltyMin, noClockInPenalty, noClockOutPenalty, alphaPenaltyDay,
-        leaveQuota: 12, status
+        leaveQuota: 12, status, pkwtStart, pkwtEnd
       });
       AppNotify.toast('Pekerja Ditambahkan', `Akun '${name}' tersimpan di DB perusahaan dan siap digunakan login.`, 'success');
     }
@@ -2311,5 +2373,99 @@
     }
     const titleEl = document.getElementById('modal-user-title');
     if (titleEl) titleEl.innerText = 'Atur Akun PIC Site Klien (' + projectId + ')';
+  }
+
+  function handleWorkTypeChangeInModal() {
+    const wt = String((document.getElementById('usr-worktype') && document.getElementById('usr-worktype').value) || 'SHIFTER').toUpperCase();
+    const offWrap = document.getElementById('usr-field-offday');
+    const offSel = document.getElementById('usr-offday');
+    if (offWrap) offWrap.classList.toggle('hidden', wt !== 'REGULER');
+    if (wt === 'SHIFTER' && offSel) offSel.value = 'NONE';
+  }
+
+  function getExpiringPkwtUsers(projectIdFilter) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const list = [];
+    (window.DB.users || []).forEach(function (u) {
+      if (String(u.status || 'AKTIF').toUpperCase() !== 'AKTIF') return;
+      if (String(u.role || '').toUpperCase() !== 'KARYAWAN') return;
+      if (projectIdFilter && String(u.projectId || '').trim() !== String(projectIdFilter).trim()) return;
+      const endStr = String(u.pkwtEnd || '').trim();
+      if (!endStr || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) return;
+      const p = endStr.split('-').map(Number);
+      const endDt = new Date(p[0], p[1] - 1, p[2]);
+      const diffDays = Math.ceil((endDt.getTime() - today.getTime()) / 86400000);
+      if (diffDays <= 30) {
+        list.push({
+          username: u.username,
+          name: u.name,
+          jabatan: u.jabatan || '-',
+          projectId: u.projectId || 'PRJ-OFFICE',
+          pkwtStart: u.pkwtStart || '-',
+          pkwtEnd: endStr,
+          daysLeft: diffDays
+        });
+      }
+    });
+    return list.sort(function (a, b) { return a.daysLeft - b.daysLeft; });
+  }
+
+  function updatePkwtExpiryAlertBar() {
+    const bar = document.getElementById('pkwt-expiry-alert-bar');
+    const titleEl = document.getElementById('pkwt-expiry-alert-title');
+    const subEl = document.getElementById('pkwt-expiry-alert-subtitle');
+    if (!bar) return;
+    const items = getExpiringPkwtUsers('');
+    if (items.length === 0) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    const overdue = items.filter(function (x) { return x.daysLeft < 0; }).length;
+    if (titleEl) {
+      titleEl.innerText = items.length + ' Karyawan PKWT Segera Jatuh Tempo' + (overdue > 0 ? ' (' + overdue + ' Sudah Lewat)' : '');
+    }
+    if (subEl) {
+      const preview = items.slice(0, 3).map(function (x) { return x.name + ' (' + x.pkwtEnd + ')'; }).join(' • ');
+      subEl.innerText = preview + (items.length > 3 ? ' ...' : '');
+    }
+  }
+
+  function openPkwtAlertsModal(projectIdFilter) {
+    const modal = document.getElementById('modal-pkwt-alerts');
+    const body = document.getElementById('modal-pkwt-alerts-body');
+    const titleEl = document.getElementById('modal-pkwt-alerts-title');
+    if (!modal || !body) return;
+    const items = getExpiringPkwtUsers(projectIdFilter || '');
+    if (titleEl) {
+      titleEl.innerText = projectIdFilter
+        ? 'PKWT Jatuh Tempo — Site ' + projectIdFilter + ' (' + items.length + ')'
+        : 'Daftar PKWT Segera Jatuh Tempo (' + items.length + ')';
+    }
+    if (items.length === 0) {
+      body.innerHTML = '<p class="text-center text-slate-400 py-6">Tidak ada karyawan dengan masa kontrak PKWT berakhir dalam 30 hari ke depan.</p>';
+    } else {
+      body.innerHTML = items.map(function (x) {
+        const isOver = x.daysLeft < 0;
+        const badgeCls = isOver
+          ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+          : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
+        const badgeTxt = isOver ? ('LEWAT ' + Math.abs(x.daysLeft) + ' HARI') : (x.daysLeft === 0 ? 'HARI INI' : 'SISA ' + x.daysLeft + ' HARI');
+        return (
+          '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<p class="font-extrabold text-slate-900 dark:text-white truncate">' + x.name + ' <span class="font-mono text-[11px] font-normal text-slate-400">(' + x.projectId + ')</span></p>' +
+              '<p class="text-[11px] text-slate-500 dark:text-slate-400">' + x.jabatan + ' • PKWT: ' + x.pkwtStart + ' s/d <b>' + x.pkwtEnd + '</b></p>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + badgeCls + '">' + badgeTxt + '</span>' +
+              '<button type="button" data-uname="' + String(x.username || '').replace(/"/g, '&quot;') + '" onclick="closeManajemenModal(\'modal-pkwt-alerts\'); openModalEditUser(this.getAttribute(\'data-uname\'))" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold cursor-pointer">Edit</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+    modal.classList.remove('hidden');
   }
 </script>

@@ -509,7 +509,9 @@ function loadManajemenData(companyId, options) {
             noClockOutPenalty: Number(r[15]) || 0,
             alphaPenaltyDay: Number(r[16]) || 0,
             leaveQuota: Number(r[17]) || 12,
-            status: String(r[18] || 'AKTIF').trim()
+            status: String(r[18] || 'AKTIF').trim(),
+            pkwtStart: r[20] ? normalizePureDateStr_(r[20]) : '',
+            pkwtEnd: r[21] ? normalizePureDateStr_(r[21]) : ''
           });
         }
       });
@@ -643,7 +645,9 @@ function saveManajemenData(companyId, payload) {
       u.shiftId || 'SH-01', JSON.stringify(u.weeklyRoster || {}),
       Number(u.latePenaltyMin) || 0, Number(u.noClockInPenalty) || 0,
       Number(u.noClockOutPenalty) || 0, Number(u.alphaPenaltyDay) || 0,
-      Number(u.leaveQuota) || 12, u.status || 'AKTIF', nowStr
+      Number(u.leaveQuota) || 12, u.status || 'AKTIF', nowStr,
+      u.pkwtStart ? normalizePureDateStr_(u.pkwtStart) : '',
+      u.pkwtEnd ? normalizePureDateStr_(u.pkwtEnd) : ''
     ]);
     writeSheetTableFast_(shUsers, HEADERS_COMPANY_USERS, '#0f766e', userRows);
 

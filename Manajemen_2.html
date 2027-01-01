@@ -1064,6 +1064,7 @@
 
     container.innerHTML = visibleProjects.map(p => {
       const count = window.DB.users.filter(u => u.projectId === p.id).length;
+      const pkwtDueCount = (typeof getExpiringPkwtUsers === 'function') ? getExpiringPkwtUsers(p.id).length : 0;
       const pts = getProjectPoints(p);
       const isSelected = p.id === selectedManajemenProjectId;
       const isOffice = (p.siteType || '').toUpperCase() === 'OFFICE' || p.id === 'PRJ-OFFICE';
@@ -1079,6 +1080,7 @@
               ${isClientSite ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">SITE ANDA</span>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
+              ${pkwtDueCount > 0 ? `<button type="button" onclick="event.stopPropagation(); openPkwtAlertsModal('${p.id}')" class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-xs font-extrabold cursor-pointer" title="${pkwtDueCount} PKWT segera jatuh tempo"><i class="fa-solid fa-bell mr-1"></i>${pkwtDueCount}</button>` : ''}
               <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">${count} Org</span>
               <button type="button" onclick="event.stopPropagation(); openModalEditProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer" title="${isClientSite ? 'Edit Titik GPS Absensi Site' : 'Edit Site'}">
                 <i class="fa-solid ${isClientSite ? 'fa-map-location-dot text-rose-500' : 'fa-pen'}"></i> ${isClientSite ? 'Edit Titik GPS' : 'Edit'}
