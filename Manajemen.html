@@ -2392,7 +2392,19 @@
       if (String(u.role || '').toUpperCase() !== 'KARYAWAN') return;
       if (projectIdFilter && String(u.projectId || '').trim() !== String(projectIdFilter).trim()) return;
       const endStr = String(u.pkwtEnd || '').trim();
-      if (!endStr || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) return;
+      if (!endStr || !/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
+        list.push({
+          username: u.username,
+          name: u.name,
+          jabatan: u.jabatan || '-',
+          projectId: u.projectId || 'PRJ-OFFICE',
+          pkwtStart: u.pkwtStart || '-',
+          pkwtEnd: '',
+          daysLeft: 9999,
+          pkwtStatus: 'UNSET'
+        });
+        return;
+      }
       const p = endStr.split('-').map(Number);
       const endDt = new Date(p[0], p[1] - 1, p[2]);
       const diffDays = Math.ceil((endDt.getTime() - today.getTime()) / 86400000);
@@ -2404,7 +2416,8 @@
           projectId: u.projectId || 'PRJ-OFFICE',
           pkwtStart: u.pkwtStart || '-',
           pkwtEnd: endStr,
-          daysLeft: diffDays
+          daysLeft: diffDays,
+          pkwtStatus: diffDays < 0 ? 'OVERDUE' : 'DUE_SOON'
         });
       }
     });
@@ -2417,17 +2430,28 @@
     const subEl = document.getElementById('pkwt-expiry-alert-subtitle');
     if (!bar) return;
     const items = getExpiringPkwtUsers('');
+    if (typeof window.updateNavPkwtBellBadge === 'function') {
+      window.updateNavPkwtBellBadge(items.length);
+    }
     if (items.length === 0) {
       bar.classList.add('hidden');
       return;
     }
     bar.classList.remove('hidden');
-    const overdue = items.filter(function (x) { return x.daysLeft < 0; }).length;
+    const overdue = items.filter(function (x) { return x.pkwtStatus === 'OVERDUE'; }).length;
+    const dueSoon = items.filter(function (x) { return x.pkwtStatus === 'DUE_SOON'; }).length;
+    const unset = items.filter(function (x) { return x.pkwtStatus === 'UNSET'; }).length;
     if (titleEl) {
-      titleEl.innerText = items.length + ' Karyawan PKWT Segera Jatuh Tempo' + (overdue > 0 ? ' (' + overdue + ' Sudah Lewat)' : '');
+      const parts = [];
+      if (overdue > 0) parts.push(overdue + ' Lewat');
+      if (dueSoon > 0) parts.push(dueSoon + ' ≤30 Hari');
+      if (unset > 0) parts.push(unset + ' Belum Diatur');
+      titleEl.innerText = items.length + ' Perhatian PKWT (' + parts.join(' • ') + ')';
     }
     if (subEl) {
-      const preview = items.slice(0, 3).map(function (x) { return x.name + ' (' + x.pkwtEnd + ')'; }).join(' • ');
+      const preview = items.slice(0, 3).map(function (x) {
+        return x.name + ' (' + (x.pkwtStatus === 'UNSET' ? 'Belum Diatur' : x.pkwtEnd) + ')';
+      }).join(' • ');
       subEl.innerText = preview + (items.length > 3 ? ' ...' : '');
     }
   }
@@ -2447,11 +2471,12 @@
       body.innerHTML = '<p class="text-center text-slate-400 py-6">Tidak ada karyawan dengan masa kontrak PKWT berakhir dalam 30 hari ke depan.</p>';
     } else {
       body.innerHTML = items.map(function (x) {
-        const isOver = x.daysLeft < 0;
+        const isUnset = x.pkwtStatus === 'UNSET';
+        const isOver = x.pkwtStatus === 'OVERDUE';
         const badgeCls = isOver
           ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
-          : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
-        const badgeTxt = isOver ? ('LEWAT ' + Math.abs(x.daysLeft) + ' HARI') : (x.daysLeft === 0 ? 'HARI INI' : 'SISA ' + x.daysLeft + ' HARI');
+          : (isUnset ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300');
+        const badgeTxt = isUnset ? 'BELUM DIATUR' : (isOver ? ('LEWAT ' + Math.abs(x.daysLeft) + ' HARI') : (x.daysLeft === 0 ? 'HARI INI' : 'SISA ' + x.daysLeft + ' HARI'));
         return (
           '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">' +
             '<div class="min-w-0">' +

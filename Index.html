@@ -281,6 +281,11 @@
           <i class="fa-solid fa-circle-check"></i> DB Tersinkron
         </span>
 
+        <button type="button" id="nav-pkwt-bell-btn" onclick="AppCore.openHeaderPkwtAlerts()" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-slate-700 dark:text-amber-300 flex items-center justify-center transition cursor-pointer" title="Notifikasi PKWT Belum Diatur / Segera Jatuh Tempo">
+          <i class="fa-solid fa-bell text-base"></i>
+          <span id="nav-pkwt-bell-count" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+        </button>
+
         <button type="button" onclick="AppCore.openProfileModal()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer" title="Ubah Nama & Password Akun">
           <i class="fa-solid fa-user-gear text-base"></i>
         </button>
@@ -1171,6 +1176,17 @@
         this.switchSection(this.activeMainSection || this.getDefaultSectionForRole(u.role));
       },
 
+      openHeaderPkwtAlerts() {
+        const role = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+        if (role === 'DEVELOPER' || role === 'KARYAWAN') return;
+        if (this.activeMainSection !== 'manajemen') {
+          this.switchSection('manajemen');
+        }
+        setTimeout(function () {
+          if (typeof openPkwtAlertsModal === 'function') openPkwtAlertsModal('');
+        }, 120);
+      },
+
       openProfileModal() {
         const u = window.DB.currentUser;
         if (!u) return;
@@ -1315,7 +1331,23 @@
       }
     };
 
-    window.addEventListener('DOMContentLoaded', () => AppCore.init());
+    window.updateNavPkwtBellBadge = function (count) {
+      const btn = document.getElementById('nav-pkwt-bell-btn');
+      const badge = document.getElementById('nav-pkwt-bell-count');
+      if (!btn || !badge) return;
+      const role = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+      const hideBell = (role === 'DEVELOPER' || role === 'KARYAWAN');
+      btn.classList.toggle('hidden', hideBell);
+      const n = Number(count) || 0;
+      if (!hideBell && n > 0) {
+        badge.innerText = n > 99 ? '99+' : String(n);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    };
+
+        window.addEventListener('DOMContentLoaded', () => AppCore.init());
   </script>
 </body>
 </html>
