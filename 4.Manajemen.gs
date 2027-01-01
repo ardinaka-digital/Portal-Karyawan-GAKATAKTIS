@@ -317,6 +317,41 @@ function readShifterDailySchedulesFast_(shDaily, activeWindowOnly) {
 // ================================================================================
 // ENDPOINT UTAMA SUPER-FAST: LOAD DATA MANAJEMEN
 // ================================================================================
+
+function scopeManajemenResultForClientSite_(resObj, siteProjectId) {
+  if (!resObj || !resObj.success) return resObj;
+  const targetPid = String(siteProjectId || '').trim();
+  const safeProjects = (resObj.projects || []).filter(function (p) {
+    return String(p.id || '').trim() === targetPid;
+  }).map(function (p) {
+    return Object.assign({}, p, { billingRate: 0, mgmtFee: '0%' });
+  });
+  const safeUsers = (resObj.users || []).filter(function (u) {
+    const r = String(u.role || '').trim().toUpperCase();
+    return String(u.projectId || '').trim() === targetPid && (r === 'KARYAWAN' || r === 'CLIENT_SITE');
+  }).map(function (u) {
+    return Object.assign({}, u, {
+      password: '',
+      baseSalary: 0,
+      allowanceFixed: 0,
+      latePenaltyMin: 0,
+      noClockInPenalty: 0,
+      noClockOutPenalty: 0,
+      alphaPenaltyDay: 0
+    });
+  });
+  const safeSchedules = (resObj.shifterDailySchedules || []).filter(function (s) {
+    return String(s.projectId || '').trim() === targetPid;
+  });
+  return Object.assign({}, resObj, {
+    projects: safeProjects,
+    users: safeUsers,
+    shifterDailySchedules: safeSchedules,
+    invoices: [],
+    clientSiteScoped: true
+  });
+}
+
 function loadManajemenData(companyId, options) {
   try {
     const cleanCompId = String(companyId || '').trim();
@@ -909,7 +944,10 @@ function deleteShifterScheduleBatch(companyId, deletePayload) {
 // ================================================================================
 // ENDPOINT KHUSUS: HAPUS DATA / AKUN PEGAWAI SECARA PERMANEN
 // ================================================================================
-function deleteManajemenUserPermanent(companyId, targetUsername, actorUsername) {
+function deleteManajemenUserPermanent(companyId, targetUsername, actorUsername, actorRole) {
+  if (String(actorRole || '').toUpperCase() === 'CLIENT_SITE') {
+    return { success: false, message: 'Akun PIC Site Klien tidak diizinkan menghapus akun permanen.' };
+  }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
@@ -1069,6 +1107,9 @@ function readClientInvoicesFromKeuangan_(dbKeuanganId) {
 }
 
 function saveManajemenInvoice(companyId, inv) {
+  if (inv && String(inv.actorRole || '').toUpperCase() === 'CLIENT_SITE') {
+    return { success: false, message: 'Akun PIC Site Klien tidak diizinkan mengakses atau membuat Invoice.' };
+  }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);

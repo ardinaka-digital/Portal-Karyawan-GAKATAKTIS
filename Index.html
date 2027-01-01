@@ -1052,6 +1052,9 @@
         if (role === 'FINANCE') {
           return ['keuangan', 'presensi', 'maintenance'];
         }
+        if (role === 'CLIENT_SITE') {
+          return ['manajemen', 'presensi', 'maintenance'];
+        }
         return ['presensi', 'hc', 'keuangan', 'maintenance'];
       },
 
@@ -1134,6 +1137,12 @@
             { id: 'keuangan', label: 'Dasbor Keuangan & Payroll', icon: 'fa-sack-dollar' },
             { id: 'presensi', label: 'Rekap Jam Kerja & Lembur', icon: 'fa-clipboard-check' },
             { id: 'maintenance', label: 'Status Masa Aktif & Upgrade', icon: 'fa-shield-halved' }
+          ];
+        } else if (role === 'CLIENT_SITE') {
+          items = [
+            { id: 'manajemen', label: 'Site Saya, Shift & User', icon: 'fa-building-user' },
+            { id: 'presensi', label: 'Monitoring Presensi Site', icon: 'fa-clipboard-check' },
+            { id: 'maintenance', label: 'Info Status Aplikasi', icon: 'fa-shield-halved' }
           ];
         } else {
           items = [

@@ -644,6 +644,18 @@ function resolveUserTodayShift_(dbManajemenId, username, companyId) {
 // MUAT DATA PRESENSI HARI INI, SESI LINTAS HARI (H-1), RIWAYAT & LEMBUR
 // ================================================================================
 
+function filterPresensiForClientSite_(resObj, siteProjectId) {
+  if (!resObj || !resObj.success || !siteProjectId) return resObj;
+  const pid = String(siteProjectId).trim();
+  return Object.assign({}, resObj, {
+    logs: (resObj.logs || []).filter(function (l) { return String(l.projectId || '').trim() === pid; }),
+    overtimeLogs: (resObj.overtimeLogs || []).filter(function (o) { return String(o.projectId || '').trim() === pid; }),
+    teamList: (resObj.teamList || []).filter(function (t) { return String(t.projectId || '').trim() === pid; }),
+    clientSiteScoped: true,
+    scopedProjectId: pid
+  });
+}
+
 function loadPresensiDashboard(companyId, username, role) {
   try {
     const cleanCompId = String(companyId || '').trim();

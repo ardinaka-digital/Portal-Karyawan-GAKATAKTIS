@@ -126,15 +126,34 @@
           <option value="HRD">HRD</option>
           <option value="FINANCE">FINANCE</option>
           <option value="KARYAWAN">KARYAWAN</option>
+          <option value="CLIENT_SITE">CLIENT_SITE (PIC Site)</option>
           <option value="OWNER">OWNER</option>
         </select>
         <button type="button" onclick="openModalOfficePair()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-user-shield"></i> Quick Setup HRD & Finance
         </button>
-        <button type="button" onclick="openModalAddUser()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+        <button type="button" onclick="downloadSiteUsersCsv()" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="Download daftar akun user per site (.csv)"><i class="fa-solid fa-file-arrow-down"></i> Download List Akun</button>
+          <button type="button" onclick="openModalAddUser()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-user-plus"></i> Tambah Akun
         </button>
       </div>
+    </div>
+
+    <!-- RINGKASAN STATUS AKUN PIC SITE KLIEN (CLIENT_SITE) PER PROJECT -->
+    <div id="client-site-pic-status-box" class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs shrink-0">
+            <i class="fa-solid fa-user-shield"></i>
+          </span>
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">Status Akun PIC Site Klien (Vendor) per Project</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Site yang belum punya akun <b>CLIENT_SITE</b> ditandai otomatis agar langsung terlihat dan bisa diatur 1 klik.</p>
+          </div>
+        </div>
+        <span id="client-site-pic-summary-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0 / 0 Site Teratur</span>
+      </div>
+      <div id="client-site-pic-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
     </div>
 
     <div class="max-h-[340px] overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl relative">
@@ -221,6 +240,7 @@
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Role Sistem</label>
           <select id="usr-role" onchange="handleUserRoleChangeInModal()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
             <option value="KARYAWAN" selected>KARYAWAN (Lapangan / Staff)</option>
+                <option value="CLIENT_SITE">CLIENT_SITE (PIC Site Klien / Vendor)</option>
             <option value="HRD">HRD (Admin HC)</option>
             <option value="FINANCE">FINANCE (Keuangan)</option>
             <option value="OWNER">OWNER (Direktur)</option>
@@ -834,6 +854,7 @@
     const isOwner = role === 'OWNER' || role === 'ADMIN';
     const isHRD = role === 'HRD';
     const isFinance = role === 'FINANCE';
+    const isClientSite = role === 'CLIENT_SITE';
 
     const secOfficePair = document.getElementById('section-owner-office-pair');
     const secInvoice = document.getElementById('section-invoice-generator');
@@ -844,6 +865,15 @@
 
     if (secOfficePair) secOfficePair.classList.toggle('hidden', !(isOwner || isHRD));
     if (secInvoice) secInvoice.classList.toggle('hidden', !(isOwner || isFinance));
+    const btnTabInvoice = document.getElementById('mgt-tab-btn-invoice');
+    if (btnTabInvoice) btnTabInvoice.classList.toggle('hidden', isClientSite || isHRD);
+    const kpiBillingCard = document.getElementById('kpi-est-billing') ? document.getElementById('kpi-est-billing').closest('.rounded-2xl') : null;
+    const kpiFeeCard = document.getElementById('kpi-nett-fee') ? document.getElementById('kpi-nett-fee').closest('.rounded-2xl') : null;
+    if (kpiBillingCard) kpiBillingCard.classList.toggle('hidden', isClientSite);
+    if (kpiFeeCard) kpiFeeCard.classList.toggle('hidden', isClientSite);
+    if (isClientSite && typeof switchManajemenSubTab === 'function' && currentManajemenSubTab === 'invoice') {
+      switchManajemenSubTab('site-shift', true);
+    }
     if (secShifts) secShifts.classList.toggle('hidden', isFinance);
     if (secProjects) secProjects.classList.toggle('hidden', isFinance);
     if (secWorkers) secWorkers.classList.toggle('hidden', isFinance);
@@ -939,6 +969,7 @@
   // 1. KONTROL SEMUA PEGAWAI & AKUN TERPUSAT
   // ==========================================================================
   function renderEmployeeControlTable() {
+    if (typeof renderClientSitePicStatusCards === 'function') { try { renderClientSitePicStatusCards(); } catch (e) {} }
     const tbody = document.getElementById('employee-control-table-body');
     if (!tbody) return;
 
@@ -1846,5 +1877,189 @@
     });
   } else {
     setTimeout(initManajemenSubTabBar, 0);
+  }
+
+  function downloadSiteUsersCsv() {
+    const curUser = window.DB.currentUser || {};
+    const curRole = String(curUser.role || '').toUpperCase();
+    const isClientSite = curRole === 'CLIENT_SITE';
+    const myPid = String(curUser.projectId || '').trim();
+
+    const rows = (window.DB.users || []).filter(function (u) {
+      if (isClientSite) {
+        return String(u.projectId || '').trim() === myPid && (String(u.role || '').toUpperCase() === 'KARYAWAN' || String(u.role || '').toUpperCase() === 'CLIENT_SITE');
+      }
+      return true;
+    }).sort(function (a, b) {
+      return String(a.projectId || '').localeCompare(String(b.projectId || '')) || String(a.name || '').localeCompare(String(b.name || ''));
+    });
+
+    if (!rows.length) {
+      AppNotify.toast('Data Kosong', 'Belum ada daftar akun user untuk diunduh.', 'warning');
+      return;
+    }
+
+    const escCsv = function (v) {
+      const s = String(v == null ? '' : v).replace(/"/g, '""');
+      return '"' + s + '"';
+    };
+    const prjMap = {};
+    (window.DB.projects || []).forEach(function (p) { prjMap[p.id] = p.name || p.id; });
+
+    const lines = [['PROJECT_ID', 'NAMA_SITE', 'USERNAME', 'NAMA_LENGKAP', 'ROLE', 'JABATAN', 'TIPE_KERJA', 'SHIFT_DEFAULT', 'STATUS'].join(',')];
+    rows.forEach(function (u) {
+      const pid = u.projectId || '-';
+      lines.push([
+        escCsv(pid),
+        escCsv(prjMap[pid] || pid),
+        escCsv(u.username || ''),
+        escCsv(u.name || ''),
+        escCsv(u.role || 'KARYAWAN'),
+        escCsv(u.jabatan || ''),
+        escCsv(u.workType || ''),
+        escCsv(u.shiftId || ''),
+        escCsv(u.status || 'AKTIF')
+      ].join(','));
+    });
+
+    const csvContent = '\uFEFF' + lines.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const tag = isClientSite && myPid ? myPid : 'SEMUA_SITE';
+    a.download = 'Daftar_Akun_User_' + tag + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    AppNotify.toast('Download Berhasil', rows.length + ' akun user berhasil diunduh (.csv).', 'success');
+  }
+
+  function renderClientSitePicStatusCards() {
+    const box = document.getElementById('client-site-pic-status-box');
+    const grid = document.getElementById('client-site-pic-cards');
+    const badge = document.getElementById('client-site-pic-summary-badge');
+    if (!box || !grid) return;
+
+    const curRole = String((window.DB.currentUser && window.DB.currentUser.role) || 'OWNER').toUpperCase();
+    const canManagePic = (curRole === 'OWNER' || curRole === 'ADMIN' || curRole === 'HRD');
+    box.classList.toggle('hidden', !canManagePic);
+    if (!canManagePic) return;
+
+    const allProjects = Array.isArray(window.DB.projects) ? window.DB.projects : [];
+    const clientSites = allProjects.filter(function (p) {
+      return p && p.siteType !== 'OFFICE' && String(p.id || '') !== 'PRJ-OFFICE';
+    });
+    const users = Array.isArray(window.DB.users) ? window.DB.users : [];
+
+    if (clientSites.length === 0) {
+      if (badge) {
+        badge.innerText = 'Belum Ada Site Klien';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+      }
+      grid.innerHTML = '<div class="col-span-full text-xs text-slate-500 dark:text-slate-400 italic py-2">Belum ada Project Site Klien terdaftar. Tambahkan dulu di tab <b>Project &amp; Shift</b>.</div>';
+      return;
+    }
+
+    let configuredCount = 0;
+    const htmlCards = clientSites.map(function (site) {
+      const pid = String(site.id || '').trim();
+      const pname = String(site.name || pid).trim();
+      const pics = users.filter(function (u) {
+        return String(u.projectId || '').trim() === pid && String(u.role || '').trim().toUpperCase() === 'CLIENT_SITE';
+      });
+      const empCount = users.filter(function (u) {
+        return String(u.projectId || '').trim() === pid && String(u.role || '').trim().toUpperCase() === 'KARYAWAN';
+      }).length;
+      const isSet = pics.length > 0;
+      if (isSet) configuredCount++;
+
+      const safePid = pid.replace(/'/g, "\'");
+      const escHtml = function (s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      };
+
+      if (isSet) {
+        const firstPic = pics[0];
+        const safeUname = String(firstPic.username || '').replace(/'/g, "\'");
+        return (
+          '<div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 flex flex-col justify-between gap-2 shadow-2xs">' +
+            '<div>' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<span class="font-mono text-[10px] font-bold text-slate-400">' + escHtml(pid) + '</span>' +
+                  '<p class="text-xs font-extrabold text-slate-900 dark:text-white truncate">' + escHtml(pname) + '</p>' +
+                '</div>' +
+                '<span class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check mr-1"></i>SUDAH DIATUR</span>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1.5">PIC: <b>' + escHtml(firstPic.name || firstPic.username) + '</b> (<span class="font-mono">@' + escHtml(firstPic.username) + '</span>)</p>' +
+              '<p class="text-[10px] text-slate-400 mt-0.5">' + empCount + ' karyawan di bawah site ini' + (pics.length > 1 ? ' • +' + (pics.length - 1) + ' PIC lain' : '') + '</p>' +
+            '</div>' +
+            '<div class="flex justify-end">' +
+              '<button type="button" onclick="handleQuickEditClientSitePic(this.getAttribute(\'data-uname\'))" data-uname="' + escHtml(firstPic.username) + '" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Edit Akun</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      return (
+        '<div class="p-3 rounded-xl bg-white dark:bg-slate-900 border-2 border-dashed border-amber-300 dark:border-amber-700 flex flex-col justify-between gap-2">' +
+          '<div>' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<span class="font-mono text-[10px] font-bold text-slate-400">' + escHtml(pid) + '</span>' +
+                '<p class="text-xs font-extrabold text-slate-900 dark:text-white truncate">' + escHtml(pname) + '</p>' +
+              '</div>' +
+              '<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>BELUM DIATUR</span>' +
+            '</div>' +
+            '<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Belum ada akun PIC/Vendor untuk mengelola shift &amp; memantau site ini.</p>' +
+            '<p class="text-[10px] text-slate-400 mt-0.5">' + empCount + ' karyawan di bawah site ini</p>' +
+          '</div>' +
+          '<div class="flex justify-end">' +
+            '<button type="button" onclick="openModalCreateClientSitePic(this.getAttribute(\'data-pid\'))" data-pid="' + escHtml(pid) + '" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold cursor-pointer"><i class="fa-solid fa-user-plus mr-1"></i>Atur User Site Client</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    grid.innerHTML = htmlCards;
+    if (badge) {
+      badge.innerText = configuredCount + ' / ' + clientSites.length + ' Site Teratur';
+      const allDone = configuredCount === clientSites.length;
+      badge.className = allDone
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
+    }
+  }
+
+  function handleQuickEditClientSitePic(username) {
+    if (typeof openModalEditUser === 'function') openModalEditUser(username);
+  }
+
+  function openModalCreateClientSitePic(projectId) {
+    if (typeof openModalAddUser === 'function') {
+      openModalAddUser();
+    }
+    const roleEl = document.getElementById('usr-role');
+    if (roleEl) {
+      roleEl.value = 'CLIENT_SITE';
+      if (typeof handleUserRoleChangeInModal === 'function') handleUserRoleChangeInModal();
+    }
+    const prjEl = document.getElementById('usr-project');
+    if (prjEl && projectId) {
+      prjEl.value = projectId;
+    }
+    const jabEl = document.getElementById('usr-jabatan');
+    if (jabEl) jabEl.value = 'PIC Site Klien';
+    const wtEl = document.getElementById('usr-worktype');
+    if (wtEl) wtEl.value = 'REGULER';
+    const unameEl = document.getElementById('usr-username');
+    if (unameEl && projectId) {
+      const slug = String(projectId).toLowerCase().replace(/[^a-z0-9]/g, '');
+      unameEl.value = 'pic_' + slug;
+    }
+    const titleEl = document.getElementById('modal-user-title');
+    if (titleEl) titleEl.innerText = 'Atur Akun PIC Site Klien (' + projectId + ')';
   }
 </script>
