@@ -4,7 +4,7 @@
 <!--            MEMPERTAHANKAN SEMUA MENU & INFORMASI KARYAWAN (1-SCREEN MAP MOBILE,  -->
 <!--            ROSTER MINGGUAN, SHIFT 3 H-1, AUTO-CAPTURE & EXPORT EXCEL)            -->
 <!-- ================================================================================ -->
-<div id="pres-employee-shell" class="hidden flex flex-col gap-3 pb-20 lg:pb-4">
+<div id="pres-employee-shell" class="hidden flex flex-col gap-3 pb-32 lg:pb-4">
 
   <!-- Bar Kembali ke Manajemen (Hanya tampil jika Admin/HRD/Finance sedang masuk ke Mode Presensi Pribadi) -->
   <div id="emp-owner-back-bar" class="hidden items-center justify-between gap-2 bg-slate-900 dark:bg-slate-800 text-white px-3.5 py-2.5 rounded-2xl shadow-sm border border-slate-700">
@@ -18,23 +18,12 @@
     </button>
   </div>
 
-  <!-- Header Ringkas (Desktop tampil penuh, Mobile sangat ringkas agar 1 layar muat) -->
-  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-    <div class="min-w-0">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span id="emp-pres-mode-badge" class="px-2 py-0.5 rounded-full bg-office-soft text-office-accent border border-office-soft text-[10px] sm:text-xs font-extrabold uppercase">FASE 3 • PRESENSI GPS</span>
-        <span id="emp-pres-site-pill" class="hidden px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-mono text-[10px] sm:text-xs font-bold">-</span>
-        <span id="emp-pres-today-badge" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Tanggal: -</span>
-      </div>
-      <h2 id="emp-pres-main-heading" class="hidden lg:block text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Absensi GPS Multi-Titik Geofence & Pengajuan Lembur</h2>
-      <p id="emp-pres-main-subdesc" class="hidden lg:block text-xs sm:text-sm text-slate-500 dark:text-slate-400">Validasi radius lokasi otomatis, foto selfie ber-watermark langsung ke Drive, serta pencatatan keterlambatan & lembur.</p>
-    </div>
-  </div>
+  <!-- Langsung ke Terminal Absensi GPS tanpa header berlebih agar muat 1 layar -->
 
   <!-- ============================================================================ -->
   <!-- SUB-TAB 1: TERMINAL ABSENSI GPS (MOBILE 1-SCREEN MAP BACKGROUND)             -->
   <!-- ============================================================================ -->
-  <div id="emp-subtab-pres-absen" class="relative h-[calc(100dvh-10.5rem)] min-h-[520px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 lg:border-0 lg:overflow-visible lg:h-auto lg:min-h-0 lg:grid lg:grid-cols-12 lg:gap-5">
+  <div id="emp-subtab-pres-absen" class="relative h-[calc(100dvh-11.2rem)] min-h-[460px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 lg:border-0 lg:overflow-visible lg:h-auto lg:min-h-0 lg:grid lg:grid-cols-12 lg:gap-5">
 
     <!-- Kolom Kiri (Desktop) / Latar Belakang Full Maps (Mobile) -->
     <div class="absolute inset-0 z-0 lg:static lg:col-span-7 lg:bg-white lg:dark:bg-slate-900 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:p-5 lg:shadow-sm lg:space-y-4">
@@ -246,7 +235,7 @@
   <!-- ============================================================================ -->
   <!-- SUB-TAB 2: RIWAYAT KEHADIRAN SAYA + EXPORT EXCEL                             -->
   <!-- ============================================================================ -->
-  <div id="emp-subtab-pres-riwayat" class="hidden space-y-5">
+  <div id="emp-subtab-pres-riwayat" class="hidden space-y-5" style="display:none">
 
     <!-- KPI Ringkasan Log Kehadiran Pribadi -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -334,7 +323,7 @@
   <!-- ============================================================================ -->
   <!-- SUB-TAB 3: PENGAJUAN & RIWAYAT LEMBUR (OT) SAYA + EXPORT EXCEL               -->
   <!-- ============================================================================ -->
-  <div id="emp-subtab-pres-lembur" class="grid grid-cols-1 lg:grid-cols-12 gap-5 hidden">
+  <div id="emp-subtab-pres-lembur" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5" style="display:none">
 
     <!-- Form Ajukan Lembur Baru -->
     <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
@@ -434,19 +423,22 @@
   <!-- ============================================================================ -->
   <!-- MENU NAVIGASI SLIDE / TAB DI BAGIAN BAWAH LAYAR                              -->
   <!-- ============================================================================ -->
-  <div class="fixed bottom-2 left-3 right-3 z-30 lg:static bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 p-1.5 shadow-xl lg:shadow-sm flex items-center justify-between gap-1.5">
-    <div class="flex flex-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm overflow-x-auto no-scrollbar">
-      <button type="button" onclick="switchPresensiSubTab('absen')" id="emp-tab-pres-absen" class="flex-1 px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap">
-        <i class="fa-solid fa-camera-retro mr-1 text-office-accent"></i> Absen GPS
+  <div class="fixed bottom-[68px] left-2 right-2 z-30 lg:static bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 p-1 shadow-xl lg:shadow-sm flex items-center gap-1">
+    <div class="grid grid-cols-3 flex-1 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] sm:text-sm">
+      <button type="button" onclick="switchPresensiSubTab('absen')" id="emp-tab-pres-absen" class="px-2 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1 truncate">
+        <i class="fa-solid fa-camera-retro text-office-accent shrink-0"></i>
+        <span class="truncate">Absen</span>
       </button>
-      <button type="button" onclick="switchPresensiSubTab('riwayat')" id="emp-tab-pres-riwayat" class="flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
-        <i class="fa-solid fa-clipboard-list mr-1"></i> Riwayat Saya
+      <button type="button" onclick="switchPresensiSubTab('riwayat')" id="emp-tab-pres-riwayat" class="px-2 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1 truncate">
+        <i class="fa-solid fa-clipboard-list shrink-0"></i>
+        <span class="truncate">Riwayat</span>
       </button>
-      <button type="button" onclick="switchPresensiSubTab('lembur')" id="emp-tab-pres-lembur" class="flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
-        <i class="fa-solid fa-business-time mr-1"></i> Lembur (OT)
+      <button type="button" onclick="switchPresensiSubTab('lembur')" id="emp-tab-pres-lembur" class="px-2 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1 truncate">
+        <i class="fa-solid fa-business-time shrink-0"></i>
+        <span class="truncate">Lembur</span>
       </button>
     </div>
-    <button type="button" onclick="initPresensiModule(true)" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Presensi">
+    <button type="button" onclick="initPresensiModule(true)" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Presensi">
       <i class="fa-solid fa-rotate"></i>
     </button>
   </div>
@@ -521,13 +513,17 @@
       const panel = document.getElementById(`emp-subtab-pres-${k}`);
       const btn = document.getElementById(`emp-tab-pres-${k}`);
       const active = k === tab;
-      if (panel) panel.classList.toggle('hidden', !active);
+      if (panel) {
+        panel.classList.toggle('hidden', !active);
+        panel.style.display = active ? '' : 'none';
+      }
       if (btn && !btn.classList.contains('hidden')) {
         btn.className = active
-          ? 'flex-1 px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap'
-          : 'flex-1 px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap';
+          ? 'px-2 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1 truncate'
+          : 'px-2 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1 truncate';
       }
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (tab === 'absen') {
       setTimeout(() => {
