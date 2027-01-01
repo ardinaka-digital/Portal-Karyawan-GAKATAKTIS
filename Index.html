@@ -1165,22 +1165,6 @@
             document.getElementById('maint-sub-desc').innerText = `Layanan aplikasi perusahaan Anda aktif hingga ${window.DB.expiredAt}.`;
           }
 
-          document.getElementById('card-company-folder-title').innerText = `📁 ${window.DB.companyName}`;
-          const links = window.DB.links;
-          const hasLinks = Boolean(links && links.companyFolderUrl);
-          document.getElementById('fase1-sandbox-alert').classList.toggle('hidden', hasLinks);
-          document.getElementById('infra-hierarchy-cards').classList.toggle('hidden', !hasLinks);
-
-          if (hasLinks) {
-            document.getElementById('link-sys-folder').href = links.sysFolderUrl;
-            document.getElementById('link-master-users').href = links.masterUsersUrl;
-            document.getElementById('link-company-folder').href = links.companyFolderUrl;
-            document.getElementById('link-storage-folder').href = links.storageFolderUrl;
-            document.getElementById('link-db-manajemen').href = links.dbManajemenUrl;
-            document.getElementById('link-db-presensi').href = links.dbPresensiUrl;
-            document.getElementById('link-db-hc').href = links.dbHCUrl;
-            document.getElementById('link-db-keuangan').href = links.dbKeuanganUrl;
-          }
         }
 
         this.applySubscriptionWatermarkState();
