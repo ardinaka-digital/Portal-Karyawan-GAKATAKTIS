@@ -802,7 +802,19 @@ function saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fil
     ext = mimeExtMap[mimeType] || '';
   }
 
-  const rootStorage = DriveApp.getFolderById(storageFolderId);
+  let rootStorage = null;
+  try {
+    if (storageFolderId) {
+      rootStorage = DriveApp.getFolderById(String(storageFolderId).trim());
+    }
+  } catch (folderErr) {
+    rootStorage = null;
+  }
+  if (!rootStorage) {
+    // Fallback aman jika ID folder storage hilang/terhapus atau akses DriveApp berubah
+    const fbRoot = getOrCreateFolder_(DriveApp.getRootFolder(), 'GaKaTaktis_Storage_Fallback');
+    rootStorage = companyId ? getOrCreateFolder_(fbRoot, String(companyId).replace(/[^a-zA-Z0-9_-]/g, '')) : fbRoot;
+  }
   let targetFolder = rootStorage;
   if (subFolderName) {
     const parts = String(subFolderName).split('/').map(function (seg) { return seg.trim(); }).filter(Boolean);
@@ -816,7 +828,11 @@ function saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fil
 
   const blob = Utilities.newBlob(decoded, mimeType, finalName);
   const createdFile = targetFolder.createFile(blob);
-  createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  try {
+    createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (shareErr) {
+    // Abaikan jika kebijakan domain Workspace membatasi public link sharing
+  }
 
   const actualSavedBytes = Number(createdFile.getSize()) || incomingBytes;
   updateCachedStorageBytes_(companyId, quota.usedBytes + actualSavedBytes);

@@ -641,17 +641,15 @@
       }
     } else if (!hasClockedIn) {
       outReason = 'Wajib melakukan Absen Masuk terlebih dahulu';
-    } else if (nowMin < outOpenMin) {
+    } else if (!hasClockedOut && nowMin < outOpenMin) {
       outReason = `Absen pulang baru dibuka pukul ${empFormatMinToHM(outOpenMin)} WIB`;
-    } else if (nowMin > outCloseMin) {
-      outReason = hasClockedOut
-        ? `Absen pulang final (${formatCleanTimeWIB(myLog.clockOut)} WIB) — batas waktu selesai`
-        : `Batas waktu absen pulang (${empFormatMinToHM(outCloseMin)} WIB) telah lewat`;
     } else {
       canOut = true;
-      outReason = isEarlyOut
-        ? `Pulang lebih awal (${earlyOutMin} mnt sebelum ${empFormatMinToHM(sEnd)})`
-        : (hasClockedOut ? 'Dapat memperbarui jam pulang terakhir' : 'Jendela absen pulang terbuka');
+      outReason = hasClockedOut
+        ? `Sudah pulang (${formatCleanTimeWIB(myLog.clockOut)} WIB) — bisa diperbarui (timpa) s/d 23:59 WIB`
+        : (isEarlyOut
+          ? `Pulang lebih awal (${earlyOutMin} mnt sebelum ${empFormatMinToHM(sEnd)})`
+          : 'Jendela absen pulang terbuka (bisa diperbarui s/d 23:59 WIB)');
     }
 
     return {
@@ -1288,11 +1286,18 @@
       let stream = null;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+          video: { facingMode: { exact: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
         });
-      } catch (firstErr) {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (exactErr) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+        } catch (idealErr) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
       }
 
       window.presensiState.cameraStream = stream;

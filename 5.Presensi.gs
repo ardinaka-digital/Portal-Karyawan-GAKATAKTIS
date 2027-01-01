@@ -130,11 +130,27 @@ function evaluateServerAttendanceWindow_(activeShift, nowMinutes, forceNextDayCo
 
 function saveBase64ToCompanyStorage_(storageFolderId, subFolderName, fileNamePrefix, base64DataUrl, companyId) {
   if (!base64DataUrl || String(base64DataUrl).indexOf('base64,') === -1) return '';
-  if (typeof saveBase64FileWithQuota_ === 'function' && companyId && storageFolderId) {
-    return saveBase64FileWithQuota_(companyId, storageFolderId, subFolderName, fileNamePrefix, base64DataUrl, '');
+  if (typeof saveBase64FileWithQuota_ === 'function' && companyId) {
+    try {
+      return saveBase64FileWithQuota_(companyId, storageFolderId || '', subFolderName, fileNamePrefix, base64DataUrl, '');
+    } catch (qErr) {
+      const msg = String(qErr && qErr.message ? qErr.message : qErr);
+      if (msg.indexOf('KAPASITAS PENYIMPANAN PENUH') !== -1 || msg.indexOf('melebihi batas unggah') !== -1) {
+        throw qErr;
+      }
+      // Jika DriveApp folder hilang/exception, lanjut ke fallback di bawah agar absen tetap tersimpan
+    }
   }
   try {
-    const storageFolder = DriveApp.getFolderById(storageFolderId);
+    let storageFolder = null;
+    try {
+      if (storageFolderId) storageFolder = DriveApp.getFolderById(String(storageFolderId).trim());
+    } catch (fErr) {
+      storageFolder = null;
+    }
+    if (!storageFolder) {
+      storageFolder = getOrCreateFolder_(DriveApp.getRootFolder(), 'GaKaTaktis_Storage_Fallback');
+    }
     const targetSub = getOrCreateFolder_(storageFolder, subFolderName);
     const splitData = String(base64DataUrl).split(',');
     const mimeMatch = splitData[0].match(/data:(.*?);base64/);
@@ -1302,11 +1318,12 @@ function submitGpsAttendance(payload) {
       const isOutOffDay = (targetCandidate.shiftId === 'OFF') || (String(targetCandidate.data[18] || '').toUpperCase() === 'ABSEN_OFF');
       const winEval = evaluateServerAttendanceWindow_(targetShiftObj, nowMinutes, false);
 
-      // Validasi Jendela Waktu Absen Pulang (kecuali hari OFF / Libur: tetap dibuka)
-      if (!isOutOffDay && (winEval.adjNow < winEval.outOpenMin || winEval.adjNow > winEval.outCloseMin)) {
+      // Validasi Jendela Waktu Absen Pulang:
+      // Setelah Absen Masuk, karyawan dapat Absen Pulang & memperbarui (menimpa) jam pulang terbaru hingga ganti hari (23:59 WIB).
+      if (!isOutOffDay && !targetCandidate.clockOut && winEval.adjNow < winEval.outOpenMin) {
         return {
           success: false,
-          message: 'Absen Pulang hanya dapat dilakukan pada pukul ' + winEval.outOpenLabel + ' - ' + winEval.outCloseLabel + ' WIB.'
+          message: 'Absen Pulang baru dibuka mulai pukul ' + winEval.outOpenLabel + ' WIB (dapat diperbarui hingga 23:59 WIB).'
         };
       }
 
@@ -1346,7 +1363,7 @@ function submitGpsAttendance(payload) {
 
       invalidateAllTenantCaches_(companyId, ['presensi', 'keuangan']);
 
-      const actionPrefix = isUpdateOut ? 'Pembaruan Absen Pulang berhasil' : 'Absen Pulang berhasil';
+      const actionPrefix = isUpdateOut ? 'Pembaruan Absen Pulang berhasil (menimpa jam pulang terakhir)' : 'Absen Pulang berhasil';
       const detailSuffix = earlyOutMin > 0
         ? ' Status: Pulang Lebih Awal (' + earlyOutMin + ' menit).'
         : (overtimeMin > 0 ? ' Lembur terdeteksi ' + overtimeMin + ' menit.' : '');
