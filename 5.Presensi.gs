@@ -648,9 +648,9 @@ function filterPresensiForClientSite_(resObj, siteProjectId) {
   if (!resObj || !resObj.success || !siteProjectId) return resObj;
   const pid = String(siteProjectId).trim();
   return Object.assign({}, resObj, {
-    logs: (resObj.logs || []).filter(function (l) { return String(l.projectId || '').trim() === pid; }),
+    allProjects: (resObj.allProjects || []).filter(function (p) { return String(p.id || '').trim() === pid; }),
+    attendanceLogs: (resObj.attendanceLogs || []).filter(function (l) { return String(l.projectId || '').trim() === pid; }),
     overtimeLogs: (resObj.overtimeLogs || []).filter(function (o) { return String(o.projectId || '').trim() === pid; }),
-    teamList: (resObj.teamList || []).filter(function (t) { return String(t.projectId || '').trim() === pid; }),
     clientSiteScoped: true,
     scopedProjectId: pid
   });
@@ -687,7 +687,7 @@ function loadPresensiDashboard(companyId, username, role) {
 
     const contextInfo = resolveUserTodayShift_(dbManajemenId, cleanUser, cleanCompId);
     const yesterdayStr = getYesterdayYMDWIB_();
-    const canViewAllLogs = ['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'FINANCE'].indexOf(upperRole) !== -1;
+    const canViewAllLogs = ['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'FINANCE', 'CLIENT_SITE'].indexOf(upperRole) !== -1;
 
     const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const nowWib = new Date();
@@ -937,11 +937,15 @@ function loadPresensiDashboard(companyId, username, role) {
       overtimeLogs: overtimeList
     };
 
+    const finalResp = (upperRole === 'CLIENT_SITE')
+      ? filterPresensiForClientSite_(responseObj, contextInfo.userProfile ? contextInfo.userProfile.projectId : '')
+      : responseObj;
+
     if (typeof putChunkedManajemenCache_ === 'function') {
-      putChunkedManajemenCache_(dashCacheKey, responseObj, 45);
+      putChunkedManajemenCache_(dashCacheKey, finalResp, 45);
     }
 
-    return responseObj;
+    return finalResp;
   } catch (err) {
     return { success: false, message: 'Gagal memuat data presensi: ' + err.toString() };
   }

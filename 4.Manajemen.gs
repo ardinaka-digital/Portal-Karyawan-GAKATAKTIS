@@ -328,7 +328,7 @@ function scopeManajemenResultForClientSite_(resObj, siteProjectId) {
   });
   const safeUsers = (resObj.users || []).filter(function (u) {
     const r = String(u.role || '').trim().toUpperCase();
-    return String(u.projectId || '').trim() === targetPid && (r === 'KARYAWAN' || r === 'CLIENT_SITE');
+    return String(u.projectId || '').trim() === targetPid && r === 'KARYAWAN';
   }).map(function (u) {
     return Object.assign({}, u, {
       password: '',
@@ -357,12 +357,15 @@ function loadManajemenData(companyId, options) {
     const cleanCompId = String(companyId || '').trim();
     const opts = options && typeof options === 'object' ? options : {};
     const loadAllSchedules = Boolean(opts.loadAllSchedules);
+    const actorRole = String(opts.role || '').trim().toUpperCase();
+    const actorProjectId = String(opts.projectId || '').trim();
+    const isClientSiteReq = actorRole === 'CLIENT_SITE' && Boolean(actorProjectId);
     const cacheMode = loadAllSchedules ? 'ALL' : 'ACTIVE';
     const cacheKey = 'MGT_DATA_' + cleanCompId + '_' + cacheMode;
 
     const cachedData = getChunkedManajemenCache_(cacheKey);
     if (cachedData && cachedData.success) {
-      return cachedData;
+      return isClientSiteReq ? scopeManajemenResultForClientSite_(cachedData, actorProjectId) : cachedData;
     }
 
     const infra = getOrCreateMasterInfra_();
@@ -518,7 +521,7 @@ function loadManajemenData(companyId, options) {
     };
 
     putChunkedManajemenCache_(cacheKey, resultPayload, 600);
-    return resultPayload;
+    return isClientSiteReq ? scopeManajemenResultForClientSite_(resultPayload, actorProjectId) : resultPayload;
   } catch (err) {
     return { success: false, message: err.toString() };
   }

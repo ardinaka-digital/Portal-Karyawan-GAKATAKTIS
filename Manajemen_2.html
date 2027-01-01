@@ -129,7 +129,7 @@
       <p id="workers-list-subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Standar gaji dan denda otomatis mengikuti konfigurasi Site yang dipilih (tetap dapat disesuaikan per pekerja).</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl cursor-pointer">
+      <label id="chk-show-all-workers-wrap" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl cursor-pointer">
         <input type="checkbox" id="chk-show-all-workers" onchange="renderProjectWorkersTable()" class="accent-blue-600 w-4 h-4">
         <span>Tampilkan Semua Site</span>
       </label>
@@ -1021,7 +1021,14 @@
     const container = document.getElementById('project-cards-container');
     if (!container) return;
 
-    container.innerHTML = window.DB.projects.map(p => {
+    const curRole = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+    const isClientSite = curRole === 'CLIENT_SITE';
+    const myPid = String((window.DB.currentUser && window.DB.currentUser.projectId) || '').trim();
+    const visibleProjects = isClientSite && myPid
+      ? (window.DB.projects || []).filter(p => String(p.id || '').trim() === myPid)
+      : (window.DB.projects || []);
+
+    container.innerHTML = visibleProjects.map(p => {
       const count = window.DB.users.filter(u => u.projectId === p.id).length;
       const pts = getProjectPoints(p);
       const isSelected = p.id === selectedManajemenProjectId;
@@ -1035,16 +1042,19 @@
               <span class="px-2 py-0.5 rounded text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                 <i class="fa-solid fa-map-pin mr-1"></i>${pts.length} Titik
               </span>
+              ${isClientSite ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">SITE ANDA</span>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">${count} Org</span>
-              <button type="button" onclick="event.stopPropagation(); openModalEditProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
-                <i class="fa-solid fa-pen"></i> Edit
-              </button>
-              ${!isOffice ? `
-                <button type="button" onclick="event.stopPropagation(); openModalDeleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" title="Hapus Site">
-                  <i class="fa-solid fa-trash-can"></i>
+              ${!isClientSite ? `
+                <button type="button" onclick="event.stopPropagation(); openModalEditProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+                  <i class="fa-solid fa-pen"></i> Edit
                 </button>
+                ${!isOffice ? `
+                  <button type="button" onclick="event.stopPropagation(); openModalDeleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" title="Hapus Site">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                ` : ''}
               ` : ''}
             </div>
           </div>
@@ -1052,12 +1062,14 @@
             <h4 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${p.name}</h4>
             <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">${pts.map((pt, i) => `T${i + 1}: ${pt.label} (${pt.radius}m)`).join(' • ')}</p>
           </div>
+          ${!isClientSite ? `
           <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-700">
             ${isOffice
               ? `<span class="text-indigo-600 dark:text-indigo-400 font-bold"><i class="fa-solid fa-building mr-1"></i>Jam: ${p.officeStart || '08:00'}-${p.officeEnd || '17:00'}</span><span class="text-slate-500 font-mono">Gaji Std: Rp ${Number(p.defaultBaseSalary || 0).toLocaleString('id-ID')}</span>`
               : `<span class="text-slate-500 dark:text-slate-400">Rate: <b class="text-slate-800 dark:text-slate-200 font-mono">Rp ${Number(p.billing).toLocaleString('id-ID')}</b></span><span class="text-slate-500 dark:text-slate-400">Fee: <b class="text-office-accent">${p.mgmtFee}</b></span>`
             }
           </div>
+          ` : ''}
         </div>
       `;
     }).join('');
@@ -1095,6 +1107,16 @@
 
     const ptkpWrap = document.getElementById('workers-filter-ptkp-wrap');
     if (ptkpWrap) ptkpWrap.classList.toggle('hidden', isClientSiteRole);
+
+    const showAllWrap = document.getElementById('chk-show-all-workers-wrap');
+    const showAllChk = document.getElementById('chk-show-all-workers');
+    if (showAllWrap) showAllWrap.classList.toggle('hidden', isClientSiteRole);
+    if (showAllChk && isClientSiteRole) {
+      showAllChk.checked = false;
+      showAllChk.disabled = true;
+    } else if (showAllChk) {
+      showAllChk.disabled = false;
+    }
 
     const wHeading = document.getElementById('workers-list-heading');
     const wSubtitle = document.getElementById('workers-list-subtitle');
@@ -1698,7 +1720,7 @@
     const tbody = document.getElementById('project-workers-table-body');
     if (!tbody) return;
 
-    const showAll = document.getElementById('chk-show-all-workers')?.checked;
+    const showAll = (String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase() === 'CLIENT_SITE') ? false : document.getElementById('chk-show-all-workers')?.checked;
     const bulkBtn = document.getElementById('btn-bulk-upload-workers');
     if (bulkBtn) {
       bulkBtn.classList.toggle('hidden', Boolean(showAll) || !selectedManajemenProjectId);

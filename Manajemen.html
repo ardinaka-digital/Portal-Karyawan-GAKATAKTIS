@@ -240,15 +240,22 @@
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Password Login</label>
           <input type="text" id="usr-password" required value="pass123" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
         </div>
-        <div>
+        <div id="usr-role-field-wrap">
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Role Sistem</label>
           <select id="usr-role" onchange="handleUserRoleChangeInModal()" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
             <option value="KARYAWAN" selected>KARYAWAN (Lapangan / Staff)</option>
-                <option value="CLIENT_SITE">CLIENT_SITE (PIC Site Klien / Vendor)</option>
+            <option value="CLIENT_SITE">CLIENT_SITE (PIC Site Klien / Vendor)</option>
             <option value="HRD">HRD (Admin HC)</option>
             <option value="FINANCE">FINANCE (Keuangan)</option>
             <option value="OWNER">OWNER (Direktur)</option>
           </select>
+        </div>
+        <div id="usr-role-locked-wrap" class="hidden">
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tipe Akun (Otomatis)</label>
+          <div id="usr-role-locked-badge" class="w-full p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 text-xs font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-lock text-[11px]"></i>
+            <span id="usr-role-locked-text">PIC Site Klien / Vendor</span>
+          </div>
         </div>
       </div>
 
@@ -284,7 +291,8 @@
         </div>
         <div>
           <label id="usr-label-project" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Project Site</label>
-          <select id="usr-project" onchange="applySelectedSiteDefaultsToUserForm(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+          <select id="usr-project" onchange="applySelectedSiteDefaultsToUserForm(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white disabled:bg-slate-100 disabled:dark:bg-slate-800/60 disabled:opacity-80 disabled:cursor-not-allowed"></select>
+          <p id="usr-project-locked-note" class="hidden text-[10px] text-slate-500 dark:text-slate-400 mt-1"><i class="fa-solid fa-lock mr-1"></i>Site terkunci otomatis sesuai konteks yang dibuka.</p>
         </div>
         <div id="usr-field-salary">
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Gaji Pokok (Rp)</label>
@@ -784,7 +792,7 @@
         }
         AppCore.setSyncIndicator('sandbox');
       })
-      .loadManajemenData(compId, { loadAllSchedules: false });
+      .loadManajemenData(compId, { loadAllSchedules: false, role: String((window.DB.currentUser && window.DB.currentUser.role) || ''), projectId: String((window.DB.currentUser && window.DB.currentUser.projectId) || '') });
   }
 
   function lazyLoadManajemenInvoices(compId) {
@@ -830,7 +838,7 @@
         }
         AppNotify.toast('Gagal Memuat Arsip', String(err), 'error');
       })
-      .loadManajemenData(compId, { loadAllSchedules: true });
+      .loadManajemenData(compId, { loadAllSchedules: true, role: String((window.DB.currentUser && window.DB.currentUser.role) || ''), projectId: String((window.DB.currentUser && window.DB.currentUser.projectId) || '') });
   }
 
   function persistManajemenToServer() {
@@ -907,6 +915,14 @@
   }
 
   function refreshAllManajemenUI() {
+    const _curRole = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+    const _curPid = String((window.DB.currentUser && window.DB.currentUser.projectId) || '').trim();
+    if (_curRole === 'CLIENT_SITE' && _curPid) {
+      window.DB.projects = (window.DB.projects || []).filter(p => String(p.id || '').trim() === _curPid).map(p => Object.assign({}, p, { billing: 0, billingRate: 0, mgmtFee: '0%' }));
+      window.DB.users = (window.DB.users || []).filter(u => String(u.projectId || '').trim() === _curPid && String(u.role || '').toUpperCase() === 'KARYAWAN');
+      selectedManajemenProjectId = _curPid;
+    }
+
     applyRoleVisibilityInManajemen();
 
     if (!window.DB.projects.some(p => p.id === selectedManajemenProjectId)) {
@@ -1364,6 +1380,42 @@
     }
   }
 
+  function setUserModalRoleAndSiteLock_(opts) {
+    const o = opts || {};
+    const roleWrap = document.getElementById('usr-role-field-wrap');
+    const roleLockedWrap = document.getElementById('usr-role-locked-wrap');
+    const roleLockedText = document.getElementById('usr-role-locked-text');
+    const roleSel = document.getElementById('usr-role');
+    const prjSel = document.getElementById('usr-project');
+    const prjNote = document.getElementById('usr-project-locked-note');
+
+    if (roleSel && o.role) roleSel.value = o.role;
+
+    // Filter visible options inside #usr-role when in OFFICE mode
+    if (roleSel) {
+      Array.from(roleSel.options).forEach(function (opt) {
+        if (o.onlyOfficeRoles) {
+          opt.hidden = !['HRD', 'FINANCE', 'OWNER'].includes(opt.value);
+        } else if (o.onlyEmployeeRole) {
+          opt.hidden = opt.value !== 'KARYAWAN';
+        } else {
+          opt.hidden = (opt.value === 'CLIENT_SITE');
+        }
+      });
+    }
+
+    const lockRole = Boolean(o.lockRole);
+    if (roleWrap) roleWrap.classList.toggle('hidden', lockRole);
+    if (roleLockedWrap) roleLockedWrap.classList.toggle('hidden', !lockRole);
+    if (roleLockedText && o.lockedRoleLabel) roleLockedText.innerText = o.lockedRoleLabel;
+
+    if (prjSel) {
+      if (o.projectId) prjSel.value = o.projectId;
+      prjSel.disabled = Boolean(o.lockProject);
+    }
+    if (prjNote) prjNote.classList.toggle('hidden', !o.lockProject);
+  }
+
   function openModalAddUser() {
     document.getElementById('modal-user-title').innerText = 'Tambah Pekerja / Staff Perusahaan Baru';
     document.getElementById('usr-edit-original-username').value = '';
@@ -1389,6 +1441,27 @@
     populateUserModalDropdowns(selectedManajemenProjectId, window.DB.shifts[0]?.id || 'SH-01');
     applySelectedSiteDefaultsToUserForm(selectedManajemenProjectId, false);
     document.getElementById('usr-offday').value = 'WEEKEND';
+    const actorRoleUp = String((window.DB.currentUser && window.DB.currentUser.role) || 'OWNER').toUpperCase();
+    const actorPid = String((window.DB.currentUser && window.DB.currentUser.projectId) || selectedManajemenProjectId).trim();
+    if (actorRoleUp === 'CLIENT_SITE') {
+      setUserModalRoleAndSiteLock_({
+        role: 'KARYAWAN',
+        lockRole: true,
+        onlyEmployeeRole: true,
+        lockedRoleLabel: 'Karyawan Site (Otomatis)',
+        projectId: actorPid,
+        lockProject: true
+      });
+    } else {
+      setUserModalRoleAndSiteLock_({
+        role: 'KARYAWAN',
+        lockRole: true,
+        onlyEmployeeRole: true,
+        lockedRoleLabel: 'Karyawan Site (Otomatis)',
+        projectId: selectedManajemenProjectId,
+        lockProject: true
+      });
+    }
     handleUserRoleChangeInModal();
     document.getElementById('modal-user').classList.remove('hidden');
   }
@@ -1427,6 +1500,43 @@
     if (ownerBadge) ownerBadge.classList.toggle('hidden', !isPrimaryOwner);
 
     populateUserModalDropdowns(user.projectId || 'PRJ-OFFICE', user.shiftId);
+        const editRoleUp = String(user.role || 'KARYAWAN').toUpperCase();
+    const actorRoleEdit = String((window.DB.currentUser && window.DB.currentUser.role) || 'OWNER').toUpperCase();
+    if (editRoleUp === 'CLIENT_SITE') {
+      document.getElementById('modal-user-title').innerText = 'Edit Akun PIC Site Klien (' + (user.projectId || '-') + ')';
+      setUserModalRoleAndSiteLock_({
+        role: 'CLIENT_SITE',
+        lockRole: true,
+        lockedRoleLabel: 'PIC Site Klien / Vendor (Otomatis)',
+        projectId: user.projectId || selectedManajemenProjectId,
+        lockProject: true
+      });
+    } else if (actorRoleEdit === 'CLIENT_SITE') {
+      setUserModalRoleAndSiteLock_({
+        role: 'KARYAWAN',
+        lockRole: true,
+        onlyEmployeeRole: true,
+        lockedRoleLabel: 'Karyawan Site (Otomatis)',
+        projectId: String((window.DB.currentUser && window.DB.currentUser.projectId) || user.projectId || ''),
+        lockProject: true
+      });
+    } else if (['HRD', 'FINANCE', 'OWNER'].includes(editRoleUp)) {
+      setUserModalRoleAndSiteLock_({
+        role: editRoleUp,
+        lockRole: editRoleUp === 'OWNER',
+        onlyOfficeRoles: true,
+        lockedRoleLabel: editRoleUp,
+        projectId: user.projectId || 'PRJ-OFFICE',
+        lockProject: true
+      });
+    } else {
+      setUserModalRoleAndSiteLock_({
+        role: editRoleUp,
+        lockRole: false,
+        projectId: user.projectId || selectedManajemenProjectId,
+        lockProject: false
+      });
+    }
     handleUserRoleChangeInModal();
     document.getElementById('modal-user').classList.remove('hidden');
   }
@@ -1998,7 +2108,7 @@
 
     const rows = (window.DB.users || []).filter(function (u) {
       if (isClientSite) {
-        return String(u.projectId || '').trim() === myPid && (String(u.role || '').toUpperCase() === 'KARYAWAN' || String(u.role || '').toUpperCase() === 'CLIENT_SITE');
+        return String(u.projectId || '').trim() === myPid && String(u.role || '').toUpperCase() === 'KARYAWAN';
       }
       return true;
     }).sort(function (a, b) {
@@ -2162,13 +2272,14 @@
     if (typeof openModalAddUser === 'function') {
       openModalAddUser();
     }
-    const roleEl = document.getElementById('usr-role');
-    if (roleEl) {
-      roleEl.value = 'HRD';
-      if (typeof handleUserRoleChangeInModal === 'function') handleUserRoleChangeInModal();
-    }
-    const prjEl = document.getElementById('usr-project');
-    if (prjEl) prjEl.value = 'PRJ-OFFICE';
+    setUserModalRoleAndSiteLock_({
+      role: 'HRD',
+      lockRole: false,
+      onlyOfficeRoles: true,
+      projectId: 'PRJ-OFFICE',
+      lockProject: true
+    });
+    if (typeof handleUserRoleChangeInModal === 'function') handleUserRoleChangeInModal();
     const wtEl = document.getElementById('usr-worktype');
     if (wtEl) wtEl.value = 'REGULER';
     const jabEl = document.getElementById('usr-jabatan');
@@ -2181,15 +2292,14 @@
     if (typeof openModalAddUser === 'function') {
       openModalAddUser();
     }
-    const roleEl = document.getElementById('usr-role');
-    if (roleEl) {
-      roleEl.value = 'CLIENT_SITE';
-      if (typeof handleUserRoleChangeInModal === 'function') handleUserRoleChangeInModal();
-    }
-    const prjEl = document.getElementById('usr-project');
-    if (prjEl && projectId) {
-      prjEl.value = projectId;
-    }
+    setUserModalRoleAndSiteLock_({
+      role: 'CLIENT_SITE',
+      lockRole: true,
+      lockedRoleLabel: 'PIC Site Klien / Vendor (Otomatis)',
+      projectId: projectId,
+      lockProject: true
+    });
+    if (typeof handleUserRoleChangeInModal === 'function') handleUserRoleChangeInModal();
     const jabEl = document.getElementById('usr-jabatan');
     if (jabEl) jabEl.value = 'PIC Site Klien';
     const wtEl = document.getElementById('usr-worktype');
