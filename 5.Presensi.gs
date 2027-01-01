@@ -1191,18 +1191,14 @@ function submitGpsAttendance(payload) {
         message: 'Absen Masuk (' + (isOffDay ? 'Hari OFF / Libur' : ctx.activeShift.name) + ') berhasil di "' + matchedPoint.label + '" (' + minDistance + 'm).' + (isOffDay ? ' Tercatat sebagai ABSEN_OFF.' : (lateMin > 0 ? ' Terlambat ' + lateMin + ' menit.' : ' Tepat waktu!'))
       };
     } else if (actionType === 'OUT_CROSSDAY') {
-      if (yesterdayClosedCandidate && !yesterdayOpenCandidate) {
-        return {
-          success: false,
-          message: 'Sudah absen pulang shift kemarin (' + yesterdayStr + ') pada pukul ' + yesterdayClosedCandidate.clockOut + ' WIB.'
-        };
-      }
+      const targetCrossCandidate = yesterdayOpenCandidate || yesterdayClosedCandidate;
+      const isUpdateCrossOut = Boolean(!yesterdayOpenCandidate && yesterdayClosedCandidate);
 
       let targetShiftObj = null;
-      if (yesterdayOpenCandidate) {
-        targetShiftObj = (ctx.yesterdayShift && ctx.yesterdayShift.id === yesterdayOpenCandidate.shiftId)
+      if (targetCrossCandidate) {
+        targetShiftObj = (ctx.yesterdayShift && ctx.yesterdayShift.id === targetCrossCandidate.shiftId)
           ? ctx.yesterdayShift
-          : (ctx.shiftsMap[yesterdayOpenCandidate.shiftId] || ctx.yesterdayShift || ctx.activeShift);
+          : (ctx.shiftsMap[targetCrossCandidate.shiftId] || ctx.yesterdayShift || ctx.activeShift);
       } else {
         targetShiftObj = ctx.yesterdayShift;
       }
@@ -1222,6 +1218,23 @@ function submitGpsAttendance(payload) {
         };
       }
 
+      // Batas akhir update pulang H-1: min(outCloseMin, jendela masuk shift hari ini) agar tidak tabrakan shift berikutnya
+      let effectiveCrossCloseMin = winEval.outCloseMin;
+      if (ctx.activeShift && ctx.activeShift.id !== 'OFF') {
+        const todayStartMin = parseTimeToMinutes_(ctx.activeShift.start || '08:00');
+        const todaySpareMin = Math.max(1, Number(ctx.activeShift.spareHours) || 2) * 60;
+        const todayInOpenNextDay = (todayStartMin - todaySpareMin) + 1440;
+        if (todayInOpenNextDay > winEval.outOpenMin && todayInOpenNextDay < effectiveCrossCloseMin) {
+          effectiveCrossCloseMin = todayInOpenNextDay;
+        }
+      }
+      if (isUpdateCrossOut && winEval.adjNow > effectiveCrossCloseMin) {
+        return {
+          success: false,
+          message: 'Batas waktu pembaruan Absen Pulang shift kemarin telah berakhir (pukul ' + formatMinutesToHM_(effectiveCrossCloseMin) + ' WIB).'
+        };
+      }
+
       const photoUrl = saveBase64ToCompanyStorage_(
         storageFolderId,
         'Sites/' + String((typeof project !== 'undefined' && project && project.id) ? project.id : 'UMUM').replace(/[^a-zA-Z0-9_-]/g, '') + '/Foto_Absensi/' + String(todayStr || '').slice(0, 7),
@@ -1233,25 +1246,25 @@ function submitGpsAttendance(payload) {
       const overtimeMin = Math.max(0, winEval.adjNow - winEval.sEnd);
       const earlyOutMin = winEval.isEarlyOut ? winEval.earlyOutMin : 0;
 
-      if (yesterdayOpenCandidate) {
-        const prevLateMin = Number(yesterdayOpenCandidate.data[16]) || 0;
+      if (targetCrossCandidate) {
+        const prevLateMin = Number(targetCrossCandidate.data[16]) || 0;
         let updatedStatus = prevLateMin > 0 ? 'TERLAMBAT' : 'HADIR';
         if (earlyOutMin > 0) {
           updatedStatus = prevLateMin > 0 ? 'TERLAMBAT & PULANG AWAL' : 'PULANG LEBIH AWAL';
         }
 
-        const rawPrevNotes = String(yesterdayOpenCandidate.data[19] || '').trim();
+        const rawPrevNotes = String(targetCrossCandidate.data[19] || '').trim();
         const baseInNotes = rawPrevNotes.split(' | Pulang')[0].trim();
         const outNoteTag = earlyOutMin > 0
           ? 'Pulang Lebih Awal (' + earlyOutMin + ' mnt)' + (notes ? ': ' + notes : '')
           : (notes ? 'Pulang: ' + notes : 'Pulang: ' + matchedPoint.label);
         const combinedNotes = baseInNotes ? (baseInNotes + ' | ' + outNoteTag) : outNoteTag;
 
-        shAtt.getRange(yesterdayOpenCandidate.rowIndex, 12).setNumberFormat('@STRING@');
-        shAtt.getRange(yesterdayOpenCandidate.rowIndex, 12, 1, 5).setValues([[
+        shAtt.getRange(targetCrossCandidate.rowIndex, 12).setNumberFormat('@STRING@');
+        shAtt.getRange(targetCrossCandidate.rowIndex, 12, 1, 5).setValues([[
           nowTimeStr, lat, lng, minDistance, photoUrl
         ]]);
-        shAtt.getRange(yesterdayOpenCandidate.rowIndex, 18, 1, 3).setValues([[
+        shAtt.getRange(targetCrossCandidate.rowIndex, 18, 1, 3).setValues([[
           overtimeMin, updatedStatus, combinedNotes
         ]]);
 
@@ -1260,11 +1273,14 @@ function submitGpsAttendance(payload) {
         const detailSuffix = earlyOutMin > 0
           ? ' Status: Pulang Lebih Awal (' + earlyOutMin + ' menit).'
           : (overtimeMin > 0 ? ' Lembur terdeteksi ' + overtimeMin + ' menit.' : '');
+        const crossPrefix = isUpdateCrossOut
+          ? 'Pembaruan Absen Pulang (menimpa jam pulang terakhir) Shift Kemarin ' + yesterdayStr
+          : 'Absen Pulang (Sesi Shift Kemarin ' + yesterdayStr + ')';
 
         return {
           success: true,
           photoUrl: photoUrl,
-          message: 'Absen Pulang (Sesi Shift Kemarin ' + yesterdayStr + ') berhasil di "' + matchedPoint.label + '" (' + minDistance + 'm).' + detailSuffix
+          message: crossPrefix + ' berhasil di "' + matchedPoint.label + '" (' + minDistance + 'm).' + detailSuffix
         };
       } else {
         // Karyawan lupa Absen Masuk kemarin -> buat baris catatan baru di tanggal kemarin (H-1)
