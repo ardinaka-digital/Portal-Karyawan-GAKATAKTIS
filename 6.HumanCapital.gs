@@ -81,7 +81,7 @@ function addDaysYMD_(ymd, daysToAdd) {
 // MUAT DATA DASBOR HUMAN CAPITAL (CUTI, SURAT PERINGATAN, TALENT POOL & KUOTA STORAGE)
 // ================================================================================
 
-function loadHumanCapitalDashboard(companyId, username, role) {
+function loadHumanCapitalDashboard(companyId, username, role, projectId) {
   try {
     const cleanCompId = String(companyId || '').trim();
     const cleanUser = String(username || '').trim();
@@ -214,6 +214,8 @@ function loadHumanCapitalDashboard(companyId, username, role) {
     }
 
     const isHrManager = ['OWNER', 'ADMIN', 'HRD'].indexOf(upperRole) !== -1;
+    const isSitePic = (upperRole === 'CLIENT_SITE');
+    const scopedSiteId = String(projectId || '').trim();
 
     // 1. Baca Leave_Requests
     const leaveRequests = [];
@@ -222,7 +224,11 @@ function loadHumanCapitalDashboard(companyId, username, role) {
       for (let i = lRows.length - 1; i >= 0; i--) {
         const r = lRows[i];
         const reqUser = String(r[2] || '').trim();
-        if (isHrManager || reqUser.toLowerCase() === cleanUser.toLowerCase()) {
+        const reqPrjIdCheck = String(r[4] || '').trim();
+        const canSeeLeave = isHrManager
+          || (isSitePic && scopedSiteId && reqPrjIdCheck === scopedSiteId)
+          || (!isSitePic && reqUser.toLowerCase() === cleanUser.toLowerCase());
+        if (canSeeLeave) {
           const uMeta = usersMetaMap[reqUser.toLowerCase()] || { workType: 'REGULER', jabatan: '-', leaveQuota: 12 };
           const prjId = String(r[4]).trim();
           leaveRequests.push({
@@ -250,14 +256,18 @@ function loadHumanCapitalDashboard(companyId, username, role) {
       }
     }
 
-    // 2. Baca Warning_Letters (SP)
+    // 2. Baca Warning_Letters (SP) — PIC Site hanya melihat SP karyawan di site-nya sendiri
     const warningLetters = [];
     if (shWarnings.getLastRow() >= 2) {
       const wRows = shWarnings.getRange(2, 1, shWarnings.getLastRow() - 1, HEADERS_WARNING_LETTERS.length).getValues();
       for (let j = wRows.length - 1; j >= 0; j--) {
         const r = wRows[j];
         const targetUser = String(r[2] || '').trim();
-        if (isHrManager || targetUser.toLowerCase() === cleanUser.toLowerCase()) {
+        const spPrjIdCheck = String(r[4] || '').trim();
+        const canSeeSp = isHrManager
+          || (isSitePic && scopedSiteId && spPrjIdCheck === scopedSiteId)
+          || (!isSitePic && targetUser.toLowerCase() === cleanUser.toLowerCase());
+        if (canSeeSp) {
           const uMeta = usersMetaMap[targetUser.toLowerCase()] || { workType: 'REGULER', jabatan: '-' };
           const prjId = String(r[4]).trim();
           warningLetters.push({
@@ -866,6 +876,8 @@ function processLeaveDecision(payload) {
     const decision = String(payload.decision || '').trim().toUpperCase();
     const approverName = String(payload.approverName || 'HRD').trim();
     const decisionNote = String(payload.decisionNote || '').trim();
+    const approverRole = String(payload.approverRole || '').trim().toUpperCase();
+    const approverProjectId = String(payload.approverProjectId || '').trim();
 
     const infra = getOrCreateMasterInfra_();
     const regFound = findRegistryRowByCompanyId_(infra.regSheet, companyId);
@@ -904,6 +916,9 @@ function processLeaveDecision(payload) {
     const reqUsername = String(reqRow[2]).trim();
     const reqFullName = String(reqRow[3]).trim();
     const reqProjectId = String(reqRow[4]).trim();
+    if (approverRole === 'CLIENT_SITE' && (!approverProjectId || reqProjectId !== approverProjectId)) {
+      return { success: false, message: 'Akses ditolak: Anda hanya berwenang memproses pengajuan cuti untuk site Anda sendiri.' };
+    }
     const leaveType = String(reqRow[5]).trim().toUpperCase();
     const startDate = normalizeDateYMD_(reqRow[6]);
     const totalDays = Number(reqRow[8]) || 1;

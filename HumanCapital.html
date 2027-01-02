@@ -6,31 +6,54 @@
 
 <div id="panel-fase4-hc" class="hidden space-y-5">
 
-  <!-- Header & Navigasi Sub-Tab Fase 4 -->
-  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-    <div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="hc-mode-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">FASE 4 • HUMAN CAPITAL</span>
-        <span id="hc-quota-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold">Kuota Cuti: - Hari</span>
-        <span id="hc-storage-pill" class="hidden px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold">Storage: - / - MB</span>
+  <!-- Banner Terpadu: Judul + KPI (Pending / Approved / Rejected / SP Aktif) + Menu Top Bar -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3.5">
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="hc-mode-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">HUMAN CAPITAL</span>
+          <span id="hc-quota-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold">Kuota Cuti: - Hari</span>
+          <span id="hc-storage-pill" class="hidden px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold">Storage: - / - MB</span>
+        </div>
+        <h2 id="hc-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Manajemen Cuti, Izin, Surat Peringatan &amp; Talent Pool</h2>
+        <p id="hc-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Approval ketidakhadiran otomatis, pemantauan sanksi SP aktif, dan database kandidat terpadu.</p>
       </div>
-      <h2 id="hc-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Manajemen Cuti, Izin, Surat Peringatan & Talent Pool</h2>
-      <p id="hc-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pengajuan ketidakhadiran otomatis, pencatatan sanksi SP, dan database kandidat rekrutmen terpadu.</p>
+
+      <!-- KPI Terpadu di Dalam Banner -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+        <div class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 min-w-[92px]">
+          <span class="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase block">Pending</span>
+          <b id="hc-kpi-pending" class="text-base sm:text-lg font-extrabold font-mono text-amber-800 dark:text-amber-200 leading-tight">0</b>
+        </div>
+        <div class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 min-w-[92px]">
+          <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase block">Approved</span>
+          <b id="hc-kpi-approved" class="text-base sm:text-lg font-extrabold font-mono text-emerald-800 dark:text-emerald-200 leading-tight">0</b>
+        </div>
+        <div class="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 min-w-[92px]">
+          <span class="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase block">Rejected</span>
+          <b id="hc-kpi-rejected" class="text-base sm:text-lg font-extrabold font-mono text-rose-800 dark:text-rose-200 leading-tight">0</b>
+        </div>
+        <div class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 min-w-[92px]">
+          <span class="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase block">SP Aktif</span>
+          <b id="hc-kpi-sp-active" class="text-base sm:text-lg font-extrabold font-mono text-indigo-800 dark:text-indigo-200 leading-tight">0</b>
+        </div>
+      </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="flex flex-wrap bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
-        <button type="button" onclick="switchHcSubTab('cuti')" id="tab-hc-cuti" class="px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer">
-          <i class="fa-solid fa-calendar-check mr-1.5 text-office-accent"></i> <span id="tab-hc-cuti-label">Cuti & Izin</span>
+    <!-- Top Bar Menu Sub-Tab -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div class="flex flex-wrap flex-1 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+        <button type="button" onclick="switchHcSubTab('cuti')" id="tab-hc-cuti" class="px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap">
+          <i class="fa-solid fa-calendar-check mr-1.5 text-office-accent"></i> <span id="tab-hc-cuti-label">Cuti &amp; Izin</span>
         </button>
-        <button type="button" onclick="switchHcSubTab('sp')" id="tab-hc-sp" class="px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+        <button type="button" onclick="switchHcSubTab('sp')" id="tab-hc-sp" class="px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
           <i class="fa-solid fa-file-circle-exclamation mr-1.5 text-rose-500"></i> <span id="tab-hc-sp-label">Surat Peringatan (SP)</span>
         </button>
-        <button type="button" onclick="switchHcSubTab('talent')" id="tab-hc-talent" class="hidden px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
-          <i class="fa-solid fa-user-tie mr-1.5 text-teal-600"></i> Talent Pool & Rekrutmen
+        <button type="button" onclick="switchHcSubTab('talent')" id="tab-hc-talent" class="hidden px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
+          <i class="fa-solid fa-user-tie mr-1.5 text-teal-600"></i> Talent Pool &amp; Rekrutmen
         </button>
       </div>
-      <button type="button" onclick="initHumanCapitalModule()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer" title="Refresh Data Human Capital">
+      <button type="button" onclick="initHumanCapitalModule()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Human Capital">
         <i class="fa-solid fa-rotate"></i>
       </button>
     </div>
@@ -597,7 +620,7 @@
     if (!window.DB.currentUser) return;
 
     const u = window.DB.currentUser;
-    const isHr = isLeaveApproverRole();
+    const isHr = isHrAdminRole();
     const isPic = isPicSiteRole();
     const canApproveLeave = isLeaveApproverRole();
 
@@ -618,10 +641,10 @@
         : 'lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4';
     }
 
-    if (spTabBtn) spTabBtn.classList.toggle('hidden', isPic);
-    if (spFormCard) spFormCard.classList.toggle('hidden', !isHr);
+    if (spTabBtn) spTabBtn.classList.remove('hidden');
+    if (spFormCard) spFormCard.classList.toggle('hidden', !canApproveLeave);
     if (spListCard) {
-      spListCard.className = isHr
+      spListCard.className = canApproveLeave
         ? 'lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4'
         : 'lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4';
     }
@@ -631,16 +654,16 @@
     if (storagePill) storagePill.classList.toggle('hidden', !isHr);
     if (talentTabBtn) talentTabBtn.classList.toggle('hidden', !isHr);
 
-    if ((isPic && hcState.activeSubTab !== 'cuti') || (!isHr && hcState.activeSubTab === 'talent')) {
+    if (!isHr && hcState.activeSubTab === 'talent') {
       switchHcSubTab('cuti');
     }
 
     document.getElementById('hc-mode-badge').innerText = isHr
       ? 'HUMAN CAPITAL • APPROVAL, SP & TALENT POOL'
-      : (isPic ? 'PIC SITE • APPROVAL CUTI & IZIN SITE ANDA' : 'PORTAL KARYAWAN • CUTI & KEDISIPLINAN');
+      : (isPic ? 'PIC SITE • APPROVAL CUTI & SP SITE ANDA' : 'PORTAL KARYAWAN • CUTI & KEDISIPLINAN');
     document.getElementById('hc-main-heading').innerText = isHr
       ? 'Persetujuan Cuti, Surat Peringatan (SP) & Talent Pool Rekrutmen'
-      : (isPic ? 'Persetujuan Cuti & Izin Karyawan Site Anda' : 'Pengajuan Cuti/Izin/Sakit & Catatan Kedisiplinan Pribadi');
+      : (isPic ? 'Persetujuan Cuti & Monitoring SP Karyawan Site Anda' : 'Pengajuan Cuti/Izin/Sakit & Catatan Kedisiplinan Pribadi');
     document.getElementById('tab-hc-cuti-label').innerText = canApproveLeave ? 'Approval Cuti & Izin' : 'Ajukan Cuti & Izin';
 
     const todayIso = new Date().toISOString().slice(0, 10);
@@ -687,7 +710,10 @@
       const panel = document.getElementById(`subtab-hc-${k}`);
       const btn = document.getElementById(`tab-hc-${k}`);
       const active = k === tab;
-      if (panel) panel.classList.toggle('hidden', !active);
+      if (panel) {
+        panel.classList.toggle('hidden', !active);
+        panel.style.display = active ? '' : 'none';
+      }
       if (btn) {
         btn.className = active
           ? 'px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer'
@@ -726,7 +752,9 @@
     const targetSel = document.getElementById('hc-sp-target-user');
     if (targetSel && Array.isArray(hcState.usersList)) {
       const prev = targetSel.value;
-      const employees = hcState.usersList.filter(x => x.role !== 'OWNER');
+      const uCur = window.DB.currentUser || {};
+      const picScope = isPicSiteRole() ? String(uCur.projectId || '').trim() : '';
+      const employees = hcState.usersList.filter(x => x.role !== 'OWNER' && (!picScope || String(x.projectId || '').trim() === picScope));
       targetSel.innerHTML = `<option value="">-- Pilih Karyawan (${employees.length}) --</option>` +
         employees.map(emp => `<option value="${emp.username}">${emp.fullName} — ${emp.jabatan || emp.role} (${emp.workType})</option>`).join('');
       if (prev) targetSel.value = prev;
@@ -739,6 +767,18 @@
     const prPrjSel = document.getElementById('tp-pr-project');
     if (tpPrjSel) tpPrjSel.innerHTML = prjOptions;
     if (prPrjSel) prPrjSel.innerHTML = prjOptions;
+
+    // Update KPI Terpadu di Banner (Pending / Approved / Rejected / SP Aktif)
+    const lvAll = hcState.leaveRequests || [];
+    const spAll = hcState.warningLetters || [];
+    const kpiP = document.getElementById('hc-kpi-pending');
+    const kpiA = document.getElementById('hc-kpi-approved');
+    const kpiR = document.getElementById('hc-kpi-rejected');
+    const kpiS = document.getElementById('hc-kpi-sp-active');
+    if (kpiP) kpiP.innerText = lvAll.filter(x => String(x.status || '').toUpperCase() === 'PENDING').length;
+    if (kpiA) kpiA.innerText = lvAll.filter(x => String(x.status || '').toUpperCase() === 'APPROVED').length;
+    if (kpiR) kpiR.innerText = lvAll.filter(x => String(x.status || '').toUpperCase() === 'REJECTED').length;
+    if (kpiS) kpiS.innerText = spAll.filter(x => String(x.status || 'AKTIF').toUpperCase() === 'AKTIF').length;
 
     renderHcLeaveTable();
     renderHcSpTable();
@@ -1363,7 +1403,7 @@
 
     const stFilter = document.getElementById('filter-hc-leave-status')?.value || 'ALL';
     const wtFilter = document.getElementById('filter-hc-worktype')?.value || 'ALL';
-    const isHr = isHrAdminRole();
+    const isHr = isLeaveApproverRole();
 
     const rows = (hcState.leaveRequests || []).filter(r => {
       if (stFilter !== 'ALL' && r.status !== stFilter) return false;
@@ -1473,7 +1513,7 @@
 
   function handleIssueSpForm(e) {
     e.preventDefault();
-    if (!isHrAdminRole()) return;
+    if (!isLeaveApproverRole()) return;
 
     const btn = document.getElementById('btn-submit-sp');
     const fileInput = document.getElementById('hc-sp-proof');
@@ -1541,7 +1581,7 @@
 
     const list = hcState.warningLetters || [];
     if (badge) badge.innerText = `${list.length} SP`;
-    const isHr = isHrAdminRole();
+    const isHr = isLeaveApproverRole();
 
     if (list.length === 0) {
       tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada catatan Surat Peringatan (SP).</td></tr>`;

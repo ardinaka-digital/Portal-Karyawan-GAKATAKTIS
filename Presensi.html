@@ -1902,7 +1902,7 @@
     if (badge) badge.innerText = `${list.length} Pengajuan`;
     if (scrollInfo) scrollInfo.innerText = `Menampilkan ${list.length} dari ${allOt.length} pengajuan lembur`;
 
-    const isApprover = window.DB.currentUser && ['OWNER', 'OFFICE', 'ADMIN', 'HRD'].includes(String(window.DB.currentUser.role || '').toUpperCase());
+    const isApprover = window.DB.currentUser && ['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'CLIENT_SITE'].includes(String(window.DB.currentUser.role || '').toUpperCase());
 
     if (list.length === 0) {
       tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada pengajuan lembur pada filter yang dipilih.</td></tr>`;
