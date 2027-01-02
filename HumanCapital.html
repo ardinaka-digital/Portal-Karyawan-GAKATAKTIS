@@ -250,7 +250,7 @@
   <!-- ============================================================================ -->
   <div id="subtab-hc-talent" class="hidden space-y-5">
 
-    <!-- Banner Terpadu Talent Pool: Info Kuota + Progress Bar + Tombol Buat Link & QR Rekrutmen -->
+    <!-- Banner Terpadu Talent Pool: Info Kuota + Progress Bar + Tombol Buat Link Kampanye (Maks 3) -->
     <div id="tp-storage-banner" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="flex-1 min-w-0 space-y-2">
         <div class="flex flex-wrap items-center gap-2">
@@ -258,218 +258,72 @@
           <span id="tp-storage-text" class="text-xs font-mono font-extrabold text-slate-700 dark:text-slate-200">0 MB / 100 MB (0%)</span>
         </div>
         <p id="tp-storage-warning-msg" class="text-xs text-slate-500 dark:text-slate-400">
-          Kelola pelamar dari input manual, Excel massal, atau formulir publik (Link &amp; QR Code) yang otomatis masuk ke Talent Pool dan siap dimigrasikan ke Database Karyawan.
+          Buat hingga <b>3 link kampanye rekrutmen</b> (misal per kota/posisi/sumber). Semua pelamar otomatis tertag sumbernya, masuk Talent Pool terintegrasi tanpa duplikat, dan siap dimigrasikan ke Database Karyawan.
         </p>
         <div class="w-full max-w-md h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
           <div id="tp-storage-bar" class="h-full bg-teal-600 rounded-full transition-all" style="width: 0%"></div>
         </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="openRecruitmentLinkModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-sm transition">
-          <i class="fa-solid fa-qrcode"></i> <span id="tp-btn-rec-label">Buat Link &amp; QR Rekrutmen</span>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" id="btn-tp-new-campaign" onclick="openRecruitmentLinkModal('')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-sm transition">
+          <i class="fa-solid fa-qrcode"></i> <span id="tp-btn-rec-label">Buat Link Rekrutmen (0/3)</span>
         </button>
       </div>
     </div>
 
-    <!-- Bar Cepat Link & QR Rekrutmen Tersimpan (Tampil Otomatis Setelah Disimpan) -->
-    <div id="tp-saved-link-bar" class="hidden bg-emerald-50/80 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 p-3.5 sm:px-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3 shadow-2xs">
-      <div class="min-w-0 flex-1 space-y-0.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase">Link Aktif Tersimpan</span>
-          <span id="tp-saved-link-meta" class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Siap dibagikan tanpa login Google</span>
-        </div>
-        <p id="tp-saved-link-url" class="text-xs font-mono font-bold text-slate-800 dark:text-slate-100 truncate">-</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
-        <button type="button" onclick="copyRecruitmentShareLink()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer flex items-center gap-1.5">
-          <i class="fa-regular fa-copy"></i> Salin Link
-        </button>
-        <button type="button" onclick="shareRecruitmentViaWhatsApp()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer flex items-center gap-1.5">
-          <i class="fa-brands fa-whatsapp"></i> Bagikan WA
-        </button>
-        <button type="button" onclick="copyRecruitmentWaMessage()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold cursor-pointer flex items-center gap-1.5">
-          <i class="fa-solid fa-comment-dots"></i> Salin Pesan
-        </button>
-        <button type="button" onclick="downloadRecruitmentQrPng()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer flex items-center gap-1.5">
-          <i class="fa-solid fa-qrcode"></i> Poster QR
-        </button>
-        <button type="button" onclick="openRecruitmentLinkModal()" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer flex items-center gap-1.5">
-          <i class="fa-solid fa-sliders"></i> Atur
-        </button>
-      </div>
-    </div>
+    <!-- Grid 1-3 Link Kampanye Rekrutmen Tersimpan (Tampil Otomatis Setelah Disimpan) -->
+    <div id="tp-campaigns-grid" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-      <!-- Panel Input Kandidat: Mode Manual VS Mode Upload Massal Excel (4 Col) -->
-      <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 self-start">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
-            <i class="fa-solid fa-user-plus text-teal-600 mr-1.5"></i> Input Kandidat
-          </h3>
-          <div class="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
-            <button type="button" onclick="switchTalentInputMode('manual')" id="btn-tp-mode-manual" class="px-2.5 py-1 rounded-md font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs cursor-pointer">Manual</button>
-            <button type="button" onclick="switchTalentInputMode('excel')" id="btn-tp-mode-excel" class="px-2.5 py-1 rounded-md font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">Excel Massal</button>
-          </div>
+    <!-- Tabel Database Kandidat Talent Pool — FULL WIDTH -->
+    <div class="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Database Kandidat &amp; Pipeline Seleksi</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Filter berdasarkan sumber kampanye/kota atau tahap seleksi, klik langsung badge dokumen untuk preview aman di dashboard, dan export rekap Excel bersih tanpa tautan database.</p>
         </div>
 
-        <!-- MODE A: TAMBAH KANDIDAT MANUAL -->
-        <form id="form-tp-manual" onsubmit="handleAddTalentManual(event)" class="space-y-3 text-xs sm:text-sm">
-          <div>
-            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Kandidat *</label>
-            <input type="text" id="tp-full-name" required placeholder="Nama sesuai KTP" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Posisi Dilamar *</label>
-              <input type="text" id="tp-position" required placeholder="Misal: Security / Admin" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kategori Kerja</label>
-              <select id="tp-work-type" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
-                <option value="REGULER">Office / Reguler</option>
-                <option value="SHIFTER">Lapangan / Shifter</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">No. WhatsApp</label>
-              <input type="tel" id="tp-phone-wa" placeholder="0812xxxxxxxx" onblur="this.value = normalizePhoneWA(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Target Project</label>
-              <select id="tp-target-project" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
-                <option value="PRJ-01">PRJ-01</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pendidikan Terakhir</label>
-              <input type="text" id="tp-education" placeholder="SMA / D3 / S1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pengalaman (Tahun)</label>
-              <input type="number" min="0" step="0.5" id="tp-exp-years" value="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
-            </div>
-          </div>
-
-          <div>
-            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Email & Domisili</label>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="email" id="tp-email" placeholder="email@domain.com" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
-              <input type="text" id="tp-domicile" placeholder="Kota / Kecamatan" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
-            </div>
-          </div>
-
-          <!-- Kolom Upload 1: Pas Foto -->
-          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
-              <i class="fa-solid fa-image text-sky-500 mr-1"></i> Pas Foto Diri (JPG/PNG)
-            </label>
-            <input type="file" id="tp-photo-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 cursor-pointer">
-          </div>
-
-          <!-- Kolom Upload 2: Berkas PDF / RAR / ZIP -->
-          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
-              <i class="fa-solid fa-file-zipper text-amber-500 mr-1"></i> Berkas CV & Portofolio (.PDF / .RAR / .ZIP)
-            </label>
-            <input type="file" id="tp-archive-file" accept=".pdf,.rar,.zip,application/pdf,application/x-rar-compressed,application/zip" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-800 cursor-pointer">
-          </div>
-
-          <div>
-            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Catatan HRD (Opsional)</label>
-            <textarea id="tp-notes" rows="2" placeholder="Keahlian khusus, sertifikat Gada Pratama, dll..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
-          </div>
-
-          <button type="submit" id="btn-submit-tp-manual" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition cursor-pointer">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Kandidat & Berkas
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onclick="openTalentInputModal('manual')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer shadow-xs">
+            <i class="fa-solid fa-user-plus"></i> + Input Kandidat
           </button>
-        </form>
-
-        <!-- MODE B: UPLOAD MASSAL VIA EXCEL + TEMPLATE -->
-        <div id="panel-tp-excel" class="hidden space-y-3.5 text-xs sm:text-sm">
-          <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2">
-            <p class="font-extrabold text-emerald-900 dark:text-emerald-200">1. Unduh Template Excel Resmi</p>
-            <p class="text-xs text-emerald-800 dark:text-emerald-300">Kolom <b>NO_WHATSAPP</b> sudah diformat Teks agar angka <code>0</code> di depan tidak hilang (sistem juga otomatis memulihkan awalan <code>08...</code> jika Excel memotongnya).</p>
-            <button type="button" onclick="downloadTalentExcelTemplate()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-file-excel"></i> Download Template_Talent_Pool.xlsx
-            </button>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
-            <p class="font-extrabold text-slate-900 dark:text-white">2. Pilih File Excel Hasil Pengisian</p>
-            <input type="file" id="tp-excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleParseTalentExcelFile(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-100 file:text-teal-800 cursor-pointer">
-            <p id="tp-excel-preview-status" class="text-xs text-slate-500 dark:text-slate-400">Belum ada file Excel dipilih.</p>
-          </div>
-
-          <div id="tp-excel-preview-box" class="hidden space-y-2">
-            <div class="max-h-44 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
-              <table class="w-full text-left">
-                <thead class="bg-slate-100 dark:bg-slate-800 font-bold">
-                  <tr>
-                    <th class="p-2">Nama</th>
-                    <th class="p-2">Posisi</th>
-                    <th class="p-2">WA (Terformat)</th>
-                  </tr>
-                </thead>
-                <tbody id="tp-excel-preview-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-              </table>
-            </div>
-            <button type="button" id="btn-submit-tp-bulk" onclick="handleSubmitTalentBulk()" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition cursor-pointer">
-              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Impor Semua Kandidat ke Database
-            </button>
-          </div>
+          <button type="button" onclick="exportTalentPoolExcel()" class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Export Rekap
+          </button>
+          <input type="text" id="filter-tp-search" oninput="renderTalentPoolTable()" placeholder="Cari nama / posisi / kota..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44">
+          <select id="filter-tp-source" onchange="renderTalentPoolTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold max-w-[200px]">
+            <option value="ALL">Semua Sumber</option>
+          </select>
+          <select id="filter-tp-stage" onchange="renderTalentPoolTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Tahap</option>
+            <option value="NEW">BARU (NEW)</option>
+            <option value="SCREENING">SCREENING</option>
+            <option value="INTERVIEW">INTERVIEW</option>
+            <option value="OFFERING">OFFERING</option>
+            <option value="TALENT_RESERVE">CADANGAN (RESERVE)</option>
+            <option value="HIRED">DITERIMA (HIRED)</option>
+            <option value="REJECTED">DITOLAK (REJECTED)</option>
+          </select>
+          <span id="tp-count-badge" class="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-extrabold whitespace-nowrap">0 Kandidat</span>
         </div>
       </div>
 
-      <!-- Tabel Database Kandidat Talent Pool (8 Col) -->
-      <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div>
-            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Database Kandidat & Pipeline Seleksi</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Kelola tahap rekrutmen, unggah susulan Foto/PDF/RAR, undang WA, angkat jadi karyawan, atau hapus data kandidat.</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <input type="text" id="filter-tp-search" oninput="renderTalentPoolTable()" placeholder="Cari nama / posisi..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-            <select id="filter-tp-stage" onchange="renderTalentPoolTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
-              <option value="ALL">Semua Tahap</option>
-              <option value="NEW">BARU (NEW)</option>
-              <option value="SCREENING">SCREENING</option>
-              <option value="INTERVIEW">INTERVIEW</option>
-              <option value="OFFERING">OFFERING</option>
-              <option value="TALENT_RESERVE">CADANGAN (RESERVE)</option>
-              <option value="HIRED">DITERIMA (HIRED)</option>
-              <option value="REJECTED">DITOLAK (REJECTED)</option>
-            </select>
-            <span id="tp-count-badge" class="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-extrabold">0 Kandidat</span>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
-              <tr>
-                <th class="p-3">Kandidat & Kontak</th>
-                <th class="p-3">Posisi & Kualifikasi</th>
-                <th class="p-3">Foto & Berkas (PDF/RAR)</th>
-                <th class="p-3">Tahap Seleksi</th>
-                <th class="p-3 text-right">Aksi Rekrutmen</th>
-              </tr>
-            </thead>
-            <tbody id="tp-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr><td colspan="5" class="p-6 text-center text-slate-400">Memuat database Talent Pool...</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[920px]">
+          <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase">
+            <tr>
+              <th class="p-3">Kandidat &amp; Kontak</th>
+              <th class="p-3">Posisi &amp; Kualifikasi</th>
+              <th class="p-3">Sumber &amp; Tgl Masuk</th>
+              <th class="p-3">Dokumen (Klik Preview)</th>
+              <th class="p-3">Tahap Seleksi &amp; Update</th>
+              <th class="p-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tp-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="6" class="p-6 text-center text-slate-400">Memuat database Talent Pool...</td></tr>
+          </tbody>
+        </table>
       </div>
-
     </div>
   </div>
 
@@ -928,8 +782,14 @@
     </div>
 
     <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs sm:text-sm">
-      <!-- Kiri: Setting Domain, Posisi, Logo & Pesan WA -->
+      <!-- Kiri: Setting Kampanye, Domain, Posisi, Logo & Pesan WA -->
       <div class="lg:col-span-7 space-y-3.5">
+        <input type="hidden" id="rec-gen-campaign-id">
+        <div>
+          <label class="block font-bold mb-1">Nama Kampanye / Kota / Sumber *</label>
+          <input type="text" id="rec-gen-label" oninput="rebuildRecruitmentShareLink()" placeholder="Mis. Rekrutmen Banjarmasin / Open Recruitment Batam" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+          <p class="text-[11px] text-slate-400 mt-1">Label ini otomatis tercatat sebagai <b>Sumber</b> setiap pelamar yang mendaftar lewat link ini (maks. 3 link aktif).</p>
+        </div>
         <div>
           <label class="block font-bold mb-1">Domain Resmi Open Recruitment</label>
           <input type="url" id="rec-gen-baseurl" oninput="rebuildRecruitmentShareLink()" value="https://g-taktis.ardinakadigital.my.id" placeholder="https://g-taktis.ardinakadigital.my.id" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono text-xs">
@@ -993,6 +853,140 @@
   </div>
 </div>
 
+<!-- MODAL POP-UP INPUT KANDIDAT (MANUAL & EXCEL MASSAL) -->
+<div id="modal-tp-input" class="hidden fixed inset-0 z-[96] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 py-3.5 bg-gradient-to-r from-teal-900 to-slate-900 text-white flex items-center justify-between shrink-0 gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <i class="fa-solid fa-user-plus text-teal-300"></i>
+        <h3 class="text-sm sm:text-base font-extrabold truncate">Input Kandidat Talent Pool</h3>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex bg-white/15 p-0.5 rounded-lg text-xs">
+          <button type="button" onclick="switchTalentInputMode('manual')" id="btn-tp-mode-manual" class="px-2.5 py-1 rounded-md font-bold bg-white text-slate-900 shadow-2xs cursor-pointer">Manual</button>
+          <button type="button" onclick="switchTalentInputMode('excel')" id="btn-tp-mode-excel" class="px-2.5 py-1 rounded-md font-bold text-white/80 hover:text-white cursor-pointer">Excel Massal</button>
+        </div>
+        <button type="button" onclick="closeTalentInputModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+
+    <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+      <!-- MODE A: TAMBAH KANDIDAT MANUAL -->
+      <form id="form-tp-manual" onsubmit="handleAddTalentManual(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Kandidat *</label>
+          <input type="text" id="tp-full-name" required placeholder="Nama sesuai KTP" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Posisi Dilamar *</label>
+            <input type="text" id="tp-position" required placeholder="Misal: Security / Admin" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kategori Kerja</label>
+            <select id="tp-work-type" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+              <option value="REGULER">Office / Reguler</option>
+              <option value="SHIFTER">Lapangan / Shifter</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">No. WhatsApp</label>
+            <input type="tel" id="tp-phone-wa" placeholder="0812xxxxxxxx" onblur="this.value = normalizePhoneWA(this.value)" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Target Project</label>
+            <select id="tp-target-project" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold">
+              <option value="PRJ-01">PRJ-01</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pendidikan Terakhir</label>
+            <input type="text" id="tp-education" placeholder="SMA / D3 / S1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pengalaman (Tahun)</label>
+            <input type="number" min="0" step="0.5" id="tp-exp-years" value="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Email &amp; Domisili</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="email" id="tp-email" placeholder="email@domain.com" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+            <input type="text" id="tp-domicile" placeholder="Kota / Kecamatan" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+              <i class="fa-solid fa-image text-sky-500 mr-1"></i> Pas Foto Diri (JPG/PNG)
+            </label>
+            <input type="file" id="tp-photo-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 cursor-pointer">
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+              <i class="fa-solid fa-file-zipper text-amber-500 mr-1"></i> Berkas CV &amp; Portofolio (.PDF / .RAR / .ZIP)
+            </label>
+            <input type="file" id="tp-archive-file" accept=".pdf,.rar,.zip,application/pdf,application/x-rar-compressed,application/zip" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-800 cursor-pointer">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Catatan HRD (Opsional)</label>
+          <textarea id="tp-notes" rows="2" placeholder="Keahlian khusus, sertifikat Gada Pratama, dll..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+        </div>
+
+        <button type="submit" id="btn-submit-tp-manual" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition cursor-pointer">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Kandidat &amp; Berkas
+        </button>
+      </form>
+
+      <!-- MODE B: UPLOAD MASSAL VIA EXCEL + TEMPLATE -->
+      <div id="panel-tp-excel" class="hidden space-y-3.5 text-xs sm:text-sm">
+        <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2">
+          <p class="font-extrabold text-emerald-900 dark:text-emerald-200">1. Unduh Template Excel Resmi</p>
+          <p class="text-xs text-emerald-800 dark:text-emerald-300">Kolom <b>NO_WHATSAPP</b> sudah diformat Teks agar angka <code>0</code> di depan tidak hilang (sistem juga otomatis memulihkan awalan <code>08...</code> jika Excel memotongnya).</p>
+          <button type="button" onclick="downloadTalentExcelTemplate()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Download Template_Talent_Pool.xlsx
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+          <p class="font-extrabold text-slate-900 dark:text-white">2. Pilih File Excel Hasil Pengisian</p>
+          <input type="file" id="tp-excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleParseTalentExcelFile(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-100 file:text-teal-800 cursor-pointer">
+          <p id="tp-excel-preview-status" class="text-xs text-slate-500 dark:text-slate-400">Belum ada file Excel dipilih.</p>
+        </div>
+
+        <div id="tp-excel-preview-box" class="hidden space-y-2">
+          <div class="max-h-52 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+            <table class="w-full text-left">
+              <thead class="bg-slate-100 dark:bg-slate-800 font-bold">
+                <tr>
+                  <th class="p-2">Nama</th>
+                  <th class="p-2">Posisi</th>
+                  <th class="p-2">WA (Terformat)</th>
+                </tr>
+              </thead>
+              <tbody id="tp-excel-preview-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+          <button type="button" id="btn-submit-tp-bulk" onclick="handleSubmitTalentBulk()" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition cursor-pointer">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Impor Semua Kandidat ke Database
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL SECURE IN-DASHBOARD PREVIEW & DOWNLOAD (TANPA POP-OUT / LINK DATABASE) -->
 <div id="modal-hc-doc-preview" class="hidden fixed inset-0 z-[99] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
   <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
@@ -1029,6 +1023,7 @@
     leaveRequests: [],
     warningLetters: [],
     talentPool: [],
+    recruitmentCampaigns: [],
     employeeDatabase: [],
     parsedExcelCandidates: [],
     storageUsage: { usedMB: 0, limitMB: 100, percentUsed: 0, isFull: false },
@@ -1327,6 +1322,7 @@
           if (res && res.success) {
             AppNotify.toast('Kandidat Tersimpan', res.message, 'success');
             document.getElementById('form-tp-manual').reset();
+            closeTalentInputModal();
             initHumanCapitalModule();
           } else {
             AppNotify.toast('Gagal Menyimpan', res?.message || 'Tidak dapat menyimpan kandidat.', 'error');
@@ -1505,6 +1501,7 @@
           document.getElementById('tp-excel-file-input').value = '';
           document.getElementById('tp-excel-preview-box').classList.add('hidden');
           document.getElementById('tp-excel-preview-status').innerText = 'Belum ada file Excel dipilih.';
+          closeTalentInputModal();
           initHumanCapitalModule();
         } else {
           AppNotify.toast('Gagal Impor', res?.message || 'Tidak dapat mengimpor data.', 'error');
@@ -1522,37 +1519,134 @@
       });
   }
 
+  function escapeJsAttr(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  }
+
+  function openTalentInputModal(mode) {
+    switchTalentInputMode(mode || 'manual');
+    const m = document.getElementById('modal-tp-input');
+    if (m) m.classList.remove('hidden');
+  }
+
+  function closeTalentInputModal() {
+    const m = document.getElementById('modal-tp-input');
+    if (m) m.classList.add('hidden');
+  }
+
+  function refreshTalentSourceFilter() {
+    const sel = document.getElementById('filter-tp-source');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const set = new Set(['Input Manual', 'Excel Massal']);
+    (hcState.recruitmentCampaigns || []).forEach(c => {
+      if (c && c.label) set.add(String(c.label).trim());
+    });
+    (hcState.talentPool || []).forEach(t => {
+      if (t && t.sourceLabel) set.add(String(t.sourceLabel).trim());
+    });
+    const opts = ['<option value="ALL">Semua Sumber</option>']
+      .concat([...set].sort().map(s => `<option value="${escapeHtmlSafe(s)}">${escapeHtmlSafe(s)}</option>`));
+    sel.innerHTML = opts.join('');
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+
+  function getFilteredTalentPoolRows() {
+    const q = (document.getElementById('filter-tp-search')?.value || '').toLowerCase().trim();
+    const stFilter = document.getElementById('filter-tp-stage')?.value || 'ALL';
+    const srcFilter = document.getElementById('filter-tp-source')?.value || 'ALL';
+    return (hcState.talentPool || []).filter(c => {
+      if (stFilter !== 'ALL' && c.stage !== stFilter) return false;
+      const src = String(c.sourceLabel || 'Input Manual').trim();
+      if (srcFilter !== 'ALL' && src !== srcFilter) return false;
+      if (q) {
+        const hay = `${c.fullName} ${c.appliedPosition} ${c.domicile} ${src} ${c.phoneWa}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function exportTalentPoolExcel() {
+    const rows = getFilteredTalentPoolRows();
+    if (!rows.length) {
+      AppNotify.toast('Kosong', 'Tidak ada kandidat pada filter aktif untuk diekspor.', 'info');
+      return;
+    }
+    const headers = ['ID_KANDIDAT', 'TGL_MASUK', 'NAMA_LENGKAP', 'POSISI_DILAMAR', 'SUMBER_REKRUTMEN', 'NO_WHATSAPP', 'EMAIL', 'PENDIDIKAN', 'PENGALAMAN_THN', 'DOMISILI', 'TARGET_SITE', 'TIPE_KERJA', 'TAHAP_SELEKSI', 'TGL_INTERVIEW', 'STATUS_DOKUMEN', 'UPDATE_TERAKHIR', 'CATATAN_HRD'];
+    const data = rows.map(c => {
+      const docs = [];
+      if (c.photoUrl) docs.push('Foto');
+      if (c.ktpPhotoUrl) docs.push('KTP');
+      if (c.cvUrl || c.archiveDocUrl) docs.push('CV');
+      if (c.ijazahUrl) docs.push('Ijazah');
+      if (c.kkUrl) docs.push('KK');
+      if (c.skckUrl) docs.push('SKCK');
+      return [
+        c.candidateId || '',
+        c.createdAt || '',
+        c.fullName || '',
+        c.appliedPosition || '',
+        c.sourceLabel || 'Input Manual',
+        normalizePhoneWA(c.phoneWa) || '',
+        c.email || '',
+        c.lastEducation || '',
+        c.experienceYears || 0,
+        c.domicile || '',
+        c.targetProjectName || c.targetProjectId || '',
+        c.workType || 'REGULER',
+        c.stage || 'NEW',
+        c.interviewDate || '',
+        docs.length ? docs.join(', ') : 'Belum Ada',
+        c.updatedAt || '',
+        c.notes || ''
+      ];
+    });
+    if (typeof XLSX !== 'undefined') {
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+      ws['!cols'] = headers.map((h, i) => ({ wch: i === 2 || i === 4 || i === 14 ? 24 : 16 }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Talent_Pool');
+      const srcTag = (document.getElementById('filter-tp-source')?.value || 'ALL').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 20);
+      XLSX.writeFile(wb, `Rekap_Talent_Pool_${srcTag}_${new Date().toISOString().slice(0,10)}.xlsx`);
+      AppNotify.toast('Berhasil', `${rows.length} kandidat diekspor (tanpa tautan database).`, 'success');
+    } else {
+      const csv = [headers, ...data].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Rekap_Talent_Pool_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+  }
+
   function renderTalentPoolTable() {
+    refreshTalentSourceFilter();
     const tbody = document.getElementById('tp-table-body');
     const badge = document.getElementById('tp-count-badge');
     if (!tbody) return;
 
-    const q = (document.getElementById('filter-tp-search')?.value || '').toLowerCase().trim();
-    const stFilter = document.getElementById('filter-tp-stage')?.value || 'ALL';
-
-    const rows = (hcState.talentPool || []).filter(c => {
-      if (stFilter !== 'ALL' && c.stage !== stFilter) return false;
-      if (q && !(c.fullName.toLowerCase().includes(q) || c.appliedPosition.toLowerCase().includes(q) || c.domicile.toLowerCase().includes(q))) {
-        return false;
-      }
-      return true;
-    });
-
+    const rows = getFilteredTalentPoolRows();
     if (badge) badge.innerText = `${rows.length} Kandidat`;
 
     if (rows.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada data kandidat pada Talent Pool.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada data kandidat pada filter yang dipilih.</td></tr>`;
       return;
     }
 
-    const stageColors = {
-      NEW: 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300',
-      SCREENING: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300',
-      INTERVIEW: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300',
-      OFFERING: 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300',
-      TALENT_RESERVE: 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200',
-      HIRED: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
-      REJECTED: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+    const stageStyles = {
+      NEW: 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800',
+      SCREENING: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800',
+      INTERVIEW: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+      OFFERING: 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800',
+      TALENT_RESERVE: 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600',
+      HIRED: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+      REJECTED: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+    };
+
+    const docChip = (url, label, kind, candName) => {
+      if (!url) return `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px] font-bold">${label}</span>`;
+      return `<button type="button" onclick="openHcDocPreviewModal('${escapeJsAttr(url)}','${escapeJsAttr(label + ' - ' + candName)}','${kind}')" class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-extrabold cursor-pointer inline-flex items-center gap-0.5" title="Klik untuk preview ${escapeHtmlSafe(label)}"><i class="fa-solid fa-eye text-[9px]"></i>${label}</button>`;
     };
 
     tbody.innerHTML = rows.map(c => {
@@ -1560,53 +1654,75 @@
       const waTarget = formatWhatsAppLink(c.phoneWa);
       const waText = encodeURIComponent(`Halo ${c.fullName}, kami dari tim HRD mengundang Anda untuk mengikuti tahap seleksi/interview untuk posisi ${c.appliedPosition}${c.interviewDate ? ' pada tanggal ' + c.interviewDate : ''}. Mohon konfirmasinya.`);
       const waBtn = waTarget
-        ? `<a href="https://wa.me/${waTarget}?text=${waText}" target="_blank" class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] inline-flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> Chat WA</a>`
+        ? `<a href="https://wa.me/${waTarget}?text=${waText}" target="_blank" class="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] inline-flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> Chat WA</a>`
         : '';
 
-      const photoLink = c.photoUrl
-        ? `<a href="${c.photoUrl}" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-bold block"><i class="fa-solid fa-image mr-1"></i>Lihat Foto</a>`
-        : `<span class="text-slate-400 block">Belum ada foto</span>`;
+      const avatar = c.photoUrl
+        ? `<button type="button" onclick="openHcDocPreviewModal('${escapeJsAttr(c.photoUrl)}','${escapeJsAttr('Pas Foto - ' + c.fullName)}','image')" class="shrink-0 cursor-pointer" title="Klik untuk preview foto"><img src="${escapeHtmlSafe(c.photoUrl)}" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full object-cover border-2 border-teal-200 dark:border-teal-800 hover:border-teal-500 transition"></button>`
+        : `<div class="w-10 h-10 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtmlSafe((c.fullName || '?').slice(0, 2).toUpperCase())}</div>`;
 
-      const archiveLink = c.archiveDocUrl
-        ? `<a href="${c.archiveDocUrl}" target="_blank" class="text-amber-600 dark:text-amber-400 hover:underline font-bold block mt-0.5"><i class="fa-solid fa-file-zipper mr-1"></i>Berkas PDF/RAR</a>`
-        : `<span class="text-slate-400 block mt-0.5">Belum ada berkas</span>`;
+      const srcLabel = String(c.sourceLabel || 'Input Manual').trim();
+      const srcStyle = srcLabel === 'Input Manual'
+        ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+        : (srcLabel === 'Excel Massal'
+          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+          : 'bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800');
 
+      const cvOrArchive = c.cvUrl || c.archiveDocUrl || '';
       const promoteBtn = c.stage === 'HIRED'
-        ? `<button type="button" onclick="openPromoteCandidateModal('${c.candidateId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-user-check mr-1"></i>Jadikan Karyawan</button>`
+        ? `<button type="button" onclick="openPromoteCandidateModal('${escapeJsAttr(c.candidateId)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-user-check mr-1"></i>Jadikan Karyawan</button>`
         : '';
+
+      const stageUpd = c.updatedAt ? String(c.updatedAt).slice(0, 16) : '';
 
       return `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 align-top">
           <td class="p-3">
-            <span class="font-extrabold text-slate-900 dark:text-white block">${c.fullName}</span>
-            <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 font-semibold block">${displayPhone || '-'}</span>
-            <span class="text-[11px] text-slate-400 block">${c.domicile || ''}</span>
-            <div class="mt-1">${waBtn}</div>
+            <div class="flex items-start gap-2.5">
+              ${avatar}
+              <div class="min-w-0">
+                <span class="font-extrabold text-slate-900 dark:text-white block leading-tight">${escapeHtmlSafe(c.fullName)}</span>
+                <span class="text-[11px] font-mono text-slate-600 dark:text-slate-300 font-semibold block">${escapeHtmlSafe(displayPhone || '-')}</span>
+                <span class="text-[11px] text-slate-400 block">${escapeHtmlSafe(c.domicile || c.email || '')}</span>
+                <div class="mt-1">${waBtn}</div>
+              </div>
+            </div>
           </td>
           <td class="p-3 text-xs">
-            <span class="font-bold text-teal-700 dark:text-teal-300 block">${c.appliedPosition}</span>
-            <span class="text-slate-600 dark:text-slate-300 block">${c.lastEducation || '-'} • Pengalaman ${c.experienceYears} Thn</span>
-            <span class="text-[11px] text-slate-400 block">Target: ${c.targetProjectName} (${c.workType})</span>
+            <span class="font-bold text-teal-700 dark:text-teal-300 block">${escapeHtmlSafe(c.appliedPosition)}</span>
+            <span class="text-slate-600 dark:text-slate-300 block">${escapeHtmlSafe(c.lastEducation || '-')} • ${c.experienceYears || 0} Thn</span>
+            <span class="text-[11px] text-slate-400 block">Site: ${escapeHtmlSafe(c.targetProjectName || c.targetProjectId || '-')} (${escapeHtmlSafe(c.workType)})</span>
           </td>
           <td class="p-3 text-xs">
-            ${photoLink}
-            ${archiveLink}
-            <button type="button" onclick="openTalentUploadModal('${c.candidateId}')" class="mt-1.5 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer">
-              <i class="fa-solid fa-upload mr-1"></i>Upload Berkas
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold ${srcStyle}">${escapeHtmlSafe(srcLabel)}</span>
+            <span class="block font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1">Masuk: ${escapeHtmlSafe(c.createdAt || '-')}</span>
+          </td>
+          <td class="p-3 text-xs">
+            <div class="flex flex-wrap gap-1 max-w-[200px]">
+              ${docChip(c.photoUrl, 'Foto', 'image', c.fullName)}
+              ${docChip(c.ktpPhotoUrl, 'KTP', 'image', c.fullName)}
+              ${docChip(cvOrArchive, 'CV', 'pdf', c.fullName)}
+              ${docChip(c.ijazahUrl, 'Ijazah', 'pdf', c.fullName)}
+              ${docChip(c.kkUrl, 'KK', 'pdf', c.fullName)}
+              ${docChip(c.skckUrl, 'SKCK', 'pdf', c.fullName)}
+            </div>
+            <button type="button" onclick="openTalentUploadModal('${escapeJsAttr(c.candidateId)}')" class="mt-1.5 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-[10px] font-bold cursor-pointer">
+              <i class="fa-solid fa-upload mr-1"></i>Upload Susulan
             </button>
           </td>
           <td class="p-3">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${stageColors[c.stage] || stageColors.NEW}">${c.stage}</span>
-            ${c.interviewDate ? `<span class="block font-mono text-[11px] text-amber-600 dark:text-amber-400 mt-1">Intv: ${c.interviewDate}</span>` : ''}
-            ${c.notes ? `<span class="block text-[11px] text-slate-500 mt-0.5 line-clamp-2">${c.notes}</span>` : ''}
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${stageStyles[c.stage] || stageStyles.NEW}">${escapeHtmlSafe(c.stage)}</span>
+            ${c.interviewDate ? `<span class="block font-mono text-[11px] text-amber-600 dark:text-amber-400 mt-1">Intv: ${escapeHtmlSafe(c.interviewDate)}</span>` : ''}
+            ${stageUpd ? `<span class="block font-mono text-[10px] text-slate-400 mt-0.5">Upd: ${escapeHtmlSafe(stageUpd)}</span>` : ''}
+            ${c.notes ? `<span class="block text-[11px] text-slate-500 mt-0.5 line-clamp-2 max-w-[220px]">${escapeHtmlSafe(c.notes)}</span>` : ''}
           </td>
-          <td class="p-3 text-right">
+          <td class="p-3 text-right whitespace-nowrap">
             <div class="flex flex-col items-end gap-1.5">
-              <button type="button" onclick="openTalentStageModal('${c.candidateId}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer">
+              <button type="button" onclick="openTalentStageModal('${escapeJsAttr(c.candidateId)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer">
                 Update Tahap
               </button>
               ${promoteBtn}
-              <button type="button" onclick="confirmDeleteTalentCandidate('${c.candidateId}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-[11px] font-bold cursor-pointer" title="Hapus Kandidat & Berkasnya">
+              <button type="button" onclick="confirmDeleteTalentCandidate('${escapeJsAttr(c.candidateId)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-[11px] font-bold cursor-pointer" title="Hapus Kandidat &amp; Berkasnya">
                 <i class="fa-solid fa-trash-can mr-1"></i>Hapus
               </button>
             </div>
@@ -2174,11 +2290,15 @@
 
     tbody.innerHTML = list.map(e => {
       const avatar = e.photoUrl
-        ? `<img src="${escapeHtmlSafe(e.photoUrl)}" referrerpolicy="no-referrer" class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0">`
-        : `<div class="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtmlSafe((e.fullName || e.username || '?').slice(0, 2).toUpperCase())}</div>`;
-      const docBadge = (ok, label) => ok
-        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">${label}</span>`
-        : `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px] font-bold">${label}</span>`;
+        ? `<button type="button" onclick="openHcDocPreviewModal('${escapeJsAttr(e.photoUrl)}','${escapeJsAttr('Foto - ' + e.fullName)}','image')" class="shrink-0 cursor-pointer" title="Klik untuk preview foto"><img src="${escapeHtmlSafe(e.photoUrl)}" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-200 dark:border-emerald-800 hover:border-indigo-500 transition"></button>`
+        : `<div class="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtmlSafe((e.fullName || e.username || '?').slice(0, 2).toUpperCase())}</div>`;
+      const docBadge = (url, label, kind) => url
+        ? `<button type="button" onclick="openHcDocPreviewModal('${escapeJsAttr(url)}','${escapeJsAttr(label + ' - ' + e.fullName)}','${kind}')" class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-extrabold cursor-pointer inline-flex items-center gap-0.5" title="Klik untuk preview ${escapeHtmlSafe(label)}"><i class="fa-solid fa-eye text-[9px]"></i>${escapeHtmlSafe(label)}</button>`
+        : `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px] font-bold">${escapeHtmlSafe(label)}</span>`;
+      const extraBadges = (Array.isArray(e.extraDocs) ? e.extraDocs : [])
+        .filter(d => d && d.url)
+        .map(d => docBadge(d.url, d.label || 'Ekstra', 'auto'))
+        .join('');
       const compBadge = e.isComplete
         ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">Lengkap</span>'
         : '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold">Belum Lengkap</span>';
@@ -2202,12 +2322,13 @@
             <span class="block text-slate-500">HP: ${escapeHtmlSafe(e.phoneWa || '-')}</span>
           </td>
           <td class="p-3">
-            <div class="flex flex-wrap gap-1">
-              ${docBadge(Boolean(e.photoUrl), 'Foto')}
-              ${docBadge(Boolean(e.ktpPhotoUrl), 'KTP')}
-              ${docBadge(Boolean(e.contractDocUrl), 'Kontrak')}
-              ${docBadge(Boolean(e.skckDocUrl), 'SKCK')}
-              ${docBadge(Boolean(e.otherDocUrl || (e.extraDocs && e.extraDocs.length > 0)), 'Lainnya')}
+            <div class="flex flex-wrap gap-1 max-w-[230px]">
+              ${docBadge(e.photoUrl, 'Foto', 'image')}
+              ${docBadge(e.ktpPhotoUrl, 'KTP', 'image')}
+              ${docBadge(e.contractDocUrl, 'Kontrak', 'pdf')}
+              ${docBadge(e.skckDocUrl, 'SKCK', 'pdf')}
+              ${docBadge(e.otherDocUrl, 'Lainnya', 'auto')}
+              ${extraBadges}
             </div>
           </td>
           <td class="p-3 text-center whitespace-nowrap">${compBadge}</td>
@@ -2469,36 +2590,65 @@
 
   const DEFAULT_RECRUITMENT_DOMAIN = 'https://g-taktis.ardinakadigital.my.id';
 
-  function hydrateSavedRecruitmentBar(sv) {
-    const bar = document.getElementById('tp-saved-link-bar');
-    const urlEl = document.getElementById('tp-saved-link-url');
-    const metaEl = document.getElementById('tp-saved-link-meta');
+  function buildCampaignShareUrl(camp) {
+    let base = String((camp && camp.baseUrl) || DEFAULT_RECRUITMENT_DOMAIN).trim().split('?')[0].replace(/\/$/, '');
+    if (!base || base.indexOf('script.google.com') !== -1 || base.endsWith('/dev')) base = DEFAULT_RECRUITMENT_DOMAIN;
+    const cid = (window.DB && window.DB.companyId) ? window.DB.companyId : '';
+    const params = new URLSearchParams({ page: 'recruitment', cid: cid });
+    if (camp && camp.label) params.set('src', String(camp.label).trim());
+    if (camp && camp.pos) params.set('pos', String(camp.pos).trim());
+    if (camp && camp.prj) params.set('prj', String(camp.prj).trim());
+    return `${base}?${params.toString()}`;
+  }
+
+  function renderRecruitmentCampaignCards(campaigns) {
+    const list = Array.isArray(campaigns) ? campaigns.slice(0, 3) : [];
+    hcState.recruitmentCampaigns = list;
+    refreshTalentSourceFilter();
+
+    const grid = document.getElementById('tp-campaigns-grid');
     const btnLbl = document.getElementById('tp-btn-rec-label');
-    const sel = document.getElementById('rec-gen-prj');
-    if (sel && sel.options.length <= 1) {
-      sel.innerHTML = '<option value="">Otomatis / Umum</option>' +
-        (hcState.projectsList || []).map(p => `<option value="${escapeHtmlSafe(p.projectId)}">${escapeHtmlSafe(p.projectName || p.projectId)}</option>`).join('');
+    const btnNew = document.getElementById('btn-tp-new-campaign');
+    if (btnLbl) btnLbl.innerText = `Buat Link Rekrutmen (${list.length}/3)`;
+    if (btnNew) btnNew.disabled = list.length >= 3;
+
+    if (!grid) return;
+    if (list.length === 0) {
+      grid.classList.add('hidden');
+      grid.innerHTML = '';
+      return;
     }
-    const baseInp = document.getElementById('rec-gen-baseurl');
-    const waInp = document.getElementById('rec-gen-wa-msg');
-    const compName = (window.DB && window.DB.companyName) ? window.DB.companyName : 'Perusahaan Mitra';
 
-    const resolvedBase = (sv && sv.baseUrl) ? sv.baseUrl : DEFAULT_RECRUITMENT_DOMAIN;
-    if (baseInp) baseInp.value = resolvedBase;
-    if (document.getElementById('rec-gen-pos') && sv && sv.pos !== undefined) document.getElementById('rec-gen-pos').value = sv.pos || '';
-    if (sel && sv && sv.prj !== undefined) sel.value = sv.prj || '';
-    if (waInp) waInp.value = (sv && sv.waTemplate) ? sv.waTemplate : defaultWaRecTemplate(compName, (sv && sv.pos) || '');
-    if (sv && sv.logoDataUrl && document.getElementById('rec-gen-logo-data')) document.getElementById('rec-gen-logo-data').value = sv.logoDataUrl;
+    grid.classList.remove('hidden');
+    grid.innerHTML = list.map((camp, idx) => {
+      const shareUrl = buildCampaignShareUrl(camp);
+      const count = (hcState.talentPool || []).filter(t => String(t.sourceLabel || '').trim() === String(camp.label || '').trim()).length;
+      const meta = [camp.pos ? `Posisi: ${camp.pos}` : 'Semua Posisi', camp.prj ? `Site: ${camp.prj}` : 'Umum'].join(' • ');
+      return `
+        <div class="bg-emerald-50/75 dark:bg-emerald-950/25 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 p-3.5 shadow-2xs flex flex-col justify-between gap-2.5">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase truncate">${idx + 1}. ${escapeHtmlSafe(camp.label || 'Open Recruitment')}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold shrink-0">${count} Pelamar</span>
+            </div>
+            <p class="text-[11px] font-semibold text-emerald-900 dark:text-emerald-200 truncate">${escapeHtmlSafe(meta)}</p>
+            <p class="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate" title="${escapeHtmlSafe(shareUrl)}">${escapeHtmlSafe(shareUrl)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button type="button" onclick="copyCampaignLink('${escapeJsAttr(camp.campaignId)}')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer"><i class="fa-regular fa-copy mr-1"></i>Salin</button>
+            <button type="button" onclick="shareCampaignWa('${escapeJsAttr(camp.campaignId)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i>WA</button>
+            <button type="button" onclick="openCampaignPosterModal('${escapeJsAttr(camp.campaignId)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i>QR</button>
+            <button type="button" onclick="openRecruitmentLinkModal('${escapeJsAttr(camp.campaignId)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+            <button type="button" onclick="deleteRecruitmentCampaignConfirm('${escapeJsAttr(camp.campaignId)}')" class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-bold cursor-pointer" title="Hapus Link"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
-    rebuildRecruitmentShareLink();
-
-    if (bar && sv && sv.baseUrl) {
-      bar.classList.remove('hidden');
-      const finalUrl = document.getElementById('rec-gen-final-url')?.value || '';
-      if (urlEl) urlEl.innerText = finalUrl;
-      if (metaEl) metaEl.innerText = sv.pos ? `Posisi: ${sv.pos} • Siap dibagikan` : 'Siap dibagikan tanpa login Google';
-      if (btnLbl) btnLbl.innerText = 'Atur Link & QR';
-    }
+  function hydrateSavedRecruitmentBar(sv, campaigns) {
+    const list = Array.isArray(campaigns) ? campaigns : (sv && sv.baseUrl ? [sv] : []);
+    renderRecruitmentCampaignCards(list);
   }
 
   function loadSavedRecruitmentBar() {
@@ -2506,32 +2656,74 @@
     google.script.run
       .withSuccessHandler((res) => {
         if (res && res.success) {
-          hydrateSavedRecruitmentBar(res.saved || {});
+          const list = Array.isArray(res.campaigns) ? res.campaigns : (res.saved && res.saved.baseUrl ? [res.saved] : []);
+          renderRecruitmentCampaignCards(list);
         }
       })
       .getWebAppRecruitmentMeta(window.DB.companyId);
   }
 
-  function openRecruitmentLinkModal() {
+  function openRecruitmentLinkModal(campaignId) {
     const sel = document.getElementById('rec-gen-prj');
     if (sel) {
       sel.innerHTML = '<option value="">Otomatis / Umum</option>' +
         (hcState.projectsList || []).map(p => `<option value="${escapeHtmlSafe(p.projectId)}">${escapeHtmlSafe(p.projectName || p.projectId)}</option>`).join('');
     }
-    const baseInp = document.getElementById('rec-gen-baseurl');
-    const waInp = document.getElementById('rec-gen-wa-msg');
     const compName = (window.DB && window.DB.companyName) ? window.DB.companyName : 'Perusahaan Mitra';
+    const camp = campaignId ? (hcState.recruitmentCampaigns || []).find(x => String(x.campaignId) === String(campaignId)) : null;
 
-    if (baseInp && (!baseInp.value || baseInp.value.indexOf('script.google.com') !== -1)) {
-      baseInp.value = DEFAULT_RECRUITMENT_DOMAIN;
-    }
-    if (waInp && !waInp.value) {
-      waInp.value = defaultWaRecTemplate(compName, '');
-    }
+    if (document.getElementById('rec-gen-campaign-id')) document.getElementById('rec-gen-campaign-id').value = camp ? camp.campaignId : '';
+    if (document.getElementById('rec-gen-label')) document.getElementById('rec-gen-label').value = camp ? (camp.label || '') : '';
+    if (document.getElementById('rec-gen-baseurl')) document.getElementById('rec-gen-baseurl').value = (camp && camp.baseUrl && camp.baseUrl.indexOf('script.google.com') === -1) ? camp.baseUrl : DEFAULT_RECRUITMENT_DOMAIN;
+    if (document.getElementById('rec-gen-pos')) document.getElementById('rec-gen-pos').value = camp ? (camp.pos || '') : '';
+    if (sel) sel.value = camp ? (camp.prj || '') : '';
+    if (document.getElementById('rec-gen-wa-msg')) document.getElementById('rec-gen-wa-msg').value = (camp && camp.waTemplate) ? camp.waTemplate : defaultWaRecTemplate(compName, camp ? camp.pos : '');
+    if (document.getElementById('rec-gen-logo-data')) document.getElementById('rec-gen-logo-data').value = (camp && camp.logoDataUrl) ? camp.logoDataUrl : '';
+    if (document.getElementById('rec-gen-logo-input')) document.getElementById('rec-gen-logo-input').value = '';
 
-    loadSavedRecruitmentBar();
     rebuildRecruitmentShareLink();
     document.getElementById('modal-tp-rec-link').classList.remove('hidden');
+  }
+
+  function openCampaignPosterModal(campaignId) {
+    openRecruitmentLinkModal(campaignId);
+  }
+
+  function copyCampaignLink(campaignId) {
+    const camp = (hcState.recruitmentCampaigns || []).find(x => String(x.campaignId) === String(campaignId));
+    if (!camp) return;
+    const url = buildCampaignShareUrl(camp);
+    navigator.clipboard.writeText(url).then(() => {
+      AppNotify.toast('Tersalin', `Link "${camp.label}" siap dibagikan!`, 'success');
+    }).catch(() => {
+      AppNotify.toast('Salin Manual', url, 'info');
+    });
+  }
+
+  function shareCampaignWa(campaignId) {
+    const camp = (hcState.recruitmentCampaigns || []).find(x => String(x.campaignId) === String(campaignId));
+    if (!camp) return;
+    const compName = (window.DB && window.DB.companyName) ? window.DB.companyName : 'Perusahaan Mitra';
+    const msg = (camp.waTemplate || defaultWaRecTemplate(compName, camp.pos || '')).trim();
+    const url = buildCampaignShareUrl(camp);
+    window.open('https://wa.me/?text=' + encodeURIComponent(`${msg}\n\n${url}`), '_blank', 'noopener');
+  }
+
+  function deleteRecruitmentCampaignConfirm(campaignId) {
+    const camp = (hcState.recruitmentCampaigns || []).find(x => String(x.campaignId) === String(campaignId));
+    if (!camp) return;
+    if (!confirm(`Hapus link kampanye "${camp.label}"? Data pelamar yang sudah masuk tetap aman di Talent Pool.`)) return;
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.success) {
+          renderRecruitmentCampaignCards(res.campaigns || []);
+          AppNotify.toast('Dihapus', res.message, 'success');
+        } else {
+          AppNotify.toast('Gagal', res?.message || 'Tidak dapat menghapus link.', 'error');
+        }
+      })
+      .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
+      .deleteRecruitmentCampaign(window.DB.companyId, window.DB.currentUser.role, campaignId);
   }
 
   function handleRecLogoUpload(inp) {
@@ -2569,10 +2761,12 @@
     if (!base || base.indexOf('script.google.com') !== -1 || base.endsWith('/dev')) {
       base = DEFAULT_RECRUITMENT_DOMAIN;
     }
+    const lbl = (document.getElementById('rec-gen-label')?.value || '').trim();
     const pos = (document.getElementById('rec-gen-pos')?.value || '').trim();
     const prj = (document.getElementById('rec-gen-prj')?.value || '').trim();
     const cid = (window.DB && window.DB.companyId) ? window.DB.companyId : '';
     const params = new URLSearchParams({ page: 'recruitment', cid: cid });
+    if (lbl) params.set('src', lbl);
     if (pos) params.set('pos', pos);
     if (prj) params.set('prj', prj);
     const finalUrl = `${base}?${params.toString()}`;
@@ -2672,8 +2866,12 @@
       .withSuccessHandler((res) => {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan'; }
         if (res && res.success) {
-          hydrateSavedRecruitmentBar(res.saved || {});
+          renderRecruitmentCampaignCards(res.campaigns || (res.saved ? [res.saved] : []));
+          if (res.saved && res.saved.campaignId && document.getElementById('rec-gen-campaign-id')) {
+            document.getElementById('rec-gen-campaign-id').value = res.saved.campaignId;
+          }
           AppNotify.toast('Tersimpan', res.message, 'success');
+          document.getElementById('modal-tp-rec-link').classList.add('hidden');
         }
         else AppNotify.toast('Gagal', res?.message || 'Tidak dapat menyimpan.', 'error');
       })
@@ -2684,6 +2882,8 @@
       .saveRecruitmentLinkSettings({
         companyId: window.DB.companyId,
         role: window.DB.currentUser.role,
+        campaignId: document.getElementById('rec-gen-campaign-id')?.value || '',
+        label: document.getElementById('rec-gen-label')?.value || '',
         baseUrl: document.getElementById('rec-gen-baseurl')?.value || '',
         pos: document.getElementById('rec-gen-pos')?.value || '',
         prj: document.getElementById('rec-gen-prj')?.value || '',

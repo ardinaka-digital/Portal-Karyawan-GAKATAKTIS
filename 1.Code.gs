@@ -121,6 +121,7 @@ function doGet(e) {
     const cid = String(params.cid || params.companyId || '').trim();
     const pos = String(params.pos || params.position || '').trim();
     const prj = String(params.prj || params.projectId || '').trim();
+    const src = String(params.src || params.source || '').trim();
     let companyName = 'Perusahaan Mitra';
     if (cid) {
       try {
@@ -136,6 +137,7 @@ function doGet(e) {
     tpl.companyName = companyName;
     tpl.prefillPos = pos;
     tpl.prefillPrj = prj;
+    tpl.prefillSrc = src;
     return tpl.evaluate()
       .setTitle('Formulir Open Recruitment — ' + companyName)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=5.0')

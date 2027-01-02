@@ -319,6 +319,15 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
       for (let k = tRows.length - 1; k >= 0; k--) {
         const r = tRows[k];
         const prjId = String(r[5] || '').trim();
+        let extraTp = {};
+        try { extraTp = JSON.parse(String(r[17] || '{}')) || {}; } catch (tpPe) { extraTp = {}; }
+        const noteStr = String(r[15] || '').trim();
+        let srcLabel = String(extraTp.sourceLabel || '').trim();
+        if (!srcLabel) {
+          if (noteStr.toLowerCase().indexOf('excel') !== -1 || noteStr.toLowerCase().indexOf('massal') !== -1) srcLabel = 'Excel Massal';
+          else if (noteStr.toLowerCase().indexOf('form publik') !== -1 || noteStr.toLowerCase().indexOf('open recruitment') !== -1) srcLabel = 'Form Publik';
+          else srcLabel = 'Input Manual';
+        }
         talentPool.push({
           candidateId: String(r[0]).trim(),
           createdAt: normalizeDateYMD_(r[1]),
@@ -336,8 +345,15 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
           archiveDocUrl: String(r[12]).trim(),
           stage: String(r[13] || 'NEW').trim().toUpperCase(),
           interviewDate: normalizeDateYMD_(r[14]),
-          notes: String(r[15]).trim(),
-          updatedAt: String(r[16]).trim()
+          notes: noteStr,
+          updatedAt: String(r[16]).trim(),
+          sourceLabel: srcLabel,
+          nikKtp: String(extraTp.nikKtp || '').trim(),
+          ktpPhotoUrl: String(extraTp.ktpPhotoUrl || '').trim(),
+          cvUrl: String(extraTp.cvUrl || '').trim(),
+          ijazahUrl: String(extraTp.ijazahUrl || '').trim(),
+          kkUrl: String(extraTp.kkUrl || '').trim(),
+          skckUrl: String(extraTp.skckUrl || '').trim()
         });
         if (talentPool.length >= 300) break;
       }

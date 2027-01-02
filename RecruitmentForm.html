@@ -28,6 +28,7 @@
     <form id="rec-form" onsubmit="handleSubmitRecruitment(event)" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
       <input type="hidden" id="rec-company-id" value="<?= companyId ?>">
       <input type="hidden" id="rec-project-id" value="<?= prefillPrj ?>">
+      <input type="hidden" id="rec-source-label" value="<?= prefillSrc ?>">
 
       <!-- Bagian 1: Posisi Dilamar -->
       <div class="space-y-3">
@@ -275,6 +276,7 @@
         const payload = {
           companyId: document.getElementById('rec-company-id').value,
           targetProjectId: document.getElementById('rec-project-id').value,
+          sourceLabel: document.getElementById('rec-source-label').value || 'Open Recruitment',
           appliedPosition: document.getElementById('rec-pos').value.trim(),
           experienceYears: Number(document.getElementById('rec-exp').value) || 0,
           fullName: document.getElementById('rec-fullname').value.trim(),

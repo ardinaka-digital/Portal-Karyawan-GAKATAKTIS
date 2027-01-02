@@ -8,21 +8,46 @@
 // REKRUTMEN PUBLIK (LINK / QR CODE & CUSTOM DOMAIN → TALENT POOL)
 // ================================================================================
 
+function readRecCampaigns_(companyId) {
+  const cid = String(companyId || '').trim();
+  if (!cid) return [];
+  const props = PropertiesService.getScriptProperties();
+  const rawList = props.getProperty('REC_CAMPAIGNS_' + cid);
+  if (rawList) {
+    try {
+      const arr = JSON.parse(rawList);
+      if (Array.isArray(arr)) return arr.slice(0, 3);
+    } catch (e) {}
+  }
+  // Migrasi otomatis dari konfigurasi tunggal lama (REC_CFG_)
+  const oldRaw = props.getProperty('REC_CFG_' + cid);
+  if (oldRaw) {
+    try {
+      const o = JSON.parse(oldRaw) || {};
+      if (o.baseUrl || o.pos || o.waTemplate) {
+        return [{
+          campaignId: 'REC-1',
+          label: o.pos ? ('Rekrutmen ' + o.pos) : 'Link Utama',
+          baseUrl: 'https://g-taktis.ardinakadigital.my.id',
+          pos: String(o.pos || '').trim(),
+          prj: String(o.prj || '').trim(),
+          waTemplate: String(o.waTemplate || '').trim(),
+          logoDataUrl: String(o.logoDataUrl || '').slice(0, 8000),
+          createdAt: getNowWIB_()
+        }];
+      }
+    } catch (e) {}
+  }
+  return [];
+}
+
 function getWebAppRecruitmentMeta(companyId) {
   try {
     const defaultDomain = 'https://g-taktis.ardinakadigital.my.id';
-    let url = defaultDomain;
-    let saved = {};
-    const cid = String(companyId || '').trim();
-    if (cid) {
-      const raw = PropertiesService.getScriptProperties().getProperty('REC_CFG_' + cid);
-      if (raw) {
-        try { saved = JSON.parse(raw) || {}; } catch (e) { saved = {}; }
-      }
-    }
-    return { success: true, webAppUrl: url, saved: saved };
+    const campaigns = readRecCampaigns_(companyId);
+    return { success: true, webAppUrl: defaultDomain, campaigns: campaigns, saved: campaigns[0] || {} };
   } catch (err) {
-    return { success: true, webAppUrl: '', saved: {} };
+    return { success: true, webAppUrl: 'https://g-taktis.ardinakadigital.my.id', campaigns: [], saved: {} };
   }
 }
 
@@ -41,18 +66,54 @@ function saveRecruitmentLinkSettings(payload) {
       baseUrl = defaultDomain;
     }
 
-    const cfg = {
+    const list = readRecCampaigns_(cid);
+    const editId = String(payload.campaignId || '').trim();
+    const label = String(payload.label || '').trim() || (payload.pos ? ('Rekrutmen ' + payload.pos) : 'Open Recruitment');
+    const logoClean = String(payload.logoDataUrl || '').slice(0, 2600);
+    const item = {
+      campaignId: editId || ('REC-' + Date.now().toString().slice(-5)),
+      label: label,
       baseUrl: baseUrl,
       pos: String(payload.pos || '').trim(),
       prj: String(payload.prj || '').trim(),
       waTemplate: String(payload.waTemplate || '').trim(),
-      logoDataUrl: String(payload.logoDataUrl || '').slice(0, 8500)
+      logoDataUrl: logoClean,
+      updatedAt: getNowWIB_()
     };
 
-    PropertiesService.getScriptProperties().setProperty('REC_CFG_' + cid, JSON.stringify(cfg));
-    return { success: true, message: 'Pengaturan Link, Domain, Pesan WA & Logo QR berhasil disimpan.', saved: cfg };
+    const idx = list.findIndex(x => String(x.campaignId) === item.campaignId);
+    if (idx !== -1) {
+      list[idx] = item;
+    } else {
+      if (list.length >= 3) {
+        return { success: false, message: 'Maksimal 3 link kampanye rekrutmen. Hapus atau edit salah satu link terlebih dahulu.' };
+      }
+      list.push(item);
+    }
+
+    PropertiesService.getScriptProperties().setProperty('REC_CAMPAIGNS_' + cid, JSON.stringify(list.slice(0, 3)));
+    return {
+      success: true,
+      message: 'Link kampanye "' + item.label + '" berhasil disimpan (' + list.length + '/3).',
+      campaigns: list,
+      saved: item
+    };
   } catch (err) {
-    return { success: false, message: 'Gagal menyimpan pengaturan: ' + err.toString() };
+    return { success: false, message: 'Gagal menyimpan link kampanye: ' + err.toString() };
+  }
+}
+
+function deleteRecruitmentCampaign(companyId, role, campaignId) {
+  try {
+    const cid = String(companyId || '').trim();
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(String(role || '').toUpperCase()) === -1) {
+      return { success: false, message: 'Akses ditolak.' };
+    }
+    const list = readRecCampaigns_(cid).filter(x => String(x.campaignId) !== String(campaignId || '').trim());
+    PropertiesService.getScriptProperties().setProperty('REC_CAMPAIGNS_' + cid, JSON.stringify(list));
+    return { success: true, message: 'Link kampanye dihapus.', campaigns: list };
+  } catch (err) {
+    return { success: false, message: 'Gagal menghapus link: ' + err.toString() };
   }
 }
 
@@ -113,7 +174,10 @@ function submitPublicRecruitmentForm(payload) {
     const kkUrl = payload.kkBase64 ? saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'KK_' + candId, payload.kkBase64, companyId) : '';
     const skckUrl = payload.skckBase64 ? saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'SKCK_' + candId, payload.skckBase64, companyId) : '';
 
+    const srcLabel = String(payload.sourceLabel || 'Open Recruitment').trim();
     const extraProfile = {
+      sourceLabel: srcLabel,
+      cvUrl: cvUrl,
       nikKtp: String(payload.nikKtp || '').trim(),
       placeOfBirth: String(payload.placeOfBirth || '').trim(),
       birthDate: String(payload.birthDate || '').trim(),
@@ -149,7 +213,7 @@ function submitPublicRecruitmentForm(payload) {
       cvUrl || ijazahUrl || kkUrl || skckUrl,
       'NEW',
       '',
-      'Masuk lewat Formulir Open Recruitment Publik.',
+      'Sumber: ' + srcLabel + ' (Form Publik)',
       nowStr,
       JSON.stringify(extraProfile)
     ]);
