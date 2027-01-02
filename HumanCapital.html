@@ -14,8 +14,8 @@
           <span id="hc-mode-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">HUMAN CAPITAL</span>
           <span id="hc-quota-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold">Kuota Cuti: - Hari</span>
         </div>
-        <h2 id="hc-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Manajemen Cuti, Izin, Surat Peringatan &amp; Talent Pool</h2>
-        <p id="hc-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Approval ketidakhadiran otomatis, pemantauan sanksi SP aktif, dan database kandidat terpadu.</p>
+        <h2 id="hc-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Cuti, Surat Peringatan, Talent Pool &amp; Database Karyawan</h2>
+        <p id="hc-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Approval terpusat, rekrutmen publik via link &amp; QR, serta database karyawan &amp; dokumen aman.</p>
       </div>
 
       <!-- KPI Terpadu di Dalam Banner -->
@@ -250,21 +250,24 @@
   <!-- ============================================================================ -->
   <div id="subtab-hc-talent" class="hidden space-y-5">
 
-    <!-- Banner Status Kapasitas Penyimpanan Berkas Perusahaan -->
-    <div id="tp-storage-banner" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 text-xs font-extrabold">KUOTA PENYIMPANAN DRIVE PERUSAHAAN</span>
-          <span id="tp-storage-text" class="text-xs font-mono font-extrabold text-slate-800 dark:text-slate-100">0 MB / 100 MB (0%)</span>
+    <!-- Banner Terpadu Talent Pool: Info Kuota + Progress Bar + Tombol Buat Link & QR Rekrutmen -->
+    <div id="tp-storage-banner" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex-1 min-w-0 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 text-[11px] font-extrabold uppercase">Talent Pool &amp; Open Recruitment</span>
+          <span id="tp-storage-text" class="text-xs font-mono font-extrabold text-slate-700 dark:text-slate-200">0 MB / 100 MB (0%)</span>
         </div>
         <p id="tp-storage-warning-msg" class="text-xs text-slate-500 dark:text-slate-400">
-          Penyimpanan digunakan untuk Foto Diri & Berkas Lamaran (PDF/RAR/ZIP). Jika kapasitas penuh, unggah berkas otomatis terkunci hingga kuota ditambah oleh Developer.
+          Kelola pelamar dari input manual, Excel massal, atau formulir publik (Link &amp; QR Code) yang otomatis masuk ke Talent Pool dan siap dimigrasikan ke Database Karyawan.
         </p>
-      </div>
-      <div class="w-full sm:w-56">
-        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-          <div id="tp-storage-bar" class="h-full bg-teal-600 transition-all" style="width: 0%"></div>
+        <div class="w-full max-w-md h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div id="tp-storage-bar" class="h-full bg-teal-600 rounded-full transition-all" style="width: 0%"></div>
         </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openRecruitmentLinkModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-sm transition">
+          <i class="fa-solid fa-qrcode"></i> Buat Link &amp; QR Rekrutmen
+        </button>
       </div>
     </div>
 
@@ -825,10 +828,51 @@
             <div id="empdb-link-contract" class="text-[11px]"></div>
           </div>
           <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
-            <label class="block font-bold">Dokumen Lainnya (KK/Ijazah/SKCK ≤ 5 MB)</label>
+            <label class="block font-bold">Dokumen Lainnya (CV / Ijazah / KK ≤ 5 MB)</label>
             <input type="file" id="empdb-file-other" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-info-other')" class="w-full text-xs">
             <p id="empdb-info-other" class="text-[11px] font-mono text-slate-400">Belum ada file baru dipilih.</p>
             <div id="empdb-link-other" class="text-[11px]"></div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5 sm:col-span-2">
+            <label class="block font-bold">SKCK (PDF / Gambar ≤ 5 MB)</label>
+            <input type="file" id="empdb-file-skck" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-info-skck')" class="w-full text-xs">
+            <p id="empdb-info-skck" class="text-[11px] font-mono text-slate-400">Belum ada file baru dipilih.</p>
+            <div id="empdb-link-skck" class="text-[11px]"></div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            <i class="fa-solid fa-folder-plus mr-1"></i> Dokumen Tambahan (Maks. 3 Berkas — Ketik Nama Dokumen Sendiri)
+          </p>
+          <div class="grid grid-cols-1 gap-2.5">
+            <div class="p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" id="empdb-ext-label-0" placeholder="Nama Dokumen 1 (mis. SIM B1 / Sertifikat)" class="sm:col-span-5 p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <input type="file" id="empdb-ext-file-0" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-ext-info-0')" class="sm:col-span-4 text-xs">
+              <div class="sm:col-span-3 text-right">
+                <div id="empdb-ext-link-0" class="text-[11px]"></div>
+                <p id="empdb-ext-info-0" class="text-[10px] font-mono text-slate-400 truncate">-</p>
+              </div>
+              <input type="hidden" id="empdb-ext-url-0">
+            </div>
+            <div class="p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" id="empdb-ext-label-1" placeholder="Nama Dokumen 2 (mis. Paklaring / Kartu Vaksin)" class="sm:col-span-5 p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <input type="file" id="empdb-ext-file-1" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-ext-info-1')" class="sm:col-span-4 text-xs">
+              <div class="sm:col-span-3 text-right">
+                <div id="empdb-ext-link-1" class="text-[11px]"></div>
+                <p id="empdb-ext-info-1" class="text-[10px] font-mono text-slate-400 truncate">-</p>
+              </div>
+              <input type="hidden" id="empdb-ext-url-1">
+            </div>
+            <div class="p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" id="empdb-ext-label-2" placeholder="Nama Dokumen 3 (mis. Akta / Surat Sehat)" class="sm:col-span-5 p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+              <input type="file" id="empdb-ext-file-2" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-ext-info-2')" class="sm:col-span-4 text-xs">
+              <div class="sm:col-span-3 text-right">
+                <div id="empdb-ext-link-2" class="text-[11px]"></div>
+                <p id="empdb-ext-info-2" class="text-[10px] font-mono text-slate-400 truncate">-</p>
+              </div>
+              <input type="hidden" id="empdb-ext-url-2">
+            </div>
           </div>
         </div>
       </div>
@@ -839,6 +883,112 @@
       <button type="submit" form="form-emp-db-edit" id="btn-save-emp-db" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-sm">
         <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Database Karyawan
       </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL BUAT, SIMPAN & BAGIKAN LINK + POSTER QRIS OPEN RECRUITMENT -->
+<div id="modal-tp-rec-link" class="hidden fixed inset-0 z-[97] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 py-4 bg-gradient-to-r from-teal-900 to-slate-900 text-white flex items-center justify-between shrink-0">
+      <div>
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-300">Public ATS • Tersimpan Otomatis</span>
+        <h3 class="text-base sm:text-lg font-extrabold">Link, Pesan WhatsApp &amp; Poster QR Rekrutmen</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('modal-tp-rec-link').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs sm:text-sm">
+      <!-- Kiri: Setting Domain, Posisi, Logo & Pesan WA -->
+      <div class="lg:col-span-7 space-y-3.5">
+        <div>
+          <label class="block font-bold mb-1">Domain Custom / URL Produksi Web App (<code>/exec</code>)</label>
+          <input type="url" id="rec-gen-baseurl" oninput="rebuildRecruitmentShareLink()" placeholder="https://karir.perusahaan.com atau URL .../exec" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+          <p class="text-[11px] text-slate-400 mt-1">URL <code>/dev</code> otomatis diubah ke <code>/exec</code> agar pelamar tidak perlu login Google.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Posisi (Opsional)</label>
+            <input type="text" id="rec-gen-pos" oninput="rebuildRecruitmentShareLink()" placeholder="Mis. Security / Admin" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Target Site</label>
+            <select id="rec-gen-prj" onchange="rebuildRecruitmentShareLink()" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+              <option value="">Otomatis / Umum</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold mb-1">Logo Perusahaan untuk Poster QR (Opsional)</label>
+          <div class="flex items-center gap-2">
+            <input type="file" id="rec-gen-logo-input" accept="image/*" onchange="handleRecLogoUpload(this)" class="flex-1 text-xs">
+            <button type="button" onclick="clearRecLogo()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-bold cursor-pointer">Hapus Logo</button>
+          </div>
+          <input type="hidden" id="rec-gen-logo-data">
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-2">
+          <input type="text" id="rec-gen-final-url" readonly class="flex-1 bg-transparent font-mono text-[11px] outline-none text-slate-800 dark:text-slate-100">
+          <button type="button" onclick="copyRecruitmentShareLink()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shrink-0 cursor-pointer">Salin Link</button>
+        </div>
+
+        <div>
+          <label class="block font-bold mb-1">Kata-Kata Promosi WhatsApp (Otomatis Menyertakan Link)</label>
+          <textarea id="rec-gen-wa-msg" rows="4" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs"></textarea>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="btn-save-rec-cfg" onclick="saveRecruitmentSettingsToServer()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan
+          </button>
+          <button type="button" onclick="shareRecruitmentViaWhatsApp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+            <i class="fa-brands fa-whatsapp mr-1"></i> Bagikan ke WhatsApp
+          </button>
+          <button type="button" onclick="copyRecruitmentWaMessage()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold cursor-pointer">
+            <i class="fa-regular fa-copy mr-1"></i> Salin Pesan + Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Kanan: Preview Kartu / Poster QRIS Rekrutmen (Logo + Nama PT + QR) -->
+      <div class="lg:col-span-5 flex flex-col items-center justify-center gap-3">
+        <canvas id="rec-poster-canvas" width="600" height="780" class="w-full max-w-[290px] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-lg bg-white"></canvas>
+        <img id="rec-gen-qr-img" src="" crossorigin="anonymous" alt="QR" class="hidden">
+        <button type="button" onclick="downloadRecruitmentQrPng()" class="w-full max-w-[290px] py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer shadow-sm">
+          <i class="fa-solid fa-download mr-1.5"></i> Download Poster QR (PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SECURE IN-DASHBOARD PREVIEW & DOWNLOAD (TANPA POP-OUT / LINK DATABASE) -->
+<div id="modal-hc-doc-preview" class="hidden fixed inset-0 z-[99] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+        <h3 id="hc-doc-prev-title" class="text-sm sm:text-base font-extrabold truncate">Preview Dokumen Aman</h3>
+      </div>
+      <button type="button" onclick="closeHcDocPreviewModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="relative flex-1 bg-slate-950 min-h-[360px] flex items-center justify-center overflow-hidden">
+      <!-- Overlay pelindung pojok kanan atas untuk menutup tombol pop-out/buka tab baru bawaan viewer PDF -->
+      <div id="hc-doc-popout-shield" class="hidden absolute top-0 right-0 w-24 h-16 z-20 bg-slate-900/95 pointer-events-auto" title="Tampilan terkunci di dalam dashboard"></div>
+      <img id="hc-doc-prev-img" src="" referrerpolicy="no-referrer" alt="Preview" class="hidden max-w-full max-h-[70vh] object-contain">
+      <iframe id="hc-doc-prev-pdf" src="" class="hidden w-full h-[70vh] border-0 bg-white"></iframe>
+    </div>
+    <div class="px-4 py-3 bg-slate-100 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 shrink-0">
+      <span class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-lock mr-1"></i> Link sumber disembunyikan untuk keamanan database.</span>
+      <div class="flex items-center gap-2">
+        <a id="hc-doc-prev-download" href="#" download class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-download"></i> Download File
+        </a>
+        <button type="button" onclick="closeHcDocPreviewModal()" class="px-4 py-2 rounded-xl bg-slate-300 dark:bg-slate-700 text-xs font-bold cursor-pointer">Tutup</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2027,7 +2177,8 @@
               ${docBadge(Boolean(e.photoUrl), 'Foto')}
               ${docBadge(Boolean(e.ktpPhotoUrl), 'KTP')}
               ${docBadge(Boolean(e.contractDocUrl), 'Kontrak')}
-              ${docBadge(Boolean(e.otherDocUrl), 'Lainnya')}
+              ${docBadge(Boolean(e.skckDocUrl), 'SKCK')}
+              ${docBadge(Boolean(e.otherDocUrl || (e.extraDocs && e.extraDocs.length > 0)), 'Lainnya')}
             </div>
           </td>
           <td class="p-3 text-center whitespace-nowrap">${compBadge}</td>
@@ -2094,20 +2245,36 @@
     document.getElementById('empdb-bank-no').value = rec.bankAccountNo || '';
     document.getElementById('empdb-bank-holder').value = rec.bankAccountName || '';
 
-    ['photo', 'ktp', 'contract', 'other'].forEach(k => {
+    ['photo', 'ktp', 'contract', 'other', 'skck'].forEach(k => {
       const inp = document.getElementById(`empdb-file-${k}`);
       if (inp) inp.value = '';
       const info = document.getElementById(`empdb-info-${k}`);
       if (info) info.innerText = 'Belum ada file baru dipilih.';
     });
 
-    const mkLink = (url, label) => url
-      ? `<a href="${escapeHtmlSafe(url)}" target="_blank" rel="noopener" class="text-indigo-600 dark:text-indigo-400 font-bold underline"><i class="fa-solid fa-paperclip mr-1"></i>Lihat ${label} Tersimpan</a>`
+    const mkBtn = (url, label, kind) => url
+      ? `<button type="button" onclick="openHcDocPreviewModal('${escapeHtmlSafe(url)}', '${escapeHtmlSafe(label)}', '${kind || 'AUTO'}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] cursor-pointer"><i class="fa-solid fa-eye"></i> Preview &amp; Download</button>`
       : '<span class="text-slate-400">Belum terupload</span>';
-    document.getElementById('empdb-link-photo').innerHTML = mkLink(rec.photoUrl, 'Pas Foto');
-    document.getElementById('empdb-link-ktp').innerHTML = mkLink(rec.ktpPhotoUrl, 'Foto KTP');
-    document.getElementById('empdb-link-contract').innerHTML = mkLink(rec.contractDocUrl, 'Kontrak');
-    document.getElementById('empdb-link-other').innerHTML = mkLink(rec.otherDocUrl, 'Dokumen Lainnya');
+    document.getElementById('empdb-link-photo').innerHTML = mkBtn(rec.photoUrl, 'Pas Foto - ' + rec.fullName, 'IMG');
+    document.getElementById('empdb-link-ktp').innerHTML = mkBtn(rec.ktpPhotoUrl, 'Foto KTP - ' + rec.fullName, 'IMG');
+    document.getElementById('empdb-link-contract').innerHTML = mkBtn(rec.contractDocUrl, 'Kontrak / PKWT - ' + rec.fullName, 'AUTO');
+    document.getElementById('empdb-link-other').innerHTML = mkBtn(rec.otherDocUrl, 'Dokumen Utama - ' + rec.fullName, 'AUTO');
+    document.getElementById('empdb-link-skck').innerHTML = mkBtn(rec.skckDocUrl, 'SKCK - ' + rec.fullName, 'AUTO');
+
+    const exDocs = Array.isArray(rec.extraDocs) ? rec.extraDocs : [];
+    for (let xi = 0; xi < 3; xi++) {
+      const xd = exDocs[xi] || {};
+      const lblEl = document.getElementById(`empdb-ext-label-${xi}`);
+      const urlEl = document.getElementById(`empdb-ext-url-${xi}`);
+      const fileEl = document.getElementById(`empdb-ext-file-${xi}`);
+      const infoEl = document.getElementById(`empdb-ext-info-${xi}`);
+      const lnkEl = document.getElementById(`empdb-ext-link-${xi}`);
+      if (lblEl) lblEl.value = xd.label || '';
+      if (urlEl) urlEl.value = xd.url || '';
+      if (fileEl) fileEl.value = '';
+      if (infoEl) infoEl.innerText = xd.url ? 'Tersimpan' : '-';
+      if (lnkEl) lnkEl.innerHTML = xd.url ? mkBtn(xd.url, (xd.label || ('Dokumen Tambahan ' + (xi + 1))) + ' - ' + rec.fullName, 'AUTO') : '';
+    }
 
     switchEmpDbModalTab('pribadi');
     document.getElementById('modal-emp-db-edit').classList.remove('hidden');
@@ -2193,6 +2360,16 @@
       const ktpPhotoBase64 = await prepareFile('empdb-file-ktp', 1400, 0.75);
       const contractDocBase64 = await prepareFile('empdb-file-contract', 1400, 0.72);
       const otherDocBase64 = await prepareFile('empdb-file-other', 1400, 0.72);
+      const skckDocBase64 = await prepareFile('empdb-file-skck', 1400, 0.72);
+      const extraDocsInput = [];
+      for (let xi = 0; xi < 3; xi++) {
+        const lbl = (document.getElementById(`empdb-ext-label-${xi}`)?.value || '').trim();
+        const existingUrl = (document.getElementById(`empdb-ext-url-${xi}`)?.value || '').trim();
+        const base64 = await prepareFile(`empdb-ext-file-${xi}`, 1400, 0.72);
+        if (lbl || existingUrl || base64) {
+          extraDocsInput.push({ label: lbl, existingUrl: existingUrl, base64: base64 });
+        }
+      }
 
       const payload = {
         companyId: window.DB.companyId,
@@ -2225,7 +2402,7 @@
         bankName: document.getElementById('empdb-bank-name').value,
         bankAccountNo: document.getElementById('empdb-bank-no').value,
         bankAccountName: document.getElementById('empdb-bank-holder').value,
-        photoBase64, ktpPhotoBase64, contractDocBase64, otherDocBase64
+        photoBase64, ktpPhotoBase64, contractDocBase64, otherDocBase64, skckDocBase64, extraDocsInput
       };
 
       google.script.run
@@ -2251,6 +2428,301 @@
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Database Karyawan'; }
       AppNotify.toast('Validasi Berkas', err.message || String(err), 'warning');
     }
+  }
+
+
+  // ============================================================================
+  // LINK, PESAN WHATSAPP & POSTER QRIS OPEN RECRUITMENT (TERSIMPAN PER PERUSAHAAN)
+  // ============================================================================
+  function defaultWaRecTemplate(companyName, pos) {
+    return `Halo! *${companyName || 'Perusahaan Kami'}* sedang membuka lowongan kerja${pos ? ' untuk posisi *' + pos + '*' : ''}.\n\nSilakan lengkapi identitas & unggah berkas lamaran langsung melalui formulir resmi berikut (tanpa login):`;
+  }
+
+  function openRecruitmentLinkModal() {
+    const sel = document.getElementById('rec-gen-prj');
+    if (sel) {
+      sel.innerHTML = '<option value="">Otomatis / Umum</option>' +
+        (hcState.projectsList || []).map(p => `<option value="${escapeHtmlSafe(p.projectId)}">${escapeHtmlSafe(p.projectName || p.projectId)}</option>`).join('');
+    }
+    const baseInp = document.getElementById('rec-gen-baseurl');
+    const waInp = document.getElementById('rec-gen-wa-msg');
+    const compName = (window.DB && window.DB.companyName) ? window.DB.companyName : 'Perusahaan Mitra';
+
+    if (baseInp && !baseInp.value) {
+      let cur = window.location.href.split('?')[0];
+      if (cur.endsWith('/dev')) cur = cur.slice(0, -4) + '/exec';
+      baseInp.value = cur;
+    }
+    if (waInp && !waInp.value) {
+      waInp.value = defaultWaRecTemplate(compName, '');
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (res && res.success) {
+            const sv = res.saved || {};
+            if (sv.baseUrl && baseInp) baseInp.value = sv.baseUrl;
+            else if (res.webAppUrl && baseInp) baseInp.value = res.webAppUrl;
+            if (sv.pos !== undefined && document.getElementById('rec-gen-pos')) document.getElementById('rec-gen-pos').value = sv.pos || '';
+            if (sv.prj !== undefined && sel) sel.value = sv.prj || '';
+            if (sv.waTemplate && waInp) waInp.value = sv.waTemplate;
+            if (sv.logoDataUrl && document.getElementById('rec-gen-logo-data')) document.getElementById('rec-gen-logo-data').value = sv.logoDataUrl;
+            rebuildRecruitmentShareLink();
+          }
+        })
+        .getWebAppRecruitmentMeta(window.DB.companyId);
+    }
+    rebuildRecruitmentShareLink();
+    document.getElementById('modal-tp-rec-link').classList.remove('hidden');
+  }
+
+  function handleRecLogoUpload(inp) {
+    const f = inp && inp.files && inp.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxD = 96;
+        let w = img.width, h = img.height;
+        if (w > maxD || h > maxD) {
+          if (w >= h) { h = Math.round((h * maxD) / w); w = maxD; }
+          else { w = Math.round((w * maxD) / h); h = maxD; }
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        document.getElementById('rec-gen-logo-data').value = c.toDataURL('image/jpeg', 0.72);
+        renderRecruitmentPosterCanvas();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  }
+
+  function clearRecLogo() {
+    document.getElementById('rec-gen-logo-data').value = '';
+    document.getElementById('rec-gen-logo-input').value = '';
+    renderRecruitmentPosterCanvas();
+  }
+
+  function rebuildRecruitmentShareLink() {
+    let base = (document.getElementById('rec-gen-baseurl')?.value || '').trim().split('?')[0].replace(/\/$/, '');
+    if (base.endsWith('/dev')) base = base.slice(0, -4) + '/exec';
+    const pos = (document.getElementById('rec-gen-pos')?.value || '').trim();
+    const prj = (document.getElementById('rec-gen-prj')?.value || '').trim();
+    const cid = (window.DB && window.DB.companyId) ? window.DB.companyId : '';
+    const params = new URLSearchParams({ page: 'recruitment', cid: cid });
+    if (pos) params.set('pos', pos);
+    if (prj) params.set('prj', prj);
+    const finalUrl = `${base}?${params.toString()}`;
+    const out = document.getElementById('rec-gen-final-url');
+    if (out) out.value = finalUrl;
+    const qr = document.getElementById('rec-gen-qr-img');
+    if (qr) {
+      qr.onload = () => renderRecruitmentPosterCanvas();
+      qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=' + encodeURIComponent(finalUrl);
+    }
+    renderRecruitmentPosterCanvas();
+  }
+
+  function renderRecruitmentPosterCanvas() {
+    const canvas = document.getElementById('rec-poster-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const compName = (window.DB && window.DB.companyName) ? window.DB.companyName : 'PERUSAHAAN MITRA';
+    const pos = (document.getElementById('rec-gen-pos')?.value || '').trim();
+    const logoData = (document.getElementById('rec-gen-logo-data')?.value || '').trim();
+    const finalUrl = (document.getElementById('rec-gen-final-url')?.value || '').trim();
+    const displayHost = finalUrl.replace(/^https?:\/\//, '').split('?')[0].slice(0, 40);
+
+    // Background putih bersih
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header gradient navy-teal
+    const grad = ctx.createLinearGradient(0, 0, W, 200);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(1, '#0f766e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 205);
+
+    // Judul
+    ctx.fillStyle = '#5eead4';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('OPEN RECRUITMENT', W / 2, logoData ? 128 : 74);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(compName.slice(0, 32).toUpperCase(), W / 2, logoData ? 166 : 122);
+
+    if (pos) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText('Posisi: ' + pos.slice(0, 36), W / 2, logoData ? 192 : 158);
+    }
+
+    // Kotak bingkai QR
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3;
+    ctx.fillRect(105, 245, 390, 390);
+    ctx.strokeRect(105, 245, 390, 390);
+
+    const qrImg = document.getElementById('rec-gen-qr-img');
+    if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
+      ctx.drawImage(qrImg, 125, 265, 350, 350);
+    }
+
+    // Footer ajakan
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('SCAN UNTUK MELAMAR ONLINE', W / 2, 686);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '15px monospace';
+    ctx.fillText(displayHost || 'Portal Karir Resmi', W / 2, 722);
+    ctx.fillStyle = '#0f766e';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('Tanpa Login • Langsung Terhubung ke HRD', W / 2, 752);
+
+    if (logoData) {
+      const lImg = new Image();
+      lImg.onload = () => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(W / 2, 58, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(W / 2, 58, 36, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(lImg, W / 2 - 36, 22, 72, 72);
+        ctx.restore();
+      };
+      lImg.src = logoData;
+    }
+  }
+
+  function saveRecruitmentSettingsToServer() {
+    const btn = document.getElementById('btn-save-rec-cfg');
+    if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan...'; }
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan'; }
+        if (res && res.success) AppNotify.toast('Tersimpan', res.message, 'success');
+        else AppNotify.toast('Gagal', res?.message || 'Tidak dapat menyimpan.', 'error');
+      })
+      .withFailureHandler((err) => {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan'; }
+        AppNotify.toast('Error', String(err), 'error');
+      })
+      .saveRecruitmentLinkSettings({
+        companyId: window.DB.companyId,
+        role: window.DB.currentUser.role,
+        baseUrl: document.getElementById('rec-gen-baseurl')?.value || '',
+        pos: document.getElementById('rec-gen-pos')?.value || '',
+        prj: document.getElementById('rec-gen-prj')?.value || '',
+        waTemplate: document.getElementById('rec-gen-wa-msg')?.value || '',
+        logoDataUrl: document.getElementById('rec-gen-logo-data')?.value || ''
+      });
+  }
+
+  function shareRecruitmentViaWhatsApp() {
+    const msg = (document.getElementById('rec-gen-wa-msg')?.value || '').trim();
+    const link = (document.getElementById('rec-gen-final-url')?.value || '').trim();
+    const full = `${msg}\n\n${link}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(full), '_blank', 'noopener');
+  }
+
+  function copyRecruitmentWaMessage() {
+    const msg = (document.getElementById('rec-gen-wa-msg')?.value || '').trim();
+    const link = (document.getElementById('rec-gen-final-url')?.value || '').trim();
+    navigator.clipboard.writeText(`${msg}\n\n${link}`).then(() => {
+      AppNotify.toast('Tersalin', 'Pesan WhatsApp + link siap ditempel!', 'success');
+    });
+  }
+
+  function copyRecruitmentShareLink() {
+    const val = document.getElementById('rec-gen-final-url')?.value || '';
+    if (!val) return;
+    navigator.clipboard.writeText(val).then(() => {
+      AppNotify.toast('Tersalin', 'Link Open Recruitment siap dibagikan!', 'success');
+    }).catch(() => {
+      AppNotify.toast('Salin Manual', 'Blok link pada kotak lalu tekan Ctrl+C.', 'info');
+    });
+  }
+
+  function downloadRecruitmentQrPng() {
+    const canvas = document.getElementById('rec-poster-canvas');
+    if (!canvas) return;
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `Poster_QR_Recruitment_${(window.DB && window.DB.companyId) || 'GaKa'}.png`;
+      a.click();
+    } catch (e) {
+      const qrUrl = document.getElementById('rec-gen-qr-img')?.src || '';
+      if (qrUrl) window.open(qrUrl, '_blank');
+    }
+  }
+
+  // ============================================================================
+  // SECURE IN-DASHBOARD PREVIEW & DOWNLOAD MODAL (TANPA LINK TAB BARU)
+  // ============================================================================
+  function extractHcDriveId(url) {
+    const s = String(url || '').trim();
+    const m1 = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+    if (m1) return m1[1];
+    const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    if (m2) return m2[1];
+    return '';
+  }
+
+  function openHcDocPreviewModal(rawUrl, title, forceKind) {
+    const fid = extractHcDriveId(rawUrl);
+    const titleEl = document.getElementById('hc-doc-prev-title');
+    const imgEl = document.getElementById('hc-doc-prev-img');
+    const pdfEl = document.getElementById('hc-doc-prev-pdf');
+    const shieldEl = document.getElementById('hc-doc-popout-shield');
+    const dlEl = document.getElementById('hc-doc-prev-download');
+
+    if (titleEl) titleEl.innerText = title || 'Preview Dokumen Aman';
+    if (imgEl) { imgEl.classList.add('hidden'); imgEl.src = ''; }
+    if (pdfEl) { pdfEl.classList.add('hidden'); pdfEl.src = ''; }
+    if (shieldEl) shieldEl.classList.add('hidden');
+
+    if (!fid) {
+      if (dlEl) dlEl.href = rawUrl || '#';
+      document.getElementById('modal-hc-doc-preview').classList.remove('hidden');
+      return;
+    }
+
+    if (dlEl) dlEl.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fid);
+
+    if (forceKind === 'IMG') {
+      imgEl.onerror = () => {
+        imgEl.classList.add('hidden');
+        pdfEl.src = 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/preview';
+        pdfEl.classList.remove('hidden');
+        shieldEl.classList.remove('hidden');
+      };
+      imgEl.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1200';
+      imgEl.classList.remove('hidden');
+    } else {
+      pdfEl.src = 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/preview';
+      pdfEl.classList.remove('hidden');
+      shieldEl.classList.remove('hidden');
+    }
+    document.getElementById('modal-hc-doc-preview').classList.remove('hidden');
+  }
+
+  function closeHcDocPreviewModal() {
+    const pdfEl = document.getElementById('hc-doc-prev-pdf');
+    if (pdfEl) pdfEl.src = '';
+    document.getElementById('modal-hc-doc-preview').classList.add('hidden');
   }
 
 </script>

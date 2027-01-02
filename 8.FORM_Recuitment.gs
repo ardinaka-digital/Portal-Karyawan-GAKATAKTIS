@@ -8,11 +8,48 @@
 // REKRUTMEN PUBLIK (LINK / QR CODE & CUSTOM DOMAIN → TALENT POOL)
 // ================================================================================
 
-function getWebAppRecruitmentMeta() {
+function getWebAppRecruitmentMeta(companyId) {
   try {
-    return { success: true, webAppUrl: ScriptApp.getService().getUrl() || '' };
+    let url = String(ScriptApp.getService().getUrl() || '').trim();
+    if (url.endsWith('/dev')) url = url.slice(0, -4) + '/exec';
+    let saved = {};
+    const cid = String(companyId || '').trim();
+    if (cid) {
+      const raw = PropertiesService.getScriptProperties().getProperty('REC_CFG_' + cid);
+      if (raw) {
+        try { saved = JSON.parse(raw) || {}; } catch (e) { saved = {}; }
+      }
+    }
+    return { success: true, webAppUrl: url, saved: saved };
   } catch (err) {
-    return { success: true, webAppUrl: '' };
+    return { success: true, webAppUrl: '', saved: {} };
+  }
+}
+
+function saveRecruitmentLinkSettings(payload) {
+  try {
+    const cid = String(payload.companyId || '').trim();
+    const role = String(payload.role || '').toUpperCase();
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(role) === -1) {
+      return { success: false, message: 'Akses ditolak.' };
+    }
+    if (!cid) return { success: false, message: 'Company ID wajib diisi.' };
+
+    let baseUrl = String(payload.baseUrl || '').trim().split('?')[0].replace(/\/$/, '');
+    if (baseUrl.endsWith('/dev')) baseUrl = baseUrl.slice(0, -4) + '/exec';
+
+    const cfg = {
+      baseUrl: baseUrl,
+      pos: String(payload.pos || '').trim(),
+      prj: String(payload.prj || '').trim(),
+      waTemplate: String(payload.waTemplate || '').trim(),
+      logoDataUrl: String(payload.logoDataUrl || '').slice(0, 8500)
+    };
+
+    PropertiesService.getScriptProperties().setProperty('REC_CFG_' + cid, JSON.stringify(cfg));
+    return { success: true, message: 'Pengaturan Link, Domain, Pesan WA & Logo QR berhasil disimpan.', saved: cfg };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan pengaturan: ' + err.toString() };
   }
 }
 

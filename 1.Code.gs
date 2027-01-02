@@ -115,6 +115,32 @@ const _MEM_VERIFIED_SHEETS = {};
 // ================================================================================
 
 function doGet(e) {
+  const params = (e && e.parameter) ? e.parameter : {};
+  const page = String(params.page || '').trim().toLowerCase();
+  if (page === 'recruitment' || page === 'karir' || page === 'lamar') {
+    const cid = String(params.cid || params.companyId || '').trim();
+    const pos = String(params.pos || params.position || '').trim();
+    const prj = String(params.prj || params.projectId || '').trim();
+    let companyName = 'Perusahaan Mitra';
+    if (cid) {
+      try {
+        const infra = getOrCreateMasterInfra_();
+        const regFound = findRegistryRowByCompanyId_(infra.regSheet, cid);
+        if (regFound && regFound.data) {
+          companyName = String(regFound.data[1] || companyName).trim();
+        }
+      } catch (err) {}
+    }
+    const tpl = HtmlService.createTemplateFromFile('RecruitmentForm');
+    tpl.companyId = cid;
+    tpl.companyName = companyName;
+    tpl.prefillPos = pos;
+    tpl.prefillPrj = prj;
+    return tpl.evaluate()
+      .setTitle('Formulir Open Recruitment — ' + companyName)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=5.0')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('GaKa Taktis (Gerbang Administrasi Kantor ; Tenaga Alih Daya ; Akuntansi PSAK)')
