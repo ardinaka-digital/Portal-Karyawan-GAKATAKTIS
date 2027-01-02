@@ -327,9 +327,6 @@
     </div>
   </div>
 
-</div>
-
-
   <!-- ============================================================================ -->
   <!-- SUB-TAB 4: DATABASE KARYAWAN (KHUSUS AKUN INDUK — TERINTEGRASI)              -->
   <!-- ============================================================================ -->
@@ -399,6 +396,8 @@
       </div>
     </div>
   </div>
+
+</div> <!-- /panel-fase4-hc -->
 
 <!-- MODAL UPLOAD / LENGKAPI BERKAS KANDIDAT (FOTO & PDF/RAR) -->
 <div id="modal-tp-upload-files" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2561,6 +2560,18 @@
           if (res && res.success) {
             if (res.storageUsage && typeof window.refreshSidebarGlobalStorage === 'function') {
               window.refreshSidebarGlobalStorage(res.storageUsage);
+            }
+            // Sinkronisasi langsung PKWT & Nama ke window.DB.users (tab Manajemen Data Karyawan)
+            if (Array.isArray(window.DB && window.DB.users)) {
+              const targetU = window.DB.users.find(x => String(x.username || '').toLowerCase() === String(payload.username || '').toLowerCase());
+              if (targetU) {
+                if (payload.fullName) targetU.name = payload.fullName;
+                if (payload.joinDate !== undefined) targetU.pkwtStart = payload.joinDate;
+                if (payload.contractEndDate !== undefined) targetU.pkwtEnd = payload.contractEndDate;
+                if (window.AppCore && typeof AppCore.saveSessionState === 'function') AppCore.saveSessionState();
+                if (typeof renderManajemenUsersTable === 'function') try { renderManajemenUsersTable(); } catch (e) {}
+                if (typeof updateHeaderPkwtBellBadge === 'function') try { updateHeaderPkwtBellBadge(); } catch (e) {}
+              }
             }
             AppNotify.toast('Tersimpan', res.message, 'success');
             closeEmpDatabaseModal();

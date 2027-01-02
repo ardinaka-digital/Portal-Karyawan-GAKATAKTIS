@@ -178,7 +178,9 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
           projectId: uPrj,
           projectName: projectsMap[uPrj] || uPrj,
           workType: uWorkType,
-          leaveQuota: safeQuota
+          leaveQuota: safeQuota,
+          pkwtStart: normalizeDateYMD_(u.pkwtStart || ''),
+          pkwtEnd: normalizeDateYMD_(u.pkwtEnd || '')
         });
       });
     } else {
@@ -227,7 +229,9 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
             projectId: uPrj,
             projectName: projectsMap[uPrj] || uPrj,
             workType: uWorkType,
-            leaveQuota: safeQuota
+            leaveQuota: safeQuota,
+            pkwtStart: normalizeDateYMD_(r[20] || ''),
+            pkwtEnd: normalizeDateYMD_(r[21] || '')
           });
         });
       }
@@ -441,9 +445,9 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
           bankName: d.bankName || '',
           bankAccountNo: d.bankAccountNo || '',
           bankAccountName: d.bankAccountName || '',
-          joinDate: d.joinDate || '',
-          contractType: d.contractType || '',
-          contractEndDate: d.contractEndDate || '',
+          joinDate: d.joinDate || u.pkwtStart || '',
+          contractType: d.contractType || ((u.pkwtStart || u.pkwtEnd) ? 'PKWT' : ''),
+          contractEndDate: d.contractEndDate || u.pkwtEnd || '',
           photoUrl: d.photoUrl || '',
           ktpPhotoUrl: d.ktpPhotoUrl || '',
           contractDocUrl: d.contractDocUrl || '',
@@ -1476,11 +1480,42 @@ function saveEmployeeDatabaseProfile(payload) {
     shEmpDb.getRange(targetRow, 23).setNumberFormat('@STRING@').setValue(rowData[22]);
     shEmpDb.getRange(targetRow, 25).setNumberFormat('@STRING@').setValue(rowData[24]);
 
+    // Sinkronisasi dua arah: update Nama, Mulai PKWT (joinDate), & Berakhir PKWT (contractEndDate) di Company_Users (Master Manajemen)
+    let syncedToMaster = false;
+    try {
+      const dbManajemenId = String(regFound.data[6] || '').trim();
+      if (dbManajemenId) {
+        const ssMgmt = SpreadsheetApp.openById(dbManajemenId);
+        const shUsers = ssMgmt.getSheetByName('Company_Users');
+        if (shUsers && shUsers.getLastRow() >= 2) {
+          const uLast = shUsers.getLastRow();
+          const uNames = shUsers.getRange(2, 1, uLast - 1, 1).getValues();
+          for (let ui = 0; ui < uNames.length; ui++) {
+            if (String(uNames[ui][0] || '').trim().toLowerCase() === username.toLowerCase()) {
+              const uRow = ui + 2;
+              if (fullName) shUsers.getRange(uRow, 3).setValue(fullName);
+              shUsers.getRange(uRow, 20).setValue(nowStr);
+              shUsers.getRange(uRow, 21).setNumberFormat('@STRING@').setValue(String(payload.joinDate || '').trim());
+              shUsers.getRange(uRow, 22).setNumberFormat('@STRING@').setValue(String(payload.contractEndDate || '').trim());
+              syncedToMaster = true;
+              break;
+            }
+          }
+        }
+      }
+    } catch (syncErr) {
+      Logger.log('Sync Company_Users PKWT warning: ' + syncErr);
+    }
+
     invalidateHumanCapitalCache_(companyId);
+    if (typeof invalidateManajemenCache_ === 'function') {
+      try { invalidateManajemenCache_(companyId); } catch (ce) {}
+    }
 
     return {
       success: true,
-      message: 'Database karyawan "' + fullName + '" berhasil disimpan.',
+      syncedToMaster: syncedToMaster,
+      message: 'Database karyawan "' + fullName + '" berhasil disimpan' + (syncedToMaster ? ' & disinkronkan ke Data Karyawan Manajemen (PKWT).' : '.'),
       storageUsage: getCompanyStorageUsage_(companyId)
     };
   } catch (err) {
