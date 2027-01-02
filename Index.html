@@ -185,10 +185,10 @@
     </nav>
   </div>
 
-  <!-- WATERMARK LOGO PERUSAHAAN BULAT SAMAR DI TENGAH (OTOMATIS DARI PENGATURAN PROFIL) -->
-  <div id="global-company-watermark" class="hidden fixed inset-0 z-[5] pointer-events-none flex items-center justify-center overflow-hidden select-none">
-    <div class="w-64 h-64 sm:w-80 sm:h-80 rounded-full overflow-hidden flex items-center justify-center opacity-[0.045] dark:opacity-[0.07] grayscale-[15%] border border-slate-400/20">
-      <img id="global-company-watermark-img" src="" alt="" class="w-full h-full object-cover">
+  <!-- WATERMARK LOGO PERUSAHAAN BULAT BESAR & ADAPTIF TERANG/GELAP (SATU UNTUK SEMUA) -->
+  <div id="global-company-watermark" class="hidden fixed inset-0 z-[5] pointer-events-none flex items-center justify-center overflow-hidden select-none p-4">
+    <div class="w-[78vmin] h-[78vmin] max-w-[680px] max-h-[680px] rounded-full overflow-hidden flex items-center justify-center bg-slate-900/[0.03] dark:bg-white/[0.07] ring-1 ring-slate-900/[0.06] dark:ring-white/[0.14] shadow-2xl shadow-slate-900/[0.04] dark:shadow-white/[0.04]">
+      <img id="global-company-watermark-img" src="" alt="" class="w-full h-full object-cover opacity-[0.08] dark:opacity-[0.13] brightness-95 contrast-125 dark:brightness-110 dark:contrast-110 saturate-75 dark:saturate-90 mix-blend-multiply dark:mix-blend-screen">
     </div>
   </div>
 
@@ -289,8 +289,9 @@
           <i class="fa-solid fa-bars text-base"></i>
         </button>
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-office-primary text-white flex items-center justify-center text-base sm:text-lg shadow-sm shrink-0">
-            <i class="fa-solid fa-building-shield"></i>
+          <div id="nav-company-logo-wrap" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-office-primary text-white flex items-center justify-center text-base sm:text-lg shadow-sm shrink-0 overflow-hidden ring-2 ring-slate-200 dark:ring-slate-700">
+            <img id="nav-company-logo-img" src="" alt="" class="hidden w-full h-full object-cover bg-white">
+            <i id="nav-company-logo-icon" class="fa-solid fa-building-shield"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
@@ -366,8 +367,15 @@
               <p class="text-xs uppercase tracking-wider text-slate-300 font-bold">Sesi Aktif</p>
               <span id="side-workzone-pill" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[10px] font-extrabold uppercase">-</span>
             </div>
-            <p id="side-user-name" class="text-sm font-extrabold text-white truncate">-</p>
-            <p id="side-user-jabatan" class="text-xs text-amber-300 font-semibold truncate">-</p>
+            <div class="flex items-center gap-2.5 pt-0.5">
+              <div id="side-company-logo-wrap" class="hidden w-9 h-9 rounded-full bg-white overflow-hidden shrink-0 ring-2 ring-white/25 shadow-xs">
+                <img id="side-company-logo-img" src="" alt="" class="w-full h-full object-cover">
+              </div>
+              <div class="min-w-0 flex-1">
+                <p id="side-user-name" class="text-sm font-extrabold text-white truncate">-</p>
+                <p id="side-user-jabatan" class="text-xs text-amber-300 font-semibold truncate">-</p>
+              </div>
+            </div>
             <p id="side-company-expiry" class="text-xs text-emerald-300 font-mono pt-1 border-t border-white/10">Aktif s/d: -</p>
 
             <!-- Global Storage All (Khusus Akun Induk: OWNER / OFFICE / ADMIN / HRD) -->
@@ -1250,13 +1258,43 @@
         window.DB.companyLogo = clean;
         const wrap = document.getElementById('global-company-watermark');
         const img = document.getElementById('global-company-watermark-img');
-        if (!wrap || !img) return;
-        if (clean) {
-          img.src = clean;
-          wrap.classList.remove('hidden');
-        } else {
-          img.src = '';
-          wrap.classList.add('hidden');
+        if (wrap && img) {
+          if (clean) {
+            img.src = clean;
+            wrap.classList.remove('hidden');
+          } else {
+            img.src = '';
+            wrap.classList.add('hidden');
+          }
+        }
+        // Terapkan juga ke logo utama navbar (tampil untuk Karyawan & semua role)
+        const navImg = document.getElementById('nav-company-logo-img');
+        const navIcon = document.getElementById('nav-company-logo-icon');
+        const navWrap = document.getElementById('nav-company-logo-wrap');
+        if (navImg && navIcon) {
+          if (clean) {
+            navImg.src = clean;
+            navImg.classList.remove('hidden');
+            navIcon.classList.add('hidden');
+            if (navWrap) navWrap.classList.remove('bg-office-primary', 'text-white');
+          } else {
+            navImg.src = '';
+            navImg.classList.add('hidden');
+            navIcon.classList.remove('hidden');
+            if (navWrap) navWrap.classList.add('bg-office-primary', 'text-white');
+          }
+        }
+        // Terapkan juga ke kartu Sesi Aktif di sidebar (terlihat Karyawan & semua role)
+        const sideWrap = document.getElementById('side-company-logo-wrap');
+        const sideImg = document.getElementById('side-company-logo-img');
+        if (sideWrap && sideImg) {
+          if (clean) {
+            sideImg.src = clean;
+            sideWrap.classList.remove('hidden');
+          } else {
+            sideImg.src = '';
+            sideWrap.classList.add('hidden');
+          }
         }
       },
 
@@ -1296,22 +1334,28 @@
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const maxD = 128;
-            let w = img.width, h = img.height;
-            if (w > maxD || h > maxD) {
-              if (w >= h) { h = Math.round((h * maxD) / w); w = maxD; }
-              else { w = Math.round((w * maxD) / h); h = maxD; }
+            const sizes = [128, 112, 96, 80, 64];
+            const quals = [0.78, 0.65, 0.52, 0.42];
+            let out = '';
+            for (const dim of sizes) {
+              let w = img.width, h = img.height;
+              if (w > dim || h > dim) {
+                if (w >= h) { h = Math.round((h * dim) / w); w = dim; }
+                else { w = Math.round((w * dim) / h); h = dim; }
+              }
+              const c = document.createElement('canvas');
+              c.width = dim; c.height = dim;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, dim, dim);
+              ctx.drawImage(img, Math.round((dim - w) / 2), Math.round((dim - h) / 2), w, h);
+              for (const q of quals) {
+                const candidate = c.toDataURL('image/jpeg', q);
+                out = candidate;
+                if (candidate.length <= 8200) break;
+              }
+              if (out.length <= 8200) break;
             }
-            const c = document.createElement('canvas');
-            c.width = maxD; c.height = maxD;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, maxD, maxD);
-            const dx = Math.round((maxD - w) / 2);
-            const dy = Math.round((maxD - h) / 2);
-            ctx.drawImage(img, dx, dy, w, h);
-            let out = c.toDataURL('image/jpeg', 0.72);
-            if (out.length > 8400) out = c.toDataURL('image/jpeg', 0.52);
             this.syncProfileLogoPreview(out);
             const dirty = document.getElementById('prof-logo-dirty');
             if (dirty) dirty.value = '1';
@@ -1390,6 +1434,9 @@
               const logoDirty = document.getElementById('prof-logo-dirty')?.value === '1';
               const logoVal = document.getElementById('prof-logo-data')?.value || '';
               if (logoDirty) {
+                const dirtyEl = document.getElementById('prof-logo-dirty');
+                if (dirtyEl) dirtyEl.value = '0';
+                this.applyCompanyLogoWatermark(logoVal);
                 google.script.run
                   .withSuccessHandler((lRes) => {
                     if (lRes && lRes.success) {
@@ -1399,6 +1446,9 @@
                     } else {
                       AppNotify.toast('Info Logo', lRes?.message || 'Logo belum tersimpan.', 'warning');
                     }
+                  })
+                  .withFailureHandler((lErr) => {
+                    AppNotify.toast('Error Logo', String(lErr), 'error');
                   })
                   .saveCompanyBrandLogo({
                     companyId: window.DB.companyId,

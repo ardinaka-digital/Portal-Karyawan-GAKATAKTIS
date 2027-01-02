@@ -67,11 +67,11 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-3 sm:px-6 relative overflow-x-hidden">
 
-  <!-- WATERMARK LOGO PERUSAHAAN BULAT SAMAR DI TENGAH -->
+  <!-- WATERMARK LOGO PERUSAHAAN BULAT BESAR & SEIMBANG DI TENGAH -->
   <? if (companyLogo) { ?>
-  <div class="fixed inset-0 z-0 pointer-events-none flex items-center justify-center select-none overflow-hidden">
-    <div class="w-72 h-72 sm:w-96 sm:h-96 rounded-full overflow-hidden opacity-[0.045] border border-slate-400/20">
-      <img src="<?= companyLogo ?>" alt="" class="w-full h-full object-cover">
+  <div class="fixed inset-0 z-0 pointer-events-none flex items-center justify-center select-none overflow-hidden p-4">
+    <div class="w-[80vmin] h-[80vmin] max-w-[680px] max-h-[680px] rounded-full overflow-hidden bg-slate-900/[0.03] ring-1 ring-slate-900/[0.07] shadow-xl">
+      <img src="<?= companyLogo ?>" alt="" class="w-full h-full object-cover opacity-[0.075] brightness-95 contrast-125 saturate-75 mix-blend-multiply">
     </div>
   </div>
   <? } ?>
