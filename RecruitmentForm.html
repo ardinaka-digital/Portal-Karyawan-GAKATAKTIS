@@ -1,0 +1,335 @@
+<!-- ================================================================================ -->
+<!-- NAMA FILE: RecruitmentForm.html (v15.0_UNIFIED_CORE - OPEN RECRUITMENT PUBLIK)   -->
+<!-- FUNGSI UTAMA: Halaman Formulir Lamaran Publik (Support Custom Domain & QR Code)  -->
+<!-- TERHUBUNG KE: 8.FORM_Recuitment.gs & 1.Code.gs (?page=recruitment&cid=...)       -->
+<!-- ================================================================================ -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formulir Open Recruitment</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-3 sm:px-6">
+  <div class="max-w-3xl mx-auto space-y-5">
+
+    <!-- Header Recruitment -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-teal-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/20 border border-teal-300/30 text-teal-200 text-xs font-extrabold uppercase tracking-wider">
+        <i class="fa-solid fa-briefcase"></i> Open Recruitment
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold mt-3" id="rec-company-name"><?= companyName ?></h1>
+      <p class="text-sm text-slate-300 mt-1">Lengkapi identitas diri dan unggah berkas lamaran Anda. Data Anda tersimpan aman dan langsung diteruskan ke tim HRD.</p>
+    </div>
+
+    <!-- Form Utama -->
+    <form id="rec-form" onsubmit="handleSubmitRecruitment(event)" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
+      <input type="hidden" id="rec-company-id" value="<?= companyId ?>">
+      <input type="hidden" id="rec-project-id" value="<?= prefillPrj ?>">
+
+      <!-- Bagian 1: Posisi Dilamar -->
+      <div class="space-y-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-700 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-user-tie mr-1.5"></i> 1. Posisi yang Dilamar
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block font-bold mb-1">Posisi / Jabatan <span class="text-rose-500">*</span></label>
+            <input type="text" id="rec-pos" value="<?= prefillPos ?>" required placeholder="Contoh: Staff Admin, Security, Operator" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Pengalaman Kerja (Tahun)</label>
+            <input type="number" id="rec-exp" min="0" max="50" value="0" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none font-mono">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bagian 2: Identitas Pribadi -->
+      <div class="space-y-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-700 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-id-card mr-1.5"></i> 2. Identitas Pribadi
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div class="sm:col-span-2">
+            <label class="block font-bold mb-1">Nama Lengkap (Sesuai KTP) <span class="text-rose-500">*</span></label>
+            <input type="text" id="rec-fullname" required placeholder="Nama lengkap tanpa gelar" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">NIK (No. KTP) <span class="text-rose-500">*</span></label>
+            <input type="text" id="rec-nik" required maxlength="20" placeholder="16 digit NIK" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none font-mono">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Pendidikan Terakhir <span class="text-rose-500">*</span></label>
+            <select id="rec-edu" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none">
+              <option value="">- Pilih -</option>
+              <option value="SD/SMP">SD / SMP</option>
+              <option value="SMA/SMK">SMA / SMK</option>
+              <option value="D1/D2/D3">D1 / D2 / D3</option>
+              <option value="D4/S1">D4 / S1</option>
+              <option value="S2/S3">S2 / S3</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tempat Lahir <span class="text-rose-500">*</span></label>
+            <input type="text" id="rec-pob" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tanggal Lahir <span class="text-rose-500">*</span></label>
+            <input type="date" id="rec-dob" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none font-mono">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Jenis Kelamin <span class="text-rose-500">*</span></label>
+            <select id="rec-gender" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none">
+              <option value="">- Pilih -</option>
+              <option value="Laki-Laki">Laki-Laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Status Pernikahan <span class="text-rose-500">*</span></label>
+            <select id="rec-marital" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none">
+              <option value="">- Pilih -</option>
+              <option value="Belum Menikah">Belum Menikah</option>
+              <option value="Menikah">Menikah</option>
+              <option value="Cerai">Cerai</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Agama</label>
+            <select id="rec-religion" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none">
+              <option value="">- Pilih -</option>
+              <option value="Islam">Islam</option>
+              <option value="Kristen">Kristen</option>
+              <option value="Katolik">Katolik</option>
+              <option value="Hindu">Hindu</option>
+              <option value="Buddha">Buddha</option>
+              <option value="Konghucu">Konghucu</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">No. BPJS Ketenagakerjaan (Jika Ada)</label>
+            <input type="text" id="rec-bpjs-tk" placeholder="Opsional" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none font-mono">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">No. BPJS Kesehatan (Jika Ada)</label>
+            <input type="text" id="rec-bpjs-kes" placeholder="Opsional" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none font-mono">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bagian 3: Kontak, Alamat & Kontak Darurat -->
+      <div class="space-y-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-700 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-address-book mr-1.5"></i> 3. Kontak &amp; Alamat
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block font-bold mb-1">No. Handphone / WhatsApp <span class="text-rose-500">*</span></label>
+            <input type="tel" id="rec-phone" required placeholder="08xxxxxxxxxx" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none font-mono">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Email Aktif <span class="text-rose-500">*</span></label>
+            <input type="email" id="rec-email" required placeholder="nama@email.com" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-bold mb-1">Alamat Sesuai KTP <span class="text-rose-500">*</span></label>
+            <textarea id="rec-addr-ktp" required rows="2" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none"></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-bold mb-1">Alamat Domisili Saat Ini <span class="text-rose-500">*</span></label>
+            <textarea id="rec-addr-dom" required rows="2" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Nama Kontak Darurat</label>
+            <input type="text" id="rec-emg-name" placeholder="Orang tua / pasangan / saudara" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white outline-none">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold mb-1">Hubungan</label>
+              <input type="text" id="rec-emg-rel" placeholder="Ortu/Istri" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">No. HP Darurat</label>
+              <input type="tel" id="rec-emg-phone" placeholder="08xxx" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none font-mono">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bagian 4: Unggah Dokumen (Maks 5 MB, Gambar Kompres Otomatis) -->
+      <div class="space-y-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-700 border-b border-slate-100 pb-2">
+          <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> 4. Unggah Berkas Lamaran (Maks. 5 MB / Berkas)
+        </h2>
+        <p class="text-xs text-slate-500 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+          Gambar akan <b>dikompres otomatis</b> sebelum dikirim. Pastikan setiap file PDF berukuran maksimal <b>5 MB</b>.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <label class="font-bold block">Pas Foto / Foto Diri <span class="text-rose-500">*</span></label>
+            <input type="file" id="rec-file-photo" required accept="image/*" class="w-full text-xs">
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <label class="font-bold block">Foto KTP <span class="text-rose-500">*</span></label>
+            <input type="file" id="rec-file-ktp" required accept="image/*" class="w-full text-xs">
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <label class="font-bold block">CV / Dokumen Lamaran (PDF/Gambar)</label>
+            <input type="file" id="rec-file-cv" accept="application/pdf,image/*" class="w-full text-xs">
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <label class="font-bold block">Ijazah Terakhir (PDF/Gambar)</label>
+            <input type="file" id="rec-file-ijazah" accept="application/pdf,image/*" class="w-full text-xs">
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <label class="font-bold block">Kartu Keluarga / KK (PDF/Gambar)</label>
+            <input type="file" id="rec-file-kk" accept="application/pdf,image/*" class="w-full text-xs">
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <label class="font-bold block">SKCK (PDF/Gambar, Opsional)</label>
+            <input type="file" id="rec-file-skck" accept="application/pdf,image/*" class="w-full text-xs">
+          </div>
+        </div>
+      </div>
+
+      <div id="rec-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+      <button type="submit" id="rec-submit-btn" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer transition">
+        <i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang
+      </button>
+    </form>
+
+    <!-- Layar Sukses -->
+    <div id="rec-success-card" class="hidden bg-white rounded-3xl border border-emerald-200 shadow-lg p-8 text-center space-y-4">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h2 class="text-2xl font-extrabold text-slate-900">Lamaran Berhasil Terkirim!</h2>
+      <p class="text-sm text-slate-600">Terima kasih, data &amp; berkas Anda telah masuk ke Talent Pool perusahaan kami. Tim HRD akan menghubungi Anda jika lolos seleksi administrasi.</p>
+      <div class="inline-block px-4 py-2 rounded-xl bg-slate-100 font-mono font-bold text-slate-800 text-sm" id="rec-ref-id">ID: -</div>
+    </div>
+
+    <p class="text-center text-xs text-slate-400">Powered by GaKa Taktis Enterprise Recruitment Portal</p>
+  </div>
+
+  <script>
+    const REC_MAX_BYTES = 5 * 1024 * 1024;
+
+    function recCompressImage(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca gambar.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak valid.'));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function recReadFile(inputId, maxDim, quality) {
+      return new Promise(async (resolve, reject) => {
+        const inp = document.getElementById(inputId);
+        const f = inp && inp.files && inp.files[0];
+        if (!f) return resolve('');
+        try {
+          if (f.type && f.type.startsWith('image/')) {
+            return resolve(await recCompressImage(f, maxDim, quality));
+          }
+          if (f.size > REC_MAX_BYTES) {
+            return reject(new Error(`Ukuran file "${f.name}" melebihi batas maksimal 5 MB.`));
+          }
+          const r = new FileReader();
+          r.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(f);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function handleSubmitRecruitment(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('rec-error-box');
+      const btn = document.getElementById('rec-submit-btn');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Mengompres & Mengirim Lamaran...';
+
+      try {
+        const payload = {
+          companyId: document.getElementById('rec-company-id').value,
+          targetProjectId: document.getElementById('rec-project-id').value,
+          appliedPosition: document.getElementById('rec-pos').value.trim(),
+          experienceYears: Number(document.getElementById('rec-exp').value) || 0,
+          fullName: document.getElementById('rec-fullname').value.trim(),
+          nikKtp: document.getElementById('rec-nik').value.trim(),
+          lastEducation: document.getElementById('rec-edu').value,
+          placeOfBirth: document.getElementById('rec-pob').value.trim(),
+          birthDate: document.getElementById('rec-dob').value,
+          gender: document.getElementById('rec-gender').value,
+          maritalStatus: document.getElementById('rec-marital').value,
+          religion: document.getElementById('rec-religion').value,
+          bpjsTk: document.getElementById('rec-bpjs-tk').value.trim(),
+          bpjsKes: document.getElementById('rec-bpjs-kes').value.trim(),
+          phoneWa: document.getElementById('rec-phone').value.trim(),
+          email: document.getElementById('rec-email').value.trim(),
+          addressKtp: document.getElementById('rec-addr-ktp').value.trim(),
+          addressDomicile: document.getElementById('rec-addr-dom').value.trim(),
+          emergencyName: document.getElementById('rec-emg-name').value.trim(),
+          emergencyRel: document.getElementById('rec-emg-rel').value.trim(),
+          emergencyPhone: document.getElementById('rec-emg-phone').value.trim(),
+          photoBase64: await recReadFile('rec-file-photo', 1024, 0.72),
+          ktpPhotoBase64: await recReadFile('rec-file-ktp', 1400, 0.75),
+          cvBase64: await recReadFile('rec-file-cv', 1400, 0.72),
+          ijazahBase64: await recReadFile('rec-file-ijazah', 1400, 0.72),
+          kkBase64: await recReadFile('rec-file-kk', 1400, 0.72),
+          skckBase64: await recReadFile('rec-file-skck', 1400, 0.72)
+        };
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success) {
+              document.getElementById('rec-form').classList.add('hidden');
+              document.getElementById('rec-ref-id').innerText = 'No. Registrasi: ' + (res.candidateId || '-');
+              document.getElementById('rec-success-card').classList.remove('hidden');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+              errBox.innerText = (res && res.message) ? res.message : 'Gagal mengirim lamaran.';
+              errBox.classList.remove('hidden');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang';
+            }
+          })
+          .withFailureHandler((err) => {
+            errBox.innerText = String(err);
+            errBox.classList.remove('hidden');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang';
+          })
+          .submitPublicRecruitmentForm(payload);
+      } catch (err) {
+        errBox.innerText = err.message || String(err);
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang';
+      }
+    }
+  </script>
+</body>
+</html>

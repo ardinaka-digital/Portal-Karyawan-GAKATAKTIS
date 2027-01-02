@@ -19,7 +19,7 @@ const HEADERS_TALENT_POOL = [
   'CANDIDATE_ID', 'CREATED_AT', 'FULL_NAME', 'APPLIED_POSITION', 'WORK_TYPE',
   'TARGET_PROJECT_ID', 'PHONE_WA', 'EMAIL', 'LAST_EDUCATION', 'EXPERIENCE_YEARS',
   'DOMICILE', 'PHOTO_URL', 'ARCHIVE_DOC_URL', 'STAGE', 'INTERVIEW_DATE',
-  'NOTES', 'UPDATED_AT'
+  'NOTES', 'UPDATED_AT', 'EXTRA_PROFILE_JSON'
 ];
 
 const HEADERS_EMPLOYEE_DATABASE = [
@@ -30,7 +30,7 @@ const HEADERS_EMPLOYEE_DATABASE = [
   'BANK_NAME', 'BANK_ACCOUNT_NO', 'BANK_ACCOUNT_NAME',
   'JOIN_DATE', 'CONTRACT_TYPE', 'CONTRACT_END_DATE',
   'PHOTO_URL', 'KTP_PHOTO_URL', 'CONTRACT_DOC_URL', 'OTHER_DOC_URL',
-  'NOTES', 'UPDATED_AT', 'UPDATED_BY'
+  'NOTES', 'UPDATED_AT', 'UPDATED_BY', 'SKCK_DOC_URL', 'EXTRA_DOCS_JSON'
 ];
 
 function getCompanyGlobalStorageSummary(companyId, role) {
@@ -383,7 +383,9 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
             otherDocUrl: String(r[28] || '').trim(),
             notes: String(r[29] || '').trim(),
             updatedAt: String(r[30] || '').trim(),
-            updatedBy: String(r[31] || '').trim()
+            updatedBy: String(r[31] || '').trim(),
+            skckDocUrl: String(r[32] || '').trim(),
+            extraDocs: (function(raw) { try { const a = JSON.parse(String(raw || '[]')); return Array.isArray(a) ? a.slice(0, 3) : []; } catch (e) { return []; } })(r[33])
           };
         });
       }
@@ -430,6 +432,8 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
           ktpPhotoUrl: d.ktpPhotoUrl || '',
           contractDocUrl: d.contractDocUrl || '',
           otherDocUrl: d.otherDocUrl || '',
+          skckDocUrl: d.skckDocUrl || '',
+          extraDocs: d.extraDocs || [],
           notes: d.notes || '',
           updatedAt: d.updatedAt || '',
           updatedBy: d.updatedBy || '',
@@ -872,35 +876,55 @@ function promoteCandidateToEmployee(payload) {
       50000, 150000, 12, 'AKTIF', nowStr
     ]);
 
-    // Otomatis salin identitas, foto & dokumen kandidat ke Employee_Database
+    // Otomatis salin seluruh identitas, pas foto, KTP & berkas kandidat ke Employee_Database (1 sumber terintegrasi)
     try {
       const shEmpDb = ensureSheetWithHeaders_(ssHC, 'Employee_Database', HEADERS_EMPLOYEE_DATABASE, '#1e3a8a');
       const todayYmd = nowStr.slice(0, 10);
+      let extra = {};
+      try { extra = JSON.parse(String(candData[17] || '{}')) || {}; } catch (pe) { extra = {}; }
+      const extraDocsInit = [];
+      if (extra.ijazahUrl) extraDocsInit.push({ label: 'Ijazah Terakhir', url: String(extra.ijazahUrl) });
+      if (extra.kkUrl) extraDocsInit.push({ label: 'Kartu Keluarga (KK)', url: String(extra.kkUrl) });
       const empRowData = [
         newUsername,
         fullName,
-        '', '', '', '',
-        '', '', '', '', '', String(candData[8] || '').trim(),
+        String(extra.nikKtp || '').trim(),
+        '',
+        String(extra.bpjsKes || '').trim(),
+        String(extra.bpjsTk || '').trim(),
+        String(extra.placeOfBirth || '').trim(),
+        String(extra.birthDate || '').trim(),
+        String(extra.gender || '').trim(),
+        String(extra.religion || '').trim(),
+        String(extra.maritalStatus || '').trim(),
+        String(candData[8] || '').trim(),
         normalizePhoneWA_(candData[6]),
         String(candData[7] || '').trim(),
-        '',
-        String(candData[10] || '').trim(),
-        '', '', '',
+        String(extra.addressKtp || '').trim(),
+        String(extra.addressDomicile || candData[10] || '').trim(),
+        String(extra.emergencyName || '').trim(),
+        String(extra.emergencyRel || '').trim(),
+        normalizePhoneWA_(extra.emergencyPhone),
         '', '', '',
         todayYmd,
-        workType === 'SHIFTER' ? 'PKWT' : 'PKWT',
+        'PKWT',
         '',
         String(candData[11] || '').trim(),
-        '',
+        String(extra.ktpPhotoUrl || '').trim(),
         '',
         String(candData[12] || '').trim(),
-        'Dipindahkan otomatis dari Talent Pool (' + candidateId + ').',
+        'Dimigrasikan otomatis dari Talent Pool (' + candidateId + ').',
         nowStr,
-        String(payload.promotedBy || 'HRD').trim()
+        String(payload.promotedBy || 'HRD').trim(),
+        String(extra.skckUrl || '').trim(),
+        JSON.stringify(extraDocsInit.slice(0, 3))
       ];
       shEmpDb.appendRow(empRowData);
       const insertedEmpRow = shEmpDb.getLastRow();
-      shEmpDb.getRange(insertedEmpRow, 13).setNumberFormat('@STRING@').setValue(normalizePhoneWA_(candData[6]));
+      shEmpDb.getRange(insertedEmpRow, 3, 1, 4).setNumberFormat('@STRING@').setValues([[empRowData[2], '', empRowData[4], empRowData[5]]]);
+      shEmpDb.getRange(insertedEmpRow, 8).setNumberFormat('@STRING@').setValue(empRowData[7]);
+      shEmpDb.getRange(insertedEmpRow, 13).setNumberFormat('@STRING@').setValue(empRowData[12]);
+      shEmpDb.getRange(insertedEmpRow, 19).setNumberFormat('@STRING@').setValue(empRowData[18]);
       shEmpDb.getRange(insertedEmpRow, 23).setNumberFormat('@STRING@').setValue(todayYmd);
     } catch (empSyncErr) {
       Logger.log('Employee_Database auto-sync warning: ' + empSyncErr);
@@ -1292,7 +1316,8 @@ function saveEmployeeDatabaseProfile(payload) {
       { key: 'photoBase64', label: 'Pas Foto / Foto Diri' },
       { key: 'ktpPhotoBase64', label: 'Foto KTP' },
       { key: 'contractDocBase64', label: 'Dokumen Kontrak / PKWT' },
-      { key: 'otherDocBase64', label: 'Dokumen Pendukung' }
+      { key: 'otherDocBase64', label: 'Dokumen Pendukung' },
+      { key: 'skckDocBase64', label: 'SKCK' }
     ];
     for (let c = 0; c < fileChecks.length; c++) {
       const fc = fileChecks[c];
@@ -1334,6 +1359,10 @@ function saveEmployeeDatabaseProfile(payload) {
     let ktpPhotoUrl = String(existing[26] || '').trim();
     let contractDocUrl = String(existing[27] || '').trim();
     let otherDocUrl = String(existing[28] || '').trim();
+    let skckDocUrl = String(existing[32] || '').trim();
+    let existingExtraDocs = [];
+    try { existingExtraDocs = JSON.parse(String(existing[33] || '[]')); } catch (exErr) { existingExtraDocs = []; }
+    if (!Array.isArray(existingExtraDocs)) existingExtraDocs = [];
 
     if (payload.photoBase64) {
       const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'FOTO_' + safeUser, payload.photoBase64, companyId);
@@ -1350,6 +1379,30 @@ function saveEmployeeDatabaseProfile(payload) {
     if (payload.otherDocBase64) {
       const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'DOKUMEN_' + safeUser, payload.otherDocBase64, companyId);
       if (up) otherDocUrl = up;
+    }
+    if (payload.skckDocBase64) {
+      const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'SKCK_' + safeUser, payload.skckDocBase64, companyId);
+      if (up) skckDocUrl = up;
+    }
+
+    // Simpan maks. 3 dokumen tambahan dinamis (judul diketik sendiri oleh HR)
+    const incomingExtra = Array.isArray(payload.extraDocsInput) ? payload.extraDocsInput.slice(0, 3) : [];
+    const finalExtraDocs = [];
+    for (let xi = 0; xi < incomingExtra.length; xi++) {
+      const item = incomingExtra[xi] || {};
+      const lbl = String(item.label || '').trim();
+      let docUrl = String(item.existingUrl || '').trim();
+      if (item.base64) {
+        if (estimateBase64Bytes(item.base64) > MAX_BYTES) {
+          return { success: false, message: 'Dokumen tambahan "' + (lbl || ('#' + (xi + 1))) + '" melebihi batas maksimal 5 MB.' };
+        }
+        const safeLbl = (lbl || ('EXTRA' + (xi + 1))).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
+        const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'EXT_' + safeLbl + '_' + safeUser, item.base64, companyId);
+        if (up) docUrl = up;
+      }
+      if (lbl || docUrl) {
+        finalExtraDocs.push({ label: lbl || ('Dokumen Tambahan ' + (xi + 1)), url: docUrl });
+      }
     }
 
     const nowStr = getNowWIB_();
@@ -1385,7 +1438,9 @@ function saveEmployeeDatabaseProfile(payload) {
       otherDocUrl,
       String(payload.notes || '').trim(),
       nowStr,
-      updatedBy
+      updatedBy,
+      skckDocUrl,
+      JSON.stringify(finalExtraDocs.slice(0, 3))
     ];
 
     let targetRow = existingRowIdx;
