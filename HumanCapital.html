@@ -584,11 +584,22 @@
     return Boolean(u && ['OWNER', 'ADMIN', 'HRD'].includes(String(u.role || '').toUpperCase()));
   }
 
+  function isPicSiteRole() {
+    const u = window.DB.currentUser;
+    return Boolean(u && String(u.role || '').toUpperCase() === 'CLIENT_SITE');
+  }
+
+  function isLeaveApproverRole() {
+    return isHrAdminRole() || isPicSiteRole();
+  }
+
   function initHumanCapitalModule() {
     if (!window.DB.currentUser) return;
 
     const u = window.DB.currentUser;
-    const isHr = isHrAdminRole();
+    const isHr = isLeaveApproverRole();
+    const isPic = isPicSiteRole();
+    const canApproveLeave = isLeaveApproverRole();
 
     const leaveFormCard = document.getElementById('hc-leave-form-card');
     const leaveListCard = document.getElementById('hc-leave-list-card');
@@ -599,13 +610,15 @@
     const storagePill = document.getElementById('hc-storage-pill');
     const talentTabBtn = document.getElementById('tab-hc-talent');
 
-    if (leaveFormCard) leaveFormCard.classList.toggle('hidden', isHr);
+    const spTabBtn = document.getElementById('tab-hc-sp');
+    if (leaveFormCard) leaveFormCard.classList.toggle('hidden', canApproveLeave);
     if (leaveListCard) {
-      leaveListCard.className = isHr
+      leaveListCard.className = canApproveLeave
         ? 'lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4'
         : 'lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4';
     }
 
+    if (spTabBtn) spTabBtn.classList.toggle('hidden', isPic);
     if (spFormCard) spFormCard.classList.toggle('hidden', !isHr);
     if (spListCard) {
       spListCard.className = isHr
@@ -613,22 +626,22 @@
         : 'lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4';
     }
 
-    if (wtFilter) wtFilter.classList.toggle('hidden', !isHr);
-    if (quotaPill) quotaPill.classList.toggle('hidden', isHr);
+    if (wtFilter) wtFilter.classList.toggle('hidden', !canApproveLeave);
+    if (quotaPill) quotaPill.classList.toggle('hidden', canApproveLeave);
     if (storagePill) storagePill.classList.toggle('hidden', !isHr);
     if (talentTabBtn) talentTabBtn.classList.toggle('hidden', !isHr);
 
-    if (!isHr && hcState.activeSubTab === 'talent') {
+    if ((isPic && hcState.activeSubTab !== 'cuti') || (!isHr && hcState.activeSubTab === 'talent')) {
       switchHcSubTab('cuti');
     }
 
     document.getElementById('hc-mode-badge').innerText = isHr
       ? 'HUMAN CAPITAL • APPROVAL, SP & TALENT POOL'
-      : 'PORTAL KARYAWAN • CUTI & KEDISIPLINAN';
+      : (isPic ? 'PIC SITE • APPROVAL CUTI & IZIN SITE ANDA' : 'PORTAL KARYAWAN • CUTI & KEDISIPLINAN');
     document.getElementById('hc-main-heading').innerText = isHr
       ? 'Persetujuan Cuti, Surat Peringatan (SP) & Talent Pool Rekrutmen'
-      : 'Pengajuan Cuti/Izin/Sakit & Catatan Kedisiplinan Pribadi';
-    document.getElementById('tab-hc-cuti-label').innerText = isHr ? 'Approval Cuti & Izin' : 'Ajukan Cuti & Izin';
+      : (isPic ? 'Persetujuan Cuti & Izin Karyawan Site Anda' : 'Pengajuan Cuti/Izin/Sakit & Catatan Kedisiplinan Pribadi');
+    document.getElementById('tab-hc-cuti-label').innerText = canApproveLeave ? 'Approval Cuti & Izin' : 'Ajukan Cuti & Izin';
 
     const todayIso = new Date().toISOString().slice(0, 10);
     const sInp = document.getElementById('hc-leave-start');
@@ -665,7 +678,7 @@
         AppCore.setSyncIndicator('sandbox');
         AppNotify.toast('Error Server', String(err), 'error');
       })
-      .loadHumanCapitalDashboard(window.DB.companyId, u.username, u.role);
+      .loadHumanCapitalDashboard(window.DB.companyId, u.username, u.role, u.projectId || '');
   }
 
   function switchHcSubTab(tab) {
@@ -1450,6 +1463,8 @@
             leaveId: leaveId,
             decision: decision,
             approverName: window.DB.currentUser.name,
+            approverRole: window.DB.currentUser.role,
+            approverProjectId: window.DB.currentUser.projectId || '',
             decisionNote: ''
           });
       }

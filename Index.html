@@ -978,7 +978,7 @@
           return ['keuangan', 'presensi', 'maintenance'];
         }
         if (role === 'CLIENT_SITE') {
-          return ['manajemen', 'presensi', 'maintenance'];
+          return ['manajemen', 'presensi', 'hc', 'maintenance'];
         }
         return ['presensi', 'hc', 'keuangan', 'maintenance'];
       },
@@ -1063,7 +1063,8 @@
         } else if (role === 'CLIENT_SITE') {
           items = [
             { id: 'manajemen', label: 'Site Saya, Shift & User', icon: 'fa-building-user' },
-            { id: 'presensi', label: 'Monitoring Presensi Site', icon: 'fa-clipboard-check' },
+            { id: 'presensi', label: 'Presensi & Approval Lembur', icon: 'fa-clipboard-check' },
+            { id: 'hc', label: 'Approval Cuti Site', icon: 'fa-calendar-check' },
             { id: 'maintenance', label: 'Info Status Aplikasi', icon: 'fa-shield-halved' }
           ];
         } else {
