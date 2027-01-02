@@ -1584,3 +1584,524 @@ function updateOvertimeApproval(companyId, otId, decision, approverName) {
     try { lock.releaseLock(); } catch (e) {}
   }
 }
+
+// ================================================================================
+// FITUR PIC SITE: KOREKSI ABSEN MANUAL (NON-SISTEM) & TUKAR / SWITCH SHIFT
+// ================================================================================
+const HEADERS_SHIFT_CHANGE_LOGS = [
+  'REQ_ID', 'DATE', 'PROJECT_ID', 'REQUESTER_USER', 'REQUESTER_NAME',
+  'FROM_SHIFT', 'TO_SHIFT', 'REPLACE_USER', 'REPLACE_NAME', 'REASON',
+  'TYPE', 'STATUS', 'DECIDED_BY', 'DECISION_NOTE', 'CREATED_AT'
+];
+
+function applyDailyShiftOverride_(dbManajemenId, dateYmd, username, shiftId, noteStr, optProjectId, optFullName) {
+  try {
+    if (!dbManajemenId || !dateYmd || !username || !shiftId) return false;
+    const ssMgmt = SpreadsheetApp.openById(dbManajemenId);
+    const sh = ssMgmt.getSheetByName('Shifter_Daily_Schedules');
+    if (!sh) return false;
+
+    const cleanShiftId = String(shiftId || '').trim() || 'OFF';
+    const isOff = cleanShiftId.toUpperCase() === 'OFF';
+    let shiftName = isOff ? 'OFF / Libur' : cleanShiftId;
+    let jamMasuk = '';
+    let jamPulang = '';
+    let spareHours = 0;
+
+    if (!isOff) {
+      const shShifts = ssMgmt.getSheetByName('Master_Shifts');
+      if (shShifts && shShifts.getLastRow() >= 2) {
+        const sRows = shShifts.getRange(2, 1, shShifts.getLastRow() - 1, Math.min(shShifts.getLastColumn(), 8)).getValues();
+        for (let s = 0; s < sRows.length; s++) {
+          if (String(sRows[s][0] || '').trim().toUpperCase() === cleanShiftId.toUpperCase()) {
+            shiftName = String(sRows[s][1] || cleanShiftId).trim();
+            jamMasuk = presNormalizeTimeHM_(sRows[s][2], '08:00');
+            jamPulang = presNormalizeTimeHM_(sRows[s][3], '17:00');
+            spareHours = Number(sRows[s][4]) || 0;
+            break;
+          }
+        }
+      }
+    }
+
+    const nowStr = getNowWIB_();
+    const monthKey = dateYmd.slice(0, 7);
+    const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const p = dateYmd.split('-');
+    const dayName = p.length === 3 ? dayNames[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] : '';
+    const targetUser = String(username).trim().toLowerCase();
+
+    const lastRow = sh.getLastRow();
+    if (lastRow >= 2) {
+      const vals = sh.getRange(2, 1, lastRow - 1, 13).getValues();
+      for (let i = 0; i < vals.length; i++) {
+        const d = presNormalizeDateYMD_(vals[i][2]);
+        const u = String(vals[i][5] || '').trim().toLowerCase();
+        if (d === dateYmd && u === targetUser) {
+          sh.getRange(i + 2, 8, 1, 6).setValues([[
+            cleanShiftId, shiftName, jamMasuk, jamPulang, spareHours, nowStr
+          ]]);
+          return true;
+        }
+      }
+    }
+
+    const schedId = 'SCH-' + dateYmd.replace(/-/g, '') + '-' + targetUser.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    sh.appendRow([
+      schedId, monthKey, dateYmd, dayName, String(optProjectId || '').trim(),
+      String(username).trim(), String(optFullName || username).trim(),
+      cleanShiftId, shiftName, jamMasuk, jamPulang, spareHours, nowStr
+    ]);
+    const nr = sh.getLastRow();
+    sh.getRange(nr, 2).setNumberFormat('@STRING@').setValue(monthKey);
+    sh.getRange(nr, 3).setNumberFormat('@STRING@').setValue(dateYmd);
+    return true;
+  } catch (e) {
+    Logger.log('applyDailyShiftOverride_ warning: ' + e);
+    return false;
+  }
+}
+
+
+function presTimeToMinSimple_(hhmm) {
+  const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function recalculateAttendanceFromShift_(dbManajemenId, ssPres, dateYmd, username, shiftId, optAuditTag) {
+  try {
+    if (!dbManajemenId || !ssPres || !dateYmd || !username || !shiftId) return null;
+    const cleanShiftId = String(shiftId || '').trim();
+    if (!cleanShiftId || cleanShiftId.toUpperCase() === 'OFF') return null;
+
+    const ssMgmt = SpreadsheetApp.openById(dbManajemenId);
+    const shShifts = ssMgmt.getSheetByName('Master_Shifts');
+    if (!shShifts || shShifts.getLastRow() < 2) return null;
+    let startStr = '', endStr = '';
+    const sRows = shShifts.getRange(2, 1, shShifts.getLastRow() - 1, Math.min(shShifts.getLastColumn(), 8)).getValues();
+    for (let s = 0; s < sRows.length; s++) {
+      if (String(sRows[s][0] || '').trim().toUpperCase() === cleanShiftId.toUpperCase()) {
+        startStr = presNormalizeTimeHM_(sRows[s][2], '08:00');
+        endStr = presNormalizeTimeHM_(sRows[s][3], '17:00');
+        break;
+      }
+    }
+    const startMin = presTimeToMinSimple_(startStr);
+    let endMin = presTimeToMinSimple_(endStr);
+    if (startMin === null || endMin === null) return null;
+    const isOvernight = endMin <= startMin;
+    if (isOvernight) endMin += 1440;
+
+    const shAtt = ssPres.getSheetByName('Attendance_Logs');
+    if (!shAtt || shAtt.getLastRow() < 2) return null;
+    const targetUser = String(username).trim().toLowerCase();
+    const attRows = shAtt.getRange(2, 1, shAtt.getLastRow() - 1, HEADERS_ATTENDANCE_LOGS.length).getValues();
+    let rowIdx = -1;
+    let cur = null;
+    for (let i = attRows.length - 1; i >= 0; i--) {
+      if (presNormalizeDateYMD_(attRows[i][1]) === dateYmd && String(attRows[i][2] || '').trim().toLowerCase() === targetUser) {
+        rowIdx = i + 2;
+        cur = attRows[i];
+        break;
+      }
+    }
+    if (rowIdx < 2 || !cur) return null;
+
+    const curStatus = String(cur[18] || '').trim().toUpperCase();
+    if (['SAKIT', 'IZIN', 'CUTI', 'ALPA'].indexOf(curStatus) !== -1) return null;
+
+    const inMinRaw = presTimeToMinSimple_(cur[6]);
+    const outMinRaw = presTimeToMinSimple_(cur[11]);
+    let lateMin = 0;
+    let overtimeMin = 0;
+    let earlyLeaveMin = 0;
+
+    if (inMinRaw !== null) {
+      let inMin = inMinRaw;
+      if (isOvernight && inMin < 360 && startMin >= 720) inMin += 1440;
+      lateMin = Math.max(0, inMin - startMin);
+    }
+    if (outMinRaw !== null) {
+      let outMin = outMinRaw;
+      if (isOvernight && outMin < startMin) outMin += 1440;
+      else if (inMinRaw !== null && outMin < inMinRaw) outMin += 1440;
+      overtimeMin = Math.max(0, outMin - endMin);
+      earlyLeaveMin = Math.max(0, endMin - outMin);
+    }
+
+    let newStatus = 'HADIR';
+    if (lateMin > 0 && earlyLeaveMin > 0) newStatus = 'TERLAMBAT & PULANG AWAL';
+    else if (lateMin > 0) newStatus = 'TERLAMBAT';
+    else if (earlyLeaveMin > 0) newStatus = 'PULANG LEBIH AWAL';
+
+    let otNoteTag = '';
+    if (overtimeMin > 0) {
+      let otState = 'BELUM DIAJUKAN';
+      const shOt = ssPres.getSheetByName('Overtime_Logs');
+      if (shOt && shOt.getLastRow() >= 2) {
+        const otRows = shOt.getRange(2, 1, shOt.getLastRow() - 1, Math.min(shOt.getLastColumn(), 12)).getValues();
+        for (let k = otRows.length - 1; k >= 0; k--) {
+          if (presNormalizeDateYMD_(otRows[k][1]) === dateYmd && String(otRows[k][2] || '').trim().toLowerCase() === targetUser) {
+            const st = String(otRows[k][10] || 'PENDING').trim().toUpperCase();
+            if (st === 'APPROVED') otState = 'APPROVED';
+            else if (st === 'REJECTED') otState = 'DITOLAK';
+            else otState = 'PENDING APPROVAL';
+            break;
+          }
+        }
+      }
+      otNoteTag = '[Lembur ' + overtimeMin + ' mnt: ' + otState + ']';
+    }
+
+    cur[5] = cleanShiftId;
+    cur[16] = lateMin;
+    cur[17] = overtimeMin;
+    cur[18] = newStatus;
+
+    let cleanNotes = String(cur[19] || '').replace(/\s*\|\|\s*\[Lembur [^\]]+\]/g, '').replace(/\[Lembur [^\]]+\]/g, '').trim();
+    if (optAuditTag && cleanNotes.indexOf(optAuditTag) === -1) {
+      cleanNotes = (cleanNotes ? cleanNotes + ' || ' : '') + optAuditTag;
+    }
+    if (otNoteTag) {
+      cleanNotes = (cleanNotes ? cleanNotes + ' || ' : '') + otNoteTag;
+    }
+    cur[19] = cleanNotes;
+
+    shAtt.getRange(rowIdx, 1, 1, HEADERS_ATTENDANCE_LOGS.length).setValues([cur]);
+    shAtt.getRange(rowIdx, 2).setNumberFormat('@STRING@').setValue(dateYmd);
+    shAtt.getRange(rowIdx, 7).setNumberFormat('@STRING@').setValue(String(cur[6] || ''));
+    shAtt.getRange(rowIdx, 12).setNumberFormat('@STRING@').setValue(String(cur[11] || ''));
+
+    return { status: newStatus, lateMin: lateMin, overtimeMin: overtimeMin, earlyLeaveMin: earlyLeaveMin, otNote: otNoteTag };
+  } catch (e) {
+    Logger.log('recalculateAttendanceFromShift_ warning: ' + e);
+    return null;
+  }
+}
+
+function manualEditAttendanceLog(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const companyId = String((payload && payload.companyId) || '').trim();
+    const actorRole = String((payload && payload.actorRole) || '').toUpperCase();
+    const actorName = String((payload && payload.actorName) || 'PIC').trim();
+    const actorProjectId = String((payload && payload.actorProjectId) || '').trim();
+    const targetUsername = String((payload && payload.targetUsername) || '').trim();
+    const targetName = String((payload && payload.targetName) || targetUsername).trim();
+    const targetProjectId = String((payload && payload.targetProjectId) || actorProjectId || 'PRJ-OFFICE').trim();
+    const dateYmd = presNormalizeDateYMD_(payload && payload.date);
+    const shiftId = String((payload && payload.shiftId) || 'SH-01').trim();
+    const clockIn = String((payload && payload.clockIn) || '').trim();
+    const clockOut = String((payload && payload.clockOut) || '').trim();
+    const manualLoc = String((payload && payload.manualLocation) || 'Lokasi Site (Manual)').trim();
+    const statusVal = String((payload && payload.status) || 'HADIR_MANUAL').trim().toUpperCase();
+    const reason = String((payload && payload.reason) || '').trim();
+    const logIdEdit = String((payload && payload.logId) || '').trim();
+
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'CLIENT_SITE'].indexOf(actorRole) === -1) {
+      return { success: false, message: 'Akses ditolak. Hanya PIC Site / Admin / HRD / Owner yang dapat mengedit absen manual.' };
+    }
+    if (actorRole === 'CLIENT_SITE' && actorProjectId && targetProjectId && targetProjectId !== actorProjectId) {
+      return { success: false, message: 'Akses ditolak. Anda hanya dapat mengoreksi absensi karyawan pada site Anda.' };
+    }
+    if (!companyId || !targetUsername || !dateYmd || !reason) {
+      return { success: false, message: 'Karyawan, tanggal, dan alasan koreksi manual wajib diisi.' };
+    }
+
+    const infra = getOrCreateMasterInfra_();
+    const regFound = findRegistryRowByCompanyId_(infra.regSheet, companyId);
+    if (!regFound) return { success: false, message: 'Perusahaan tidak ditemukan.' };
+    const ssPres = SpreadsheetApp.openById(String(regFound.data[7] || '').trim());
+    const shAtt = ensureSheetWithHeaders_(ssPres, 'Attendance_Logs', HEADERS_ATTENDANCE_LOGS, '#0369a1');
+
+    const nowStr = getNowWIB_();
+    const auditTag = '[MANUAL oleh ' + actorRole + ': ' + actorName + '] ' + reason + ' | Lokasi: ' + manualLoc + ' | ' + nowStr;
+
+    const lastRow = shAtt.getLastRow();
+    let foundRow = -1;
+    if (lastRow >= 2) {
+      const rows = shAtt.getRange(2, 1, lastRow - 1, HEADERS_ATTENDANCE_LOGS.length).getValues();
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const rid = String(rows[i][0] || '').trim();
+        const rDate = presNormalizeDateYMD_(rows[i][1]);
+        const rUser = String(rows[i][2] || '').trim().toLowerCase();
+        if ((logIdEdit && rid === logIdEdit) || (!logIdEdit && rDate === dateYmd && rUser === targetUsername.toLowerCase())) {
+          foundRow = i + 2;
+          break;
+        }
+      }
+    }
+
+    if (foundRow >= 2) {
+      const cur = shAtt.getRange(foundRow, 1, 1, HEADERS_ATTENDANCE_LOGS.length).getValues()[0];
+      if (shiftId) cur[5] = shiftId;
+      if (clockIn) cur[6] = clockIn;
+      if (clockOut) cur[11] = clockOut;
+      cur[18] = statusVal || cur[18] || 'HADIR_MANUAL';
+      const oldNotes = String(cur[19] || '').trim();
+      cur[19] = (oldNotes ? oldNotes + ' || ' : '') + auditTag;
+      shAtt.getRange(foundRow, 1, 1, HEADERS_ATTENDANCE_LOGS.length).setValues([cur]);
+      shAtt.getRange(foundRow, 2).setNumberFormat('@STRING@').setValue(presNormalizeDateYMD_(cur[1]));
+      shAtt.getRange(foundRow, 7).setNumberFormat('@STRING@').setValue(String(cur[6] || ''));
+      shAtt.getRange(foundRow, 12).setNumberFormat('@STRING@').setValue(String(cur[11] || ''));
+    } else {
+      const newLogId = 'LOG-M-' + dateYmd.replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
+      shAtt.appendRow([
+        newLogId, dateYmd, targetUsername, targetName, targetProjectId, shiftId,
+        clockIn || '', '', '', 0, '',
+        clockOut || '', '', '', 0, '',
+        0, 0, statusVal, auditTag
+      ]);
+      const nr = shAtt.getLastRow();
+      shAtt.getRange(nr, 2).setNumberFormat('@STRING@').setValue(dateYmd);
+      shAtt.getRange(nr, 7).setNumberFormat('@STRING@').setValue(clockIn || '');
+      shAtt.getRange(nr, 12).setNumberFormat('@STRING@').setValue(clockOut || '');
+    }
+
+    const dbMgmtIdForManual = String(regFound.data[6] || '').trim();
+    let recalcInfo = null;
+    if (shiftId && shiftId.toUpperCase() !== 'OFF' && ['SAKIT', 'IZIN', 'CUTI', 'ALPA', 'OFF'].indexOf(statusVal) === -1) {
+      applyDailyShiftOverride_(dbMgmtIdForManual, dateYmd, targetUsername, shiftId, '[KOREKSI PIC: ' + actorName + '] ' + reason, targetProjectId, targetName);
+      recalcInfo = recalculateAttendanceFromShift_(dbMgmtIdForManual, ssPres, dateYmd, targetUsername, shiftId, '');
+    }
+
+    invalidateAllTenantCaches_(companyId, ['presensi', 'manajemen', 'keuangan']);
+    let extraMsg = '';
+    if (recalcInfo) {
+      extraMsg = ' Status otomatis: ' + recalcInfo.status + ' (Telat: ' + recalcInfo.lateMin + ' mnt, Lembur: ' + recalcInfo.overtimeMin + ' mnt' + (recalcInfo.otNote ? ' ' + recalcInfo.otNote : '') + ').';
+    }
+    return {
+      success: true,
+      message: 'Koreksi absensi manual atas nama ' + targetName + ' (' + dateYmd + ') berhasil disimpan beserta log audit PIC.' + extraMsg
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan koreksi manual: ' + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function getShiftChangeRequests(companyId, role, username, projectId) {
+  try {
+    const cid = String(companyId || '').trim();
+    const uRole = String(role || '').toUpperCase();
+    const uName = String(username || '').trim().toLowerCase();
+    const uPrj = String(projectId || '').trim();
+    if (!cid) return { success: false, message: 'Company ID kosong.', requests: [], siteUsers: [] };
+
+    const infra = getOrCreateMasterInfra_();
+    const regFound = findRegistryRowByCompanyId_(infra.regSheet, cid);
+    if (!regFound) return { success: false, message: 'Perusahaan tidak ditemukan.', requests: [], siteUsers: [] };
+
+    const dbMgmtId = String(regFound.data[6] || '').trim();
+    const dbPresId = String(regFound.data[7] || '').trim();
+    const ssPres = SpreadsheetApp.openById(dbPresId);
+    const shReq = ensureSheetWithHeaders_(ssPres, 'Shift_Change_Requests', HEADERS_SHIFT_CHANGE_LOGS, '#4338ca');
+
+    const requests = [];
+    const lastRow = shReq.getLastRow();
+    if (lastRow >= 2) {
+      const vals = shReq.getRange(2, 1, lastRow - 1, HEADERS_SHIFT_CHANGE_LOGS.length).getValues();
+      for (let i = vals.length - 1; i >= 0; i--) {
+        const r = vals[i];
+        const rPrj = String(r[2] || '').trim();
+        const rUser = String(r[3] || '').trim().toLowerCase();
+        const rRep = String(r[7] || '').trim().toLowerCase();
+        if (uRole === 'CLIENT_SITE' && uPrj && rPrj !== uPrj) continue;
+        if (uRole === 'KARYAWAN' && rUser !== uName && rRep !== uName) continue;
+        requests.push({
+          reqId: String(r[0] || '').trim(),
+          date: presNormalizeDateYMD_(r[1]),
+          projectId: rPrj,
+          requesterUser: String(r[3] || '').trim(),
+          requesterName: String(r[4] || '').trim(),
+          fromShift: String(r[5] || '').trim(),
+          toShift: String(r[6] || '').trim(),
+          replaceUser: String(r[7] || '').trim(),
+          replaceName: String(r[8] || '').trim(),
+          reason: String(r[9] || '').trim(),
+          type: String(r[10] || 'REQUEST').trim(),
+          status: String(r[11] || 'PENDING').trim().toUpperCase(),
+          decidedBy: String(r[12] || '').trim(),
+          decisionNote: String(r[13] || '').trim(),
+          createdAt: String(r[14] || '').trim()
+        });
+        if (requests.length >= 250) break;
+      }
+    }
+
+    const siteUsers = [];
+    const shiftsList = [];
+    try {
+      const ssMgmt = SpreadsheetApp.openById(dbMgmtId);
+      const shU = ssMgmt.getSheetByName('Company_Users');
+      if (shU && shU.getLastRow() >= 2) {
+        const uVals = shU.getRange(2, 1, shU.getLastRow() - 1, 12).getValues();
+        uVals.forEach(ur => {
+          const usr = String(ur[0] || '').trim();
+          const prj = String(ur[5] || '').trim();
+          const rl = String(ur[3] || '').toUpperCase();
+          if (!usr || rl === 'DEVELOPER') return;
+          if ((uRole === 'CLIENT_SITE' || uRole === 'KARYAWAN') && uPrj && prj !== uPrj) return;
+          siteUsers.push({
+            username: usr,
+            name: String(ur[2] || usr).trim(),
+            role: rl,
+            jabatan: String(ur[4] || '').trim(),
+            projectId: prj,
+            shiftId: String(ur[11] || 'SH-01').trim()
+          });
+        });
+      }
+      const shS = ssMgmt.getSheetByName('Master_Shifts');
+      if (shS && shS.getLastRow() >= 2) {
+        const sVals = shS.getRange(2, 1, shS.getLastRow() - 1, 4).getValues();
+        sVals.forEach(sr => {
+          const sid = String(sr[0] || '').trim();
+          if (sid) shiftsList.push({ id: sid, name: String(sr[1] || sid).trim(), start: presNormalizeTimeHM_(sr[2], '08:00'), end: presNormalizeTimeHM_(sr[3], '17:00') });
+        });
+      }
+    } catch (e) {}
+
+    return { success: true, requests: requests, siteUsers: siteUsers, shiftsList: shiftsList };
+  } catch (err) {
+    return { success: false, message: err.toString(), requests: [], siteUsers: [], shiftsList: [] };
+  }
+}
+
+function submitShiftChangeRequest(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const companyId = String((payload && payload.companyId) || '').trim();
+    const projectId = String((payload && payload.projectId) || 'PRJ-OFFICE').trim();
+    const dateYmd = presNormalizeDateYMD_(payload && payload.date);
+    const reqUser = String((payload && payload.requesterUser) || '').trim();
+    const reqName = String((payload && payload.requesterName) || reqUser).trim();
+    const fromShift = String((payload && payload.fromShift) || '').trim();
+    const toShift = String((payload && payload.toShift) || '').trim();
+    const repUser = String((payload && payload.replaceUser) || '').trim();
+    const repName = String((payload && payload.replaceName) || '').trim();
+    const reason = String((payload && payload.reason) || '').trim();
+    const isDirectPic = Boolean(payload && payload.isDirectPic);
+    const actorRole = String((payload && payload.actorRole) || '').toUpperCase();
+    const actorName = String((payload && payload.actorName) || reqName).trim();
+
+    if (!companyId || !dateYmd || !reqUser || !toShift || !reason) {
+      return { success: false, message: 'Tanggal, karyawan, shift tujuan, dan alasan wajib diisi.' };
+    }
+    if (isDirectPic && ['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'CLIENT_SITE'].indexOf(actorRole) === -1) {
+      return { success: false, message: 'Akses ditolak untuk switch shift langsung.' };
+    }
+
+    const infra = getOrCreateMasterInfra_();
+    const regFound = findRegistryRowByCompanyId_(infra.regSheet, companyId);
+    if (!regFound) return { success: false, message: 'Perusahaan tidak ditemukan.' };
+    const dbMgmtId = String(regFound.data[6] || '').trim();
+    const dbPresId = String(regFound.data[7] || '').trim();
+    const ssPres = SpreadsheetApp.openById(dbPresId);
+    const shReq = ensureSheetWithHeaders_(ssPres, 'Shift_Change_Requests', HEADERS_SHIFT_CHANGE_LOGS, '#4338ca');
+
+    const nowStr = getNowWIB_();
+    const reqId = 'SHC-' + dateYmd.replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
+    const status = isDirectPic ? 'APPROVED' : 'PENDING';
+    const type = isDirectPic ? 'DIRECT_PIC' : 'REQUEST';
+    const decidedBy = isDirectPic ? (actorRole + ': ' + actorName) : '';
+    const decisionNote = isDirectPic ? ('[SWITCH LANGSUNG] ' + reason) : '';
+
+    shReq.appendRow([
+      reqId, dateYmd, projectId, reqUser, reqName,
+      fromShift, toShift, repUser, repName, reason,
+      type, status, decidedBy, decisionNote, nowStr
+    ]);
+    shReq.getRange(shReq.getLastRow(), 2).setNumberFormat('@STRING@').setValue(dateYmd);
+
+    if (isDirectPic) {
+      applyDailyShiftOverride_(dbMgmtId, dateYmd, reqUser, toShift, '[SWITCH PIC: ' + actorName + '] ' + reason, projectId, reqName);
+      recalculateAttendanceFromShift_(dbMgmtId, ssPres, dateYmd, reqUser, toShift, '[SWITCH PIC: ' + actorName + '] ' + reason);
+      if (repUser && fromShift) {
+        applyDailyShiftOverride_(dbMgmtId, dateYmd, repUser, fromShift, '[SWAP PIC: ' + actorName + '] ' + reason, projectId, repName);
+        recalculateAttendanceFromShift_(dbMgmtId, ssPres, dateYmd, repUser, fromShift, '[SWAP PIC: ' + actorName + '] ' + reason);
+      }
+      invalidateAllTenantCaches_(companyId, ['presensi', 'manajemen', 'keuangan']);
+    }
+
+    return {
+      success: true,
+      reqId: reqId,
+      message: isDirectPic
+        ? ('Switch shift langsung (' + reqName + ' → ' + toShift + ') berhasil disimpan & diterapkan.')
+        : 'Permohonan tukar shift berhasil dikirim ke PIC Site (status: PENDING).'
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan tukar shift: ' + err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function decideShiftChangeRequest(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const companyId = String((payload && payload.companyId) || '').trim();
+    const reqId = String((payload && payload.reqId) || '').trim();
+    const decision = String((payload && payload.decision) || '').toUpperCase();
+    const decisionNote = String((payload && payload.decisionNote) || '').trim();
+    const actorRole = String((payload && payload.actorRole) || '').toUpperCase();
+    const actorName = String((payload && payload.actorName) || 'PIC').trim();
+    const actorProjectId = String((payload && payload.actorProjectId) || '').trim();
+
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD', 'CLIENT_SITE'].indexOf(actorRole) === -1) {
+      return { success: false, message: 'Akses ditolak.' };
+    }
+    if (!reqId || (decision !== 'APPROVED' && decision !== 'REJECTED') || !decisionNote) {
+      return { success: false, message: 'Keputusan dan alasan/catatan wajib diisi.' };
+    }
+
+    const infra = getOrCreateMasterInfra_();
+    const regFound = findRegistryRowByCompanyId_(infra.regSheet, companyId);
+    if (!regFound) return { success: false, message: 'Perusahaan tidak ditemukan.' };
+    const dbMgmtId = String(regFound.data[6] || '').trim();
+    const dbPresId = String(regFound.data[7] || '').trim();
+    const ssPres = SpreadsheetApp.openById(dbPresId);
+    const shReq = ensureSheetWithHeaders_(ssPres, 'Shift_Change_Requests', HEADERS_SHIFT_CHANGE_LOGS, '#4338ca');
+
+    const lastRow = shReq.getLastRow();
+    if (lastRow < 2) return { success: false, message: 'Data permohonan kosong.' };
+    const rows = shReq.getRange(2, 1, lastRow - 1, HEADERS_SHIFT_CHANGE_LOGS.length).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === reqId) {
+        const rPrj = String(rows[i][2] || '').trim();
+        if (actorRole === 'CLIENT_SITE' && actorProjectId && rPrj !== actorProjectId) {
+          return { success: false, message: 'Akses ditolak. Permohonan ini bukan untuk site Anda.' };
+        }
+        shReq.getRange(i + 2, 12, 1, 3).setValues([[decision, actorRole + ': ' + actorName, decisionNote]]);
+        if (decision === 'APPROVED') {
+          const dYmd = presNormalizeDateYMD_(rows[i][1]);
+          const rqUser = String(rows[i][3] || '').trim();
+          const fShift = String(rows[i][5] || '').trim();
+          const tShift = String(rows[i][6] || '').trim();
+          const rpUser = String(rows[i][7] || '').trim();
+          const rqName = String(rows[i][4] || rqUser).trim();
+          const rpName = String(rows[i][8] || rpUser).trim();
+          applyDailyShiftOverride_(dbMgmtId, dYmd, rqUser, tShift, '[APPROVED oleh ' + actorName + '] ' + decisionNote, rPrj, rqName);
+          recalculateAttendanceFromShift_(dbMgmtId, ssPres, dYmd, rqUser, tShift, '[TUKAR SHIFT APPROVED oleh ' + actorName + '] ' + decisionNote);
+          if (rpUser && fShift) {
+            applyDailyShiftOverride_(dbMgmtId, dYmd, rpUser, fShift, '[SWAP APPROVED oleh ' + actorName + '] ' + decisionNote, rPrj, rpName);
+            recalculateAttendanceFromShift_(dbMgmtId, ssPres, dYmd, rpUser, fShift, '[SWAP SHIFT APPROVED oleh ' + actorName + '] ' + decisionNote);
+          }
+          invalidateAllTenantCaches_(companyId, ['presensi', 'manajemen', 'keuangan']);
+        }
+        return { success: true, message: 'Permohonan ' + reqId + ' telah di-' + decision + '.' };
+      }
+    }
+    return { success: false, message: 'ID Permohonan tidak ditemukan.' };
+  } catch (err) {
+    return { success: false, message: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}

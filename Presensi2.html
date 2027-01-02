@@ -433,7 +433,7 @@
   <!-- MENU NAVIGASI SLIDE / TAB DI BAGIAN BAWAH LAYAR                              -->
   <!-- ============================================================================ -->
   <div class="fixed bottom-[68px] left-2 right-2 z-30 lg:static bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 p-1 shadow-xl lg:shadow-sm flex items-center gap-1">
-    <div class="grid grid-cols-3 flex-1 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] sm:text-sm">
+    <div class="grid grid-cols-4 flex-1 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] sm:text-sm">
       <button type="button" onclick="switchPresensiSubTab('absen')" id="emp-tab-pres-absen" class="px-2 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1 truncate">
         <i class="fa-solid fa-camera-retro text-office-accent shrink-0"></i>
         <span class="truncate">Absen</span>
@@ -446,6 +446,10 @@
         <i class="fa-solid fa-business-time shrink-0"></i>
         <span class="truncate">Lembur</span>
       </button>
+      <button type="button" onclick="switchPresensiSubTab('tukar')" id="emp-tab-pres-tukar" class="px-2 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1 truncate">
+        <i class="fa-solid fa-right-left shrink-0"></i>
+        <span class="truncate">Tukar Shift</span>
+      </button>
     </div>
     <button type="button" onclick="initPresensiModule(true)" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Presensi">
       <i class="fa-solid fa-rotate"></i>
@@ -453,6 +457,56 @@
   </div>
 
 </div>
+
+  <!-- SUB-TAB 4 (KARYAWAN): PERMOHONAN TUKAR / GANTI SHIFT KE PIC SITE -->
+  <div id="emp-subtab-pres-tukar" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5" style="display:none">
+    <form onsubmit="handleEmpSubmitShiftChange(event)" class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3 text-xs sm:text-sm self-start">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-right-left text-indigo-600 mr-1.5"></i> Ajukan Tukar / Ganti Shift</h3>
+      <p class="text-xs text-slate-500">Permohonan akan dikirim langsung ke <b>PIC Site</b> Anda untuk disetujui.</p>
+      <div>
+        <label class="block font-bold mb-1">Tanggal *</label>
+        <input type="date" id="emp-shc-date" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Shift Asal</label>
+          <select id="emp-shc-from" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Shift Tujuan *</label>
+          <select id="emp-shc-to" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold"></select>
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Rekan Pengganti Satu Site (Opsional)</label>
+        <select id="emp-shc-replace" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></select>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Alasan Tukar Shift *</label>
+        <textarea id="emp-shc-reason" required rows="2" placeholder="Jelaskan alasan pengajuan tukar shift" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></textarea>
+      </div>
+      <button type="submit" id="btn-emp-shc-submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">
+        <i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim ke PIC Site
+      </button>
+    </form>
+
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Riwayat Pengajuan Tukar Shift</h3>
+        <button type="button" onclick="loadEmpShiftChangeRequests()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+      </div>
+      <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase text-[11px]">
+            <tr><th class="p-2.5">Tanggal</th><th class="p-2.5">Perubahan</th><th class="p-2.5">Alasan / Catatan PIC</th><th class="p-2.5 text-center">Status</th></tr>
+          </thead>
+          <tbody id="emp-shc-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="4" class="p-5 text-center text-slate-400">Belum ada pengajuan tukar shift.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
 <script>
 // ==============================================================================
@@ -518,7 +572,7 @@
       empCloseMobileCameraModal();
     }
 
-    ['absen', 'riwayat', 'lembur'].forEach(k => {
+    ['absen', 'riwayat', 'lembur', 'tukar'].forEach(k => {
       const panel = document.getElementById(`emp-subtab-pres-${k}`);
       const btn = document.getElementById(`emp-tab-pres-${k}`);
       const active = k === tab;
@@ -544,6 +598,9 @@
           empRenderPresensiMap();
         }
       }, 200);
+    }
+    if (tab === 'tukar' && typeof loadEmpShiftChangeRequests === 'function') {
+      loadEmpShiftChangeRequests();
     }
   };
 
@@ -2049,4 +2106,82 @@
     );
   };
 })();
+
+  function loadEmpShiftChangeRequests() {
+    if (!window.DB || !window.DB.companyId || typeof google === 'undefined' || !google.script || !google.script.run) return;
+    if (document.getElementById('emp-shc-date') && !document.getElementById('emp-shc-date').value) {
+      document.getElementById('emp-shc-date').value = new Date().toISOString().slice(0, 10);
+    }
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (!res || !res.success) return;
+        const sList = res.shiftsList || [];
+        const sOpts = sList.map(s => `<option value="${s.id}">${s.name || s.id} (${s.start}-${s.end})</option>`).join('');
+        if (document.getElementById('emp-shc-from')) document.getElementById('emp-shc-from').innerHTML = '<option value="OFF">OFF / Libur</option>' + sOpts;
+        if (document.getElementById('emp-shc-to')) document.getElementById('emp-shc-to').innerHTML = sOpts;
+        const me = String((window.DB.currentUser && window.DB.currentUser.username) || '').toLowerCase();
+        const peers = (res.siteUsers || []).filter(u => String(u.username || '').toLowerCase() !== me && u.role === 'KARYAWAN');
+        if (document.getElementById('emp-shc-replace')) {
+          document.getElementById('emp-shc-replace').innerHTML = '<option value="">- Tanpa Rekan Pengganti -</option>' +
+            peers.map(u => `<option value="${u.username}" data-name="${u.name || u.username}">${u.name || u.username} (${u.shiftId || '-'})</option>`).join('');
+        }
+        const tb = document.getElementById('emp-shc-tbody');
+        if (!tb) return;
+        const rows = res.requests || [];
+        if (!rows.length) {
+          tb.innerHTML = '<tr><td colspan="4" class="p-5 text-center text-slate-400">Belum ada pengajuan tukar shift.</td></tr>';
+          return;
+        }
+        const cls = {
+          PENDING: 'bg-amber-100 text-amber-800',
+          APPROVED: 'bg-emerald-100 text-emerald-700',
+          REJECTED: 'bg-rose-100 text-rose-700'
+        };
+        tb.innerHTML = rows.map(r => `
+          <tr>
+            <td class="p-2.5 font-mono font-bold">${r.date}</td>
+            <td class="p-2.5"><b>${r.fromShift || '-'} → ${r.toShift}</b>${r.replaceName ? `<br><span class="text-[11px] text-slate-500">Pengganti: ${r.replaceName}</span>` : ''}</td>
+            <td class="p-2.5">${r.reason}${r.decisionNote ? `<br><span class="text-[11px] text-emerald-700"><b>PIC:</b> ${r.decisionNote}</span>` : ''}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cls[r.status] || cls.PENDING}">${r.status}</span></td>
+          </tr>
+        `).join('');
+      })
+      .getShiftChangeRequests(window.DB.companyId, 'KARYAWAN', window.DB.currentUser.username, window.DB.currentUser.projectId || '');
+  }
+
+  function handleEmpSubmitShiftChange(e) {
+    e.preventDefault();
+    const selR = document.getElementById('emp-shc-replace');
+    const optR = selR && selR.options[selR.selectedIndex];
+    const btn = document.getElementById('btn-emp-shc-submit');
+    btn.disabled = true; btn.innerText = 'Mengirim...';
+    google.script.run
+      .withSuccessHandler((res) => {
+        btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim ke PIC Site';
+        if (res && res.success) {
+          AppNotify.toast('Terkirim', res.message, 'success');
+          document.getElementById('emp-shc-reason').value = '';
+          loadEmpShiftChangeRequests();
+        } else AppNotify.toast('Gagal', res?.message || 'Tidak dapat mengirim.', 'error');
+      })
+      .withFailureHandler((err) => {
+        btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim ke PIC Site';
+        AppNotify.toast('Error', String(err), 'error');
+      })
+      .submitShiftChangeRequest({
+        companyId: window.DB.companyId,
+        projectId: window.DB.currentUser.projectId || 'PRJ-OFFICE',
+        date: document.getElementById('emp-shc-date').value,
+        requesterUser: window.DB.currentUser.username,
+        requesterName: window.DB.currentUser.name,
+        fromShift: document.getElementById('emp-shc-from').value,
+        toShift: document.getElementById('emp-shc-to').value,
+        replaceUser: selR ? selR.value : '',
+        replaceName: (selR && selR.value && optR) ? (optR.getAttribute('data-name') || selR.value) : '',
+        reason: document.getElementById('emp-shc-reason').value.trim(),
+        isDirectPic: false,
+        actorRole: 'KARYAWAN',
+        actorName: window.DB.currentUser.name
+      });
+  }
 </script>

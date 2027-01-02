@@ -99,6 +99,9 @@
       <button type="button" onclick="switchOwnerPresensiSubTab('lembur')" id="owner-tab-lembur" class="flex-1 min-w-fit px-3.5 py-2 rounded-xl font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap">
         <i class="fa-solid fa-business-time mr-1.5"></i> Lembur &amp; Approval
       </button>
+      <button type="button" onclick="switchOwnerPresensiSubTab('tukar')" id="owner-tab-tukar" class="flex-1 min-w-fit px-3.5 py-2 rounded-xl font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap">
+        <i class="fa-solid fa-right-left mr-1.5"></i> Tukar Shift
+      </button>
     </div>
 
     <!-- SUB-TAB 1: DETAIL LOG KEHADIRAN -->
@@ -111,7 +114,10 @@
               <h3 id="pres-riwayat-heading" class="text-base font-extrabold text-slate-900 dark:text-white">Detail Log Kehadiran Harian & Bukti Foto</h3>
               <p class="text-xs text-slate-500 dark:text-slate-400">Sumber: <code>2_DB_Presensi_GPS</code> &rarr; tab <code>Attendance_Logs</code> (klik thumbnail foto untuk preview pop-up).</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openManualAttModal()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-xs" title="Input/Edit Absensi Manual (Non-Sistem)">
+                <i class="fa-solid fa-user-pen"></i> + Koreksi Absen Manual
+              </button>
               <span id="pres-active-period-chip" class="hidden px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-mono font-bold"></span>
               <span id="pres-log-count-badge" class="px-3 py-1.5 rounded-xl bg-office-soft text-office-accent text-xs font-extrabold">0 Log</span>
             </div>
@@ -408,6 +414,150 @@
     </div>
   </div>
 
+</div>
+
+    <!-- SUB-TAB 4 (OWNER / PIC SITE): PERMOHONAN & DIRECT SWITCH TUKAR SHIFT -->
+    <div id="owner-subtab-tukar" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-right-left text-indigo-600 mr-1.5"></i> Permohonan &amp; Switch Shift Site</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Setujui/tolak permohonan tukar shift karyawan (wajib alasan) atau lakukan switch shift langsung tanpa approval.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openPicDirectSwitchModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <i class="fa-solid fa-arrows-rotate"></i> + Switch Shift Langsung
+            </button>
+            <button type="button" onclick="loadOwnerShiftChangeRequests()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-rotate mr-1"></i> Muat Ulang
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[780px]">
+            <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase">
+              <tr>
+                <th class="p-3">Tgl &amp; Tipe</th>
+                <th class="p-3">Pemohon &amp; Perubahan Shift</th>
+                <th class="p-3">Rekan Pengganti</th>
+                <th class="p-3">Alasan &amp; Catatan PIC</th>
+                <th class="p-3 text-center">Status</th>
+                <th class="p-3 text-right">Aksi PIC</th>
+              </tr>
+            </thead>
+            <tbody id="owner-shc-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr><td colspan="6" class="p-6 text-center text-slate-400">Buka tab ini untuk memuat daftar tukar shift.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+<!-- MODAL KOREKSI ABSENSI MANUAL (NON-SISTEM) UNTUK PIC SITE / ADMIN / HRD -->
+<div id="modal-manual-att-edit" class="hidden fixed inset-0 z-[96] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-700 w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 py-4 bg-gradient-to-r from-amber-600 to-slate-900 text-white flex items-center justify-between shrink-0">
+      <div>
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200">Audit Non-Sistem</span>
+        <h3 class="text-base font-extrabold">Koreksi / Input Absensi Manual</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('modal-manual-att-edit').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form onsubmit="handleSubmitManualAtt(event)" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm">
+      <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
+        <b>Peringatan:</b> Setiap koreksi manual otomatis mencatat nama PIC, lokasi teks, alasan, dan waktu perubahan di kolom catatan log absensi.
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Karyawan *</label>
+        <select id="man-att-user" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-semibold"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Tanggal *</label>
+          <input type="date" id="man-att-date" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Shift</label>
+          <select id="man-att-shift" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-semibold"></select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Jam Masuk (IN)</label>
+          <input type="time" id="man-att-in" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Jam Pulang (OUT)</label>
+          <input type="time" id="man-att-out" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Lokasi / Pos (Teks)</label>
+          <input type="text" id="man-att-loc" placeholder="Mis. Pos Utama / Lobby" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Status</label>
+          <select id="man-att-status" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold">
+            <option value="HADIR_MANUAL">HADIR_MANUAL</option>
+            <option value="TERLAMBAT">TERLAMBAT</option>
+            <option value="HADIR">HADIR</option>
+            <option value="IZIN">IZIN</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Alasan Koreksi Manual (Wajib) *</label>
+        <textarea id="man-att-reason" required rows="2" placeholder="Mis. Lupa absen masuk karena baterai HP habis di pos jaga" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modal-manual-att-edit').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">Batal</button>
+        <button type="submit" id="btn-submit-man-att" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold cursor-pointer">Simpan Absen Manual</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL DIRECT SWITCH SHIFT OLEH PIC (TANPA APPROVAL) -->
+<div id="modal-pic-direct-switch" class="hidden fixed inset-0 z-[96] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-300 dark:border-indigo-700 w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 py-4 bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex items-center justify-between shrink-0">
+      <h3 class="text-base font-extrabold">Switch / Ganti Shift Langsung (PIC)</h3>
+      <button type="button" onclick="document.getElementById('modal-pic-direct-switch').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form onsubmit="handleSubmitPicDirectSwitch(event)" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm">
+      <div>
+        <label class="block font-bold mb-1">Tanggal Berlaku *</label>
+        <input type="date" id="pic-sw-date" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-mono">
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Karyawan Utama *</label>
+        <select id="pic-sw-user" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-semibold"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block font-bold mb-1">Shift Asal</label>
+          <select id="pic-sw-from" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Shift Baru *</label>
+          <select id="pic-sw-to" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold"></select>
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Rekan Tukar / Pengganti (Opsional)</label>
+        <select id="pic-sw-replace" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></select>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Keterangan / Alasan (Wajib) *</label>
+        <textarea id="pic-sw-reason" required rows="2" placeholder="Mis. Penyesuaian kebutuhan operasional site" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modal-pic-direct-switch').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">Batal</button>
+        <button type="submit" id="btn-submit-pic-sw" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">Terapkan Langsung</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
@@ -1175,7 +1325,7 @@
   }
 
   function switchOwnerPresensiSubTab(tab) {
-    ['riwayat', 'rekap', 'lembur'].forEach(k => {
+    ['riwayat', 'rekap', 'lembur', 'tukar'].forEach(k => {
       const panel = document.getElementById(`owner-subtab-${k}`);
       const btn = document.getElementById(`owner-tab-${k}`);
       const active = k === tab;
@@ -1186,6 +1336,7 @@
           : 'flex-1 min-w-fit px-3.5 py-2 rounded-xl font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap';
       }
     });
+    if (tab === 'tukar') loadOwnerShiftChangeRequests();
   }
 
   function populateProjectDropdownOptions(selectId) {
@@ -2062,5 +2213,196 @@
       })
       .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
       .updateOvertimeApproval(window.DB.companyId, otId, decision, window.DB.currentUser.name);
+  }
+
+  // ============================================================================
+  // PIC SITE: KOREKSI ABSEN MANUAL & TUKAR / SWITCH SHIFT
+  // ============================================================================
+  let ownerShiftChangeCache_ = { requests: [], siteUsers: [], shiftsList: [] };
+
+  function fillPicUserAndShiftDropdowns_(users, shifts) {
+    const uList = Array.isArray(users) && users.length ? users : (window.DB.users || []).filter(u => {
+      const rl = String((window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+      if (rl === 'CLIENT_SITE') return u.projectId === window.DB.currentUser.projectId;
+      return u.role !== 'DEVELOPER';
+    });
+    const sList = Array.isArray(shifts) && shifts.length ? shifts : (window.DB.shifts || [{ id: 'SH-01', name: 'Shift 1' }, { id: 'SH-02', name: 'Shift 2' }, { id: 'SH-03', name: 'Shift 3' }]);
+    const uOpts = uList.map(u => `<option value="${u.username}" data-name="${u.name || u.username}" data-prj="${u.projectId || ''}">${u.name || u.username} (${u.username})</option>`).join('');
+    const sOpts = sList.map(s => `<option value="${s.id}">${s.name || s.id}${s.start ? ' (' + s.start + '-' + s.end + ')' : ''}</option>`).join('');
+    if (document.getElementById('man-att-user')) document.getElementById('man-att-user').innerHTML = uOpts || '<option value="">Tidak ada karyawan</option>';
+    if (document.getElementById('man-att-shift')) document.getElementById('man-att-shift').innerHTML = sOpts + '<option value="OFF">OFF / Libur</option>';
+    if (document.getElementById('pic-sw-user')) document.getElementById('pic-sw-user').innerHTML = uOpts || '<option value="">Tidak ada karyawan</option>';
+    if (document.getElementById('pic-sw-replace')) document.getElementById('pic-sw-replace').innerHTML = '<option value="">- Tanpa Tukar Rekan -</option>' + uOpts;
+    if (document.getElementById('pic-sw-from')) document.getElementById('pic-sw-from').innerHTML = '<option value="OFF">OFF / Libur</option>' + sOpts;
+    if (document.getElementById('pic-sw-to')) document.getElementById('pic-sw-to').innerHTML = sOpts + '<option value="OFF">OFF / Libur</option>';
+  }
+
+  function openManualAttModal() {
+    fillPicUserAndShiftDropdowns_(ownerShiftChangeCache_.siteUsers, ownerShiftChangeCache_.shiftsList);
+    if (document.getElementById('man-att-date')) document.getElementById('man-att-date').value = new Date().toISOString().slice(0, 10);
+    if (document.getElementById('man-att-in')) document.getElementById('man-att-in').value = '';
+    if (document.getElementById('man-att-out')) document.getElementById('man-att-out').value = '';
+    if (document.getElementById('man-att-loc')) document.getElementById('man-att-loc').value = '';
+    if (document.getElementById('man-att-reason')) document.getElementById('man-att-reason').value = '';
+    document.getElementById('modal-manual-att-edit').classList.remove('hidden');
+  }
+
+  function handleSubmitManualAtt(e) {
+    e.preventDefault();
+    const selU = document.getElementById('man-att-user');
+    const opt = selU.options[selU.selectedIndex];
+    const targetUsername = selU.value;
+    const targetName = opt ? (opt.getAttribute('data-name') || targetUsername) : targetUsername;
+    const targetProjectId = opt ? (opt.getAttribute('data-prj') || '') : '';
+    const reason = document.getElementById('man-att-reason').value.trim();
+    const dateVal = document.getElementById('man-att-date').value;
+    if (!targetUsername || !dateVal || !reason) return;
+    if (!confirm(`Apakah Anda yakin melakukan absensi non-sistem / manual atas nama ${targetName} (${dateVal})?
+
+Alasan: ${reason}`)) return;
+
+    const btn = document.getElementById('btn-submit-man-att');
+    btn.disabled = true; btn.innerText = 'Menyimpan...';
+    google.script.run
+      .withSuccessHandler((res) => {
+        btn.disabled = false; btn.innerText = 'Simpan Absen Manual';
+        if (res && res.success) {
+          AppNotify.toast('Tersimpan', res.message, 'success');
+          document.getElementById('modal-manual-att-edit').classList.add('hidden');
+          initPresensiModule(true);
+        } else {
+          AppNotify.toast('Gagal', res?.message || 'Tidak dapat menyimpan koreksi.', 'error');
+        }
+      })
+      .withFailureHandler((err) => {
+        btn.disabled = false; btn.innerText = 'Simpan Absen Manual';
+        AppNotify.toast('Error', String(err), 'error');
+      })
+      .manualEditAttendanceLog({
+        companyId: window.DB.companyId,
+        actorRole: window.DB.currentUser.role,
+        actorName: window.DB.currentUser.name,
+        actorProjectId: window.DB.currentUser.projectId || '',
+        targetUsername, targetName, targetProjectId,
+        date: dateVal,
+        shiftId: document.getElementById('man-att-shift').value,
+        clockIn: document.getElementById('man-att-in').value,
+        clockOut: document.getElementById('man-att-out').value,
+        manualLocation: document.getElementById('man-att-loc').value.trim(),
+        status: document.getElementById('man-att-status').value,
+        reason
+      });
+  }
+
+  function loadOwnerShiftChangeRequests() {
+    if (!AppCore.isGAS) return;
+    const tb = document.getElementById('owner-shc-tbody');
+    if (tb) tb.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Memuat data tukar shift...</td></tr>';
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.success) {
+          ownerShiftChangeCache_ = res;
+          fillPicUserAndShiftDropdowns_(res.siteUsers, res.shiftsList);
+          const list = res.requests || [];
+          if (!list.length) {
+            tb.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada permohonan tukar shift.</td></tr>';
+            return;
+          }
+          const badgeCls = {
+            PENDING: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300',
+            APPROVED: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
+            REJECTED: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+          };
+          tb.innerHTML = list.map(r => `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 align-top text-xs">
+              <td class="p-3 font-mono whitespace-nowrap">
+                <b class="block text-slate-900 dark:text-white">${r.date}</b>
+                <span class="text-[10px] font-extrabold ${r.type === 'DIRECT_PIC' ? 'text-indigo-600' : 'text-slate-400'}">${r.type === 'DIRECT_PIC' ? 'SWITCH PIC' : 'PERMOHONAN'}</span>
+              </td>
+              <td class="p-3">
+                <b class="text-slate-900 dark:text-white block">${r.requesterName}</b>
+                <span class="font-mono text-indigo-700 dark:text-indigo-300 font-bold">${r.fromShift || '-'} → ${r.toShift}</span>
+              </td>
+              <td class="p-3">${r.replaceName ? `<b>${r.replaceName}</b>` : '<span class="text-slate-400">-</span>'}</td>
+              <td class="p-3 max-w-[260px]">
+                <span class="block text-slate-700 dark:text-slate-200">${r.reason}</span>
+                ${r.decisionNote ? `<span class="block text-[11px] text-emerald-700 dark:text-emerald-400 mt-1"><b>Catatan (${r.decidedBy}):</b> ${r.decisionNote}</span>` : ''}
+              </td>
+              <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls[r.status] || badgeCls.PENDING}">${r.status}</span></td>
+              <td class="p-3 text-right whitespace-nowrap">
+                ${r.status === 'PENDING' ? `
+                  <button type="button" onclick="handleDecideShiftChange('${r.reqId}', 'APPROVED')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer mr-1">Approve</button>
+                  <button type="button" onclick="handleDecideShiftChange('${r.reqId}', 'REJECTED')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Reject</button>
+                ` : '<span class="text-slate-400 text-[11px]">Selesai</span>'}
+              </td>
+            </tr>
+          `).join('');
+        }
+      })
+      .getShiftChangeRequests(window.DB.companyId, window.DB.currentUser.role, window.DB.currentUser.username, window.DB.currentUser.projectId || '');
+  }
+
+  function handleDecideShiftChange(reqId, decision) {
+    const note = prompt(`Masukkan alasan / catatan untuk ${decision} permohonan ${reqId} (wajib):`);
+    if (!note || !note.trim()) return;
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.success) { AppNotify.toast('Berhasil', res.message, 'success'); loadOwnerShiftChangeRequests(); }
+        else AppNotify.toast('Gagal', res?.message || 'Tidak dapat memproses.', 'error');
+      })
+      .withFailureHandler((err) => AppNotify.toast('Error', String(err), 'error'))
+      .decideShiftChangeRequest({
+        companyId: window.DB.companyId,
+        reqId, decision,
+        decisionNote: note.trim(),
+        actorRole: window.DB.currentUser.role,
+        actorName: window.DB.currentUser.name,
+        actorProjectId: window.DB.currentUser.projectId || ''
+      });
+  }
+
+  function openPicDirectSwitchModal() {
+    fillPicUserAndShiftDropdowns_(ownerShiftChangeCache_.siteUsers, ownerShiftChangeCache_.shiftsList);
+    if (document.getElementById('pic-sw-date')) document.getElementById('pic-sw-date').value = new Date().toISOString().slice(0, 10);
+    if (document.getElementById('pic-sw-reason')) document.getElementById('pic-sw-reason').value = '';
+    document.getElementById('modal-pic-direct-switch').classList.remove('hidden');
+  }
+
+  function handleSubmitPicDirectSwitch(e) {
+    e.preventDefault();
+    const selU = document.getElementById('pic-sw-user');
+    const optU = selU.options[selU.selectedIndex];
+    const selR = document.getElementById('pic-sw-replace');
+    const optR = selR.options[selR.selectedIndex];
+    const btn = document.getElementById('btn-submit-pic-sw');
+    btn.disabled = true; btn.innerText = 'Menyimpan...';
+    google.script.run
+      .withSuccessHandler((res) => {
+        btn.disabled = false; btn.innerText = 'Terapkan Langsung';
+        if (res && res.success) {
+          AppNotify.toast('Switch Shift Berhasil', res.message, 'success');
+          document.getElementById('modal-pic-direct-switch').classList.add('hidden');
+          loadOwnerShiftChangeRequests();
+        } else AppNotify.toast('Gagal', res?.message || 'Tidak dapat menyimpan.', 'error');
+      })
+      .withFailureHandler((err) => {
+        btn.disabled = false; btn.innerText = 'Terapkan Langsung';
+        AppNotify.toast('Error', String(err), 'error');
+      })
+      .submitShiftChangeRequest({
+        companyId: window.DB.companyId,
+        projectId: (optU && optU.getAttribute('data-prj')) || window.DB.currentUser.projectId || 'PRJ-OFFICE',
+        date: document.getElementById('pic-sw-date').value,
+        requesterUser: selU.value,
+        requesterName: (optU && optU.getAttribute('data-name')) || selU.value,
+        fromShift: document.getElementById('pic-sw-from').value,
+        toShift: document.getElementById('pic-sw-to').value,
+        replaceUser: selR.value,
+        replaceName: selR.value && optR ? (optR.getAttribute('data-name') || selR.value) : '',
+        reason: document.getElementById('pic-sw-reason').value.trim(),
+        isDirectPic: true,
+        actorRole: window.DB.currentUser.role,
+        actorName: window.DB.currentUser.name
+      });
   }
 </script>
