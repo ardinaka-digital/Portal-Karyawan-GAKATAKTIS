@@ -82,8 +82,9 @@
         <b id="kpi-pres-late" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono mt-0.5 block">0</b>
       </div>
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
-        <span class="text-xs text-slate-400 font-semibold block">Total Lembur Log</span>
-        <b id="kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-sky-600 dark:text-sky-400 font-mono mt-0.5 block">0 mnt</b>
+        <span class="text-xs text-slate-400 font-semibold block">Lembur Approved</span>
+        <b id="kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">0 mnt</b>
+        <span id="kpi-pres-ot-sub" class="text-[11px] font-mono text-slate-400 block mt-0.5">Log otomatis: 0 mnt</span>
       </div>
     </div>
 
@@ -1480,21 +1481,41 @@
     const kpiOntime = document.getElementById('kpi-pres-ontime');
     const kpiLate = document.getElementById('kpi-pres-late');
     const kpiOt = document.getElementById('kpi-pres-otmin');
+    const kpiOtSub = document.getElementById('kpi-pres-ot-sub');
 
     let cntOnTime = 0;
     let cntLate = 0;
     let totalOt = 0;
     for (let i = 0; i < logs.length; i++) {
       const item = logs[i];
-      if (String(item.status || '').toUpperCase() === 'HADIR') cntOnTime++;
+      const stUp = String(item.status || '').toUpperCase();
+      if (stUp === 'HADIR' || (stUp.indexOf('ABSEN_OFF') !== -1 && (Number(item.lateMin) || 0) === 0)) cntOnTime++;
       else cntLate++;
       totalOt += Number(item.overtimeMin) || 0;
     }
 
+    const activeSiteForOt = st.selectedSiteFilter || 'ALL';
+    const monthFilterOt = document.getElementById('filter-pres-month')?.value || '';
+    const dateFilterOt = document.getElementById('filter-pres-date')?.value || '';
+    let approvedOtMin = 0;
+    let pendingOtCount = 0;
+    (st.overtimeLogs || []).forEach(o => {
+      if (activeSiteForOt !== 'ALL' && (o.projectId || 'PRJ-OFFICE') !== activeSiteForOt) return;
+      if (monthFilterOt && !String(o.date || '').startsWith(monthFilterOt)) return;
+      if (dateFilterOt && String(o.date || '') !== dateFilterOt) return;
+      const oSt = String(o.status || '').toUpperCase().trim();
+      if (oSt === 'APPROVED' || oSt === 'DISETUJUI') {
+        approvedOtMin += Number(o.durationMin) || 0;
+      } else if (oSt === 'PENDING') {
+        pendingOtCount++;
+      }
+    });
+
     if (kpiTotal) kpiTotal.innerText = String(logs.length);
     if (kpiOntime) kpiOntime.innerText = String(cntOnTime);
     if (kpiLate) kpiLate.innerText = String(cntLate);
-    if (kpiOt) kpiOt.innerText = `${totalOt} mnt`;
+    if (kpiOt) kpiOt.innerText = approvedOtMin > 0 ? `${approvedOtMin} mnt (${(approvedOtMin / 60).toFixed(1)} j)` : '0 mnt';
+    if (kpiOtSub) kpiOtSub.innerText = `Log otomatis: ${totalOt} mnt${pendingOtCount > 0 ? ` • ${pendingOtCount} pending` : ''}`;
 
     if (logs.length === 0) {
       if (scrollInfo) scrollInfo.innerText = `Menampilkan 0 dari ${allTotal} catatan presensi`;
@@ -1614,14 +1635,15 @@
           lateDays: 0,
           totalLateMin: 0,
           earlyOutDays: 0,
-          totalOvertimeMin: 0
+          totalOvertimeMin: 0,
+          approvedOvertimeMin: 0
         };
       }
 
       const acc = byUserMap[key];
       acc.totalDays += 1;
       const stUpper = String(l.status || 'HADIR').toUpperCase();
-      if (stUpper === 'HADIR') {
+      if (stUpper === 'HADIR' || (stUpper.indexOf('ABSEN_OFF') !== -1 && (Number(l.lateMin) || 0) === 0)) {
         acc.onTimeDays += 1;
       }
       if (stUpper.indexOf('TERLAMBAT') !== -1 || Number(l.lateMin) > 0) {
@@ -1634,13 +1656,41 @@
       acc.totalOvertimeMin += Number(l.overtimeMin) || 0;
     });
 
+    (st.overtimeLogs || []).forEach(o => {
+      const oSt = String(o.status || '').toUpperCase().trim();
+      if (oSt !== 'APPROVED' && oSt !== 'DISETUJUI') return;
+      if (monthFilter && !String(o.date || '').startsWith(monthFilter)) return;
+      if (dateFilter && String(o.date || '') !== dateFilter) return;
+
+      const pid = o.projectId || 'PRJ-OFFICE';
+      const key = `${String(o.username || o.fullName || 'unknown').toLowerCase()}::${pid}`;
+      if (!byUserMap[key]) {
+        byUserMap[key] = {
+          username: o.username,
+          fullName: o.fullName || o.username,
+          jabatan: o.jabatan || '-',
+          workType: o.workType || 'REGULER',
+          projectId: pid,
+          projectName: o.projectName || 'Kantor Pusat (PRJ-OFFICE)',
+          totalDays: 0,
+          onTimeDays: 0,
+          lateDays: 0,
+          totalLateMin: 0,
+          earlyOutDays: 0,
+          totalOvertimeMin: 0,
+          approvedOvertimeMin: 0
+        };
+      }
+      byUserMap[key].approvedOvertimeMin += Number(o.durationMin) || 0;
+    });
+
     const allRecaps = Object.values(byUserMap);
     const filteredRecaps = allRecaps.filter(r => {
       if (recapWt !== 'ALL' && r.workType !== recapWt) return false;
       if (recapPrj !== 'ALL' && r.projectId !== recapPrj) return false;
       if (recapFlag === 'LATE' && r.lateDays === 0) return false;
       if (recapFlag === 'EARLY' && r.earlyOutDays === 0) return false;
-      if (recapFlag === 'OT' && r.totalOvertimeMin === 0) return false;
+      if (recapFlag === 'OT' && r.approvedOvertimeMin === 0 && r.totalOvertimeMin === 0) return false;
       if (recapSearch) {
         const hay = `${r.fullName} ${r.username} ${r.jabatan} ${r.projectName} ${r.projectId}`.toLowerCase();
         if (!hay.includes(recapSearch)) return false;
@@ -1686,8 +1736,9 @@
               ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-bold">${r.earlyOutDays}x</span>`
               : `<span class="text-slate-400">0x</span>`}
           </td>
-          <td class="p-3 text-right font-mono font-bold ${r.totalOvertimeMin > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">
-            ${r.totalOvertimeMin} mnt
+          <td class="p-3 text-right font-mono text-xs whitespace-nowrap">
+            <span class="block font-extrabold ${r.approvedOvertimeMin > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${r.approvedOvertimeMin > 0 ? `${r.approvedOvertimeMin} mnt (${(r.approvedOvertimeMin / 60).toFixed(1)} j)` : '0 mnt'}</span>
+            <span class="block text-[11px] ${r.totalOvertimeMin > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">Log: ${r.totalOvertimeMin} mnt</span>
           </td>
         </tr>
       `;
@@ -1832,7 +1883,7 @@
       AppNotify.toast('Data Kosong', 'Tidak ada data rekap karyawan untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['USERNAME', 'NAMA_LENGKAP', 'JABATAN', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'TOTAL_HADIR_HARI', 'TEPAT_WAKTU_HARI', 'TERLAMBAT_KALI', 'TOTAL_TELAT_MNT', 'PULANG_AWAL_KALI', 'TOTAL_LEMBUR_MNT'];
+    const headers = ['USERNAME', 'NAMA_LENGKAP', 'JABATAN', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'TOTAL_HADIR_HARI', 'TEPAT_WAKTU_HARI', 'TERLAMBAT_KALI', 'TOTAL_TELAT_MNT', 'PULANG_AWAL_KALI', 'LEMBUR_APPROVED_MNT', 'LEMBUR_APPROVED_JAM', 'LEMBUR_LOG_OTOMATIS_MNT'];
     const dataRows = rows.map(r => [
       String(r.username || ''),
       String(r.fullName || ''),
@@ -1845,6 +1896,8 @@
       Number(r.lateDays) || 0,
       Number(r.totalLateMin) || 0,
       Number(r.earlyOutDays) || 0,
+      Number(r.approvedOvertimeMin) || 0,
+      Number(((Number(r.approvedOvertimeMin) || 0) / 60).toFixed(2)),
       Number(r.totalOvertimeMin) || 0
     ]);
     const siteTag = (st.selectedSiteFilter && st.selectedSiteFilter !== 'ALL')

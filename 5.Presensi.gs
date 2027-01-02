@@ -923,7 +923,9 @@ function loadPresensiDashboard(companyId, username, role, opts) {
           const otMeta = contextInfo.usersMetaMap[otUser.toLowerCase()] || { workType: 'REGULER', jabatan: '-' };
 
           const otDateClean = presNormalizeDateYMD_(r[1]);
-          if (rangeStartDate && otDateClean && otDateClean < rangeStartDate) continue;
+          const otStatusUpper = String(r[10] || '').trim().toUpperCase();
+          const currentMonthPrefix = todayStr.slice(0, 7);
+          if (rangeStartDate && otDateClean && otDateClean < rangeStartDate && otStatusUpper !== 'PENDING' && otDateClean.slice(0, 7) !== currentMonthPrefix) continue;
           overtimeList.push({
             otId: String(r[0]).trim(),
             date: otDateClean,

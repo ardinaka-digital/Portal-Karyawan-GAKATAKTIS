@@ -255,8 +255,9 @@
         <b id="emp-kpi-pres-late" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono mt-0.5 block">0</b>
       </div>
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
-        <span class="text-xs text-slate-400 font-semibold block">Total Lembur Log</span>
-        <b id="emp-kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-sky-600 dark:text-sky-400 font-mono mt-0.5 block">0 mnt</b>
+        <span class="text-xs text-slate-400 font-semibold block">Lembur Approved</span>
+        <b id="emp-kpi-pres-otmin" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">0 mnt</b>
+        <span id="emp-kpi-pres-ot-sub" class="text-[11px] font-mono text-slate-400 block mt-0.5">Log otomatis: 0 mnt</span>
       </div>
     </div>
 
@@ -1768,13 +1769,28 @@
     const kpiOntime = document.getElementById('emp-kpi-pres-ontime');
     const kpiLate = document.getElementById('emp-kpi-pres-late');
     const kpiOt = document.getElementById('emp-kpi-pres-otmin');
+    const kpiOtSub = document.getElementById('emp-kpi-pres-ot-sub');
 
+    const isOnTimeRow = (x) => {
+      const s = String(x.status || '').toUpperCase();
+      return s === 'HADIR' || (s.indexOf('ABSEN_OFF') !== -1 && (Number(x.lateMin) || 0) === 0);
+    };
     if (kpiTotal) kpiTotal.innerText = String(logs.length);
-    if (kpiOntime) kpiOntime.innerText = String(logs.filter(x => String(x.status || '').toUpperCase() === 'HADIR').length);
-    if (kpiLate) kpiLate.innerText = String(logs.filter(x => String(x.status || '').toUpperCase() !== 'HADIR').length);
+    if (kpiOntime) kpiOntime.innerText = String(logs.filter(isOnTimeRow).length);
+    if (kpiLate) kpiLate.innerText = String(logs.filter(x => !isOnTimeRow(x)).length);
     if (kpiOt) {
-      const totalOt = logs.reduce((acc, x) => acc + (Number(x.overtimeMin) || 0), 0);
-      kpiOt.innerText = `${totalOt} mnt`;
+      const totalOtLog = logs.reduce((acc, x) => acc + (Number(x.overtimeMin) || 0), 0);
+      let approvedOtMin = 0;
+      let pendingOtCount = 0;
+      empGetMyOvertimeLogs().forEach(o => {
+        if (monthFilter && !String(o.date || '').startsWith(monthFilter)) return;
+        if (dateFilter && String(o.date || '') !== dateFilter) return;
+        const oSt = String(o.status || '').toUpperCase().trim();
+        if (oSt === 'APPROVED' || oSt === 'DISETUJUI') approvedOtMin += Number(o.durationMin) || 0;
+        else if (oSt === 'PENDING') pendingOtCount++;
+      });
+      kpiOt.innerText = approvedOtMin > 0 ? `${approvedOtMin} mnt (${(approvedOtMin / 60).toFixed(1)} j)` : '0 mnt';
+      if (kpiOtSub) kpiOtSub.innerText = `Log otomatis: ${totalOtLog} mnt${pendingOtCount > 0 ? ` • ${pendingOtCount} pending` : ''}`;
     }
 
     if (logs.length === 0) {
