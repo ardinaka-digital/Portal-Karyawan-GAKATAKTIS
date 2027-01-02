@@ -10,8 +10,8 @@
 
 function getWebAppRecruitmentMeta(companyId) {
   try {
-    let url = String(ScriptApp.getService().getUrl() || '').trim();
-    if (url.endsWith('/dev')) url = url.slice(0, -4) + '/exec';
+    const defaultDomain = 'https://g-taktis.ardinakadigital.my.id';
+    let url = defaultDomain;
     let saved = {};
     const cid = String(companyId || '').trim();
     if (cid) {
@@ -35,8 +35,11 @@ function saveRecruitmentLinkSettings(payload) {
     }
     if (!cid) return { success: false, message: 'Company ID wajib diisi.' };
 
+    const defaultDomain = 'https://g-taktis.ardinakadigital.my.id';
     let baseUrl = String(payload.baseUrl || '').trim().split('?')[0].replace(/\/$/, '');
-    if (baseUrl.endsWith('/dev')) baseUrl = baseUrl.slice(0, -4) + '/exec';
+    if (!baseUrl || baseUrl.indexOf('script.google.com') !== -1 || baseUrl.endsWith('/dev')) {
+      baseUrl = defaultDomain;
+    }
 
     const cfg = {
       baseUrl: baseUrl,
