@@ -1844,7 +1844,7 @@
       AppNotify.toast('Data Kosong', 'Tidak ada data presensi untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['LOG_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'SHIFT', 'CLOCK_IN', 'JARAK_IN_M', 'FOTO_MASUK_URL', 'CLOCK_OUT', 'JARAK_OUT_M', 'FOTO_PULANG_URL', 'TELAT_MNT', 'LEMBUR_MNT', 'STATUS', 'CATATAN'];
+    const headers = ['LOG_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'KATEGORI', 'PROJECT_ID', 'LOKASI', 'SHIFT', 'CLOCK_IN', 'JARAK_IN_M', 'CLOCK_OUT', 'JARAK_OUT_M', 'TELAT_MNT', 'LEMBUR_MNT', 'STATUS', 'CATATAN'];
     const dataRows = rows.map(r => [
       String(r.logId || ''),
       String(r.date || ''),
@@ -1856,10 +1856,8 @@
       String(r.shiftId || ''),
       formatCleanTimeWIB(r.clockIn) || '-',
       Number(r.inDistM) || 0,
-      String(r.inPhotoUrl || ''),
       formatCleanTimeWIB(r.clockOut) || '-',
       Number(r.outDistM) || 0,
-      String(r.outPhotoUrl || ''),
       Number(r.lateMin) || 0,
       Number(r.overtimeMin) || 0,
       String(r.status || ''),
@@ -2022,7 +2020,7 @@
       AppNotify.toast('Data Kosong', 'Tidak ada data lembur untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['OT_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'PROJECT_ID', 'LOKASI', 'JAM_MULAI', 'JAM_SELESAI', 'DURASI_MNT', 'ALASAN', 'BUKTI_URL', 'STATUS', 'DISETUJUI_OLEH'];
+    const headers = ['OT_ID', 'TANGGAL', 'USERNAME', 'NAMA', 'PROJECT_ID', 'LOKASI', 'JAM_MULAI', 'JAM_SELESAI', 'DURASI_MNT', 'ALASAN', 'STATUS', 'DISETUJUI_OLEH'];
     const dataRows = rows.map(o => [
       String(o.otId || ''),
       String(o.date || ''),
@@ -2034,7 +2032,6 @@
       String(o.endTime || ''),
       Number(o.durationMin) || 0,
       String(o.reason || ''),
-      String(o.proofUrl || ''),
       String(o.status || ''),
       String(o.approvedBy || '')
     ]);
