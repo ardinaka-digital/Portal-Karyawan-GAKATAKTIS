@@ -13,7 +13,6 @@
         <div class="flex flex-wrap items-center gap-2">
           <span id="hc-mode-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold uppercase">HUMAN CAPITAL</span>
           <span id="hc-quota-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold">Kuota Cuti: - Hari</span>
-          <span id="hc-storage-pill" class="hidden px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold">Storage: - / - MB</span>
         </div>
         <h2 id="hc-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1">Manajemen Cuti, Izin, Surat Peringatan &amp; Talent Pool</h2>
         <p id="hc-main-subdesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Approval ketidakhadiran otomatis, pemantauan sanksi SP aktif, dan database kandidat terpadu.</p>
@@ -40,20 +39,23 @@
       </div>
     </div>
 
-    <!-- Top Bar Menu Sub-Tab -->
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-      <div class="flex flex-wrap flex-1 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
-        <button type="button" onclick="switchHcSubTab('cuti')" id="tab-hc-cuti" class="px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer whitespace-nowrap">
-          <i class="fa-solid fa-calendar-check mr-1.5 text-office-accent"></i> <span id="tab-hc-cuti-label">Cuti &amp; Izin</span>
+    <!-- Top Bar Menu Sub-Tab (Proporsional & Seimbang) -->
+    <div class="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div id="hc-topbar-grid" class="grid grid-cols-2 lg:grid-cols-4 flex-1 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+        <button type="button" onclick="switchHcSubTab('cuti')" id="tab-hc-cuti" class="w-full px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-calendar-check text-office-accent"></i> <span id="tab-hc-cuti-label">Cuti &amp; Izin</span>
         </button>
-        <button type="button" onclick="switchHcSubTab('sp')" id="tab-hc-sp" class="px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
-          <i class="fa-solid fa-file-circle-exclamation mr-1.5 text-rose-500"></i> <span id="tab-hc-sp-label">Surat Peringatan (SP)</span>
+        <button type="button" onclick="switchHcSubTab('sp')" id="tab-hc-sp" class="w-full px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-file-circle-exclamation text-rose-500"></i> <span id="tab-hc-sp-label">Surat Peringatan (SP)</span>
         </button>
-        <button type="button" onclick="switchHcSubTab('talent')" id="tab-hc-talent" class="hidden px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer whitespace-nowrap">
-          <i class="fa-solid fa-user-tie mr-1.5 text-teal-600"></i> Talent Pool &amp; Rekrutmen
+        <button type="button" onclick="switchHcSubTab('talent')" id="tab-hc-talent" class="hidden w-full px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-user-tie text-teal-600"></i> <span>Talent Pool</span>
+        </button>
+        <button type="button" onclick="switchHcSubTab('database')" id="tab-hc-database" class="hidden w-full px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-address-card text-indigo-600"></i> <span>Database Karyawan</span>
         </button>
       </div>
-      <button type="button" onclick="initHumanCapitalModule()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0" title="Refresh Data Human Capital">
+      <button type="button" onclick="initHumanCapitalModule()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer shrink-0 transition" title="Refresh Data Human Capital">
         <i class="fa-solid fa-rotate"></i>
       </button>
     </div>
@@ -442,6 +444,77 @@
 
 </div>
 
+
+  <!-- ============================================================================ -->
+  <!-- SUB-TAB 4: DATABASE KARYAWAN (KHUSUS AKUN INDUK — TERINTEGRASI)              -->
+  <!-- ============================================================================ -->
+  <div id="subtab-hc-database" class="hidden space-y-4" style="display:none">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-[11px] font-bold uppercase text-slate-400 block">Total Karyawan</span>
+        <b id="hc-db-kpi-total" class="text-xl font-extrabold font-mono text-slate-900 dark:text-white">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-[11px] font-bold uppercase text-emerald-600 block">Database Lengkap</span>
+        <b id="hc-db-kpi-complete" class="text-xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-[11px] font-bold uppercase text-amber-600 block">Perlu Dilengkapi</span>
+        <b id="hc-db-kpi-incomplete" class="text-xl font-extrabold font-mono text-amber-600 dark:text-amber-400">0</b>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
+        <span class="text-[11px] font-bold uppercase text-indigo-600 block">Kontrak Terupload</span>
+        <b id="hc-db-kpi-contract" class="text-xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400">0</b>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fa-solid fa-address-card text-indigo-600"></i> Database Karyawan Terdaftar
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis tersinkron dari daftar pekerja aktif &amp; kandidat yang diangkat dari Talent Pool. Unggah KTP &amp; kontrak PDF/gambar (maks. 5 MB, kompres otomatis).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400"></i>
+            <input type="text" id="filter-hc-db-search" oninput="renderHcEmpDatabaseTable()" placeholder="Cari nama, NIK, HP..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-44 sm:w-52">
+          </div>
+          <select id="filter-hc-db-project" onchange="renderHcEmpDatabaseTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Site</option>
+          </select>
+          <select id="filter-hc-db-complete" onchange="renderHcEmpDatabaseTable()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+            <option value="ALL">Semua Status Data</option>
+            <option value="INCOMPLETE">Belum Lengkap</option>
+            <option value="COMPLETE">Lengkap</option>
+          </select>
+          <button type="button" onclick="switchHcSubTab('talent')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs">
+            <i class="fa-solid fa-user-plus"></i> Ambil dari Talent Pool
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto overflow-y-auto max-h-[460px] border border-slate-200 dark:border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-xs uppercase">
+            <tr>
+              <th class="p-3 whitespace-nowrap">Karyawan</th>
+              <th class="p-3 whitespace-nowrap">Site, Jabatan &amp; Tgl Masuk</th>
+              <th class="p-3 whitespace-nowrap">NIK KTP &amp; No. HP</th>
+              <th class="p-3 whitespace-nowrap">Dokumen &amp; Kontrak</th>
+              <th class="p-3 text-center whitespace-nowrap">Kelengkapan</th>
+              <th class="p-3 text-right whitespace-nowrap">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="hc-emp-db-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr><td colspan="6" class="p-6 text-center text-slate-400">Memuat database karyawan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
 <!-- MODAL UPLOAD / LENGKAPI BERKAS KANDIDAT (FOTO & PDF/RAR) -->
 <div id="modal-tp-upload-files" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
   <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -569,6 +642,207 @@
   </div>
 </div>
 
+
+<!-- MODAL EDIT DATABASE KARYAWAN (IDENTITAS, KEPEGAWAIAN, KONTAK & DOKUMEN MAKS 5 MB) -->
+<div id="modal-emp-db-edit" class="hidden fixed inset-0 z-[96] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 py-4 bg-gradient-to-r from-indigo-900 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+      <div>
+        <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold uppercase tracking-wider">Database Karyawan Induk</span>
+        <h3 id="emp-db-modal-title" class="text-base sm:text-lg font-extrabold mt-0.5">Edit Identitas &amp; Dokumen</h3>
+        <p id="emp-db-modal-sub" class="text-xs text-slate-300 font-mono">-</p>
+      </div>
+      <button type="button" onclick="closeEmpDatabaseModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Tab Section Inside Modal -->
+    <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs shrink-0">
+      <button type="button" onclick="switchEmpDbModalTab('pribadi')" id="empdb-tab-pribadi" class="px-2.5 py-1.5 rounded-lg font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs cursor-pointer">1. Identitas Pribadi</button>
+      <button type="button" onclick="switchEmpDbModalTab('kerja')" id="empdb-tab-kerja" class="px-2.5 py-1.5 rounded-lg font-bold text-slate-600 dark:text-slate-400 cursor-pointer">2. Kepegawaian</button>
+      <button type="button" onclick="switchEmpDbModalTab('kontak')" id="empdb-tab-kontak" class="px-2.5 py-1.5 rounded-lg font-bold text-slate-600 dark:text-slate-400 cursor-pointer">3. Kontak &amp; Bank</button>
+      <button type="button" onclick="switchEmpDbModalTab('dokumen')" id="empdb-tab-dokumen" class="px-2.5 py-1.5 rounded-lg font-bold text-slate-600 dark:text-slate-400 cursor-pointer">4. Dokumen (≤5 MB)</button>
+    </div>
+
+    <form id="form-emp-db-edit" onsubmit="handleSaveEmpDatabase(event)" class="p-5 overflow-y-auto flex-1 space-y-4 text-xs sm:text-sm">
+      <input type="hidden" id="empdb-username">
+      <input type="hidden" id="empdb-project-id">
+      <input type="hidden" id="empdb-full-name">
+
+      <!-- Tab 1: Identitas Pribadi -->
+      <div id="empdb-panel-pribadi" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold mb-1">NIK (No. KTP)</label>
+          <input type="text" id="empdb-nik" maxlength="20" placeholder="16 digit NIK KTP" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">NPWP</label>
+          <input type="text" id="empdb-npwp" placeholder="Opsional" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">No. BPJS Kesehatan</label>
+          <input type="text" id="empdb-bpjs-kes" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">No. BPJS Ketenagakerjaan</label>
+          <input type="text" id="empdb-bpjs-tk" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Tempat Lahir</label>
+          <input type="text" id="empdb-pob" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Tanggal Lahir</label>
+          <input type="date" id="empdb-dob" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Jenis Kelamin</label>
+          <select id="empdb-gender" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+            <option value="">- Pilih -</option>
+            <option value="Laki-Laki">Laki-Laki</option>
+            <option value="Perempuan">Perempuan</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Agama</label>
+          <select id="empdb-religion" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+            <option value="">- Pilih -</option>
+            <option value="Islam">Islam</option>
+            <option value="Kristen">Kristen</option>
+            <option value="Katolik">Katolik</option>
+            <option value="Hindu">Hindu</option>
+            <option value="Buddha">Buddha</option>
+            <option value="Konghucu">Konghucu</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Status Pernikahan</label>
+          <select id="empdb-marital" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+            <option value="">- Pilih -</option>
+            <option value="Belum Menikah">Belum Menikah</option>
+            <option value="Menikah">Menikah</option>
+            <option value="Cerai">Cerai</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Pendidikan Terakhir</label>
+          <input type="text" id="empdb-edu" placeholder="Contoh: SMA/SMK, D3, S1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+      </div>
+
+      <!-- Tab 2: Kepegawaian -->
+      <div id="empdb-panel-kerja" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3" style="display:none">
+        <div>
+          <label class="block font-bold mb-1">Tanggal Masuk Kerja</label>
+          <input type="date" id="empdb-join-date" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Status / Tipe Kontrak</label>
+          <select id="empdb-contract-type" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+            <option value="">- Pilih -</option>
+            <option value="PKWT">PKWT (Kontrak)</option>
+            <option value="PKWTT">PKWTT (Tetap)</option>
+            <option value="HARIAN">Harian Lepas</option>
+            <option value="MAGANG">Magang / Probation</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Tanggal Berakhir Kontrak</label>
+          <input type="date" id="empdb-contract-end" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold mb-1">Catatan HR / Riwayat Penempatan</label>
+          <textarea id="empdb-notes" rows="3" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800"></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 3: Kontak & Bank -->
+      <div id="empdb-panel-kontak" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3" style="display:none">
+        <div>
+          <label class="block font-bold mb-1">No. HP / WhatsApp</label>
+          <input type="text" id="empdb-phone" placeholder="08xxxxxxxxxx" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Email</label>
+          <input type="email" id="empdb-email" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold mb-1">Alamat Sesuai KTP</label>
+          <textarea id="empdb-addr-ktp" rows="2" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800"></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold mb-1">Alamat Domisili Saat Ini</label>
+          <textarea id="empdb-addr-dom" rows="2" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Nama Kontak Darurat</label>
+          <input type="text" id="empdb-emg-name" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Hubungan &amp; No. HP Darurat</label>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="empdb-emg-rel" placeholder="Istri/Ortu" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+            <input type="text" id="empdb-emg-phone" placeholder="08xxx" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Nama Bank</label>
+          <input type="text" id="empdb-bank-name" placeholder="BCA / Mandiri / BRI / BNI" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">No. Rekening</label>
+          <input type="text" id="empdb-bank-no" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 font-mono">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold mb-1">Atas Nama Rekening</label>
+          <input type="text" id="empdb-bank-holder" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+        </div>
+      </div>
+
+      <!-- Tab 4: Dokumen & Kontrak (Maks 5 MB, Wajib Kompres untuk Gambar) -->
+      <div id="empdb-panel-dokumen" class="hidden space-y-3" style="display:none">
+        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+          <b>Batas Upload: Maksimal 5 MB per berkas.</b> File gambar (Pas Foto, KTP, scan kontrak) akan <b>dikompres otomatis</b> sebelum diunggah agar hemat Storage All.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+            <label class="block font-bold">Pas Foto / Foto Diri</label>
+            <input type="file" id="empdb-file-photo" accept="image/*" onchange="handleEmpDbFilePreview(this, 'empdb-info-photo')" class="w-full text-xs">
+            <p id="empdb-info-photo" class="text-[11px] font-mono text-slate-400">Belum ada file baru dipilih.</p>
+            <div id="empdb-link-photo" class="text-[11px]"></div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+            <label class="block font-bold">Foto KTP</label>
+            <input type="file" id="empdb-file-ktp" accept="image/*" onchange="handleEmpDbFilePreview(this, 'empdb-info-ktp')" class="w-full text-xs">
+            <p id="empdb-info-ktp" class="text-[11px] font-mono text-slate-400">Belum ada file baru dipilih.</p>
+            <div id="empdb-link-ktp" class="text-[11px]"></div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+            <label class="block font-bold">Upload Kontrak / PKWT (PDF / Gambar ≤ 5 MB)</label>
+            <input type="file" id="empdb-file-contract" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-info-contract')" class="w-full text-xs">
+            <p id="empdb-info-contract" class="text-[11px] font-mono text-slate-400">Belum ada file baru dipilih.</p>
+            <div id="empdb-link-contract" class="text-[11px]"></div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+            <label class="block font-bold">Dokumen Lainnya (KK/Ijazah/SKCK ≤ 5 MB)</label>
+            <input type="file" id="empdb-file-other" accept="application/pdf,image/*" onchange="handleEmpDbFilePreview(this, 'empdb-info-other')" class="w-full text-xs">
+            <p id="empdb-info-other" class="text-[11px] font-mono text-slate-400">Belum ada file baru dipilih.</p>
+            <div id="empdb-link-other" class="text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2 shrink-0">
+      <button type="button" onclick="closeEmpDatabaseModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold text-xs sm:text-sm cursor-pointer">Batal</button>
+      <button type="submit" form="form-emp-db-edit" id="btn-save-emp-db" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-sm">
+        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Database Karyawan
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
   let hcState = {
     myLeaveQuota: 12,
@@ -577,6 +851,7 @@
     leaveRequests: [],
     warningLetters: [],
     talentPool: [],
+    employeeDatabase: [],
     parsedExcelCandidates: [],
     storageUsage: { usedMB: 0, limitMB: 100, percentUsed: 0, isFull: false },
     activeSubTab: 'cuti'
@@ -632,6 +907,8 @@
     const quotaPill = document.getElementById('hc-quota-pill');
     const storagePill = document.getElementById('hc-storage-pill');
     const talentTabBtn = document.getElementById('tab-hc-talent');
+    const dbTabBtn = document.getElementById('tab-hc-database');
+    const topbarGrid = document.getElementById('hc-topbar-grid');
 
     const spTabBtn = document.getElementById('tab-hc-sp');
     if (leaveFormCard) leaveFormCard.classList.toggle('hidden', canApproveLeave);
@@ -653,8 +930,14 @@
     if (quotaPill) quotaPill.classList.toggle('hidden', canApproveLeave);
     if (storagePill) storagePill.classList.toggle('hidden', !isHr);
     if (talentTabBtn) talentTabBtn.classList.toggle('hidden', !isHr);
+    if (dbTabBtn) dbTabBtn.classList.toggle('hidden', !isHr);
+    if (topbarGrid) {
+      topbarGrid.className = isHr
+        ? 'grid grid-cols-2 lg:grid-cols-4 flex-1 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm'
+        : 'grid grid-cols-2 flex-1 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm';
+    }
 
-    if (!isHr && hcState.activeSubTab === 'talent') {
+    if (!isHr && (hcState.activeSubTab === 'talent' || hcState.activeSubTab === 'database')) {
       switchHcSubTab('cuti');
     }
 
@@ -691,7 +974,11 @@
           hcState.leaveRequests = res.leaveRequests || [];
           hcState.warningLetters = res.warningLetters || [];
           hcState.talentPool = res.talentPool || [];
+          hcState.employeeDatabase = res.employeeDatabase || [];
           hcState.storageUsage = res.storageUsage || { usedMB: 0, limitMB: 100, percentUsed: 0, isFull: false };
+          if (typeof window.refreshSidebarGlobalStorage === 'function' && isHrAdminRole()) {
+            window.refreshSidebarGlobalStorage(hcState.storageUsage);
+          }
           renderHcUI();
         } else {
           AppNotify.toast('Gagal Memuat HC', res?.message || 'Tidak dapat memuat data Human Capital.', 'error');
@@ -706,7 +993,7 @@
 
   function switchHcSubTab(tab) {
     hcState.activeSubTab = tab;
-    ['cuti', 'sp', 'talent'].forEach(k => {
+    ['cuti', 'sp', 'talent', 'database'].forEach(k => {
       const panel = document.getElementById(`subtab-hc-${k}`);
       const btn = document.getElementById(`tab-hc-${k}`);
       const active = k === tab;
@@ -716,16 +1003,21 @@
       }
       if (btn) {
         btn.className = active
-          ? 'px-3.5 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer'
-          : 'px-3.5 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+          ? 'w-full px-3 py-2 rounded-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap'
+          : 'w-full px-3 py-2 rounded-lg font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap';
       }
     });
+    if (tab === 'database') renderHcEmpDatabaseTable();
   }
 
   function renderHcUI() {
     const quotaPill = document.getElementById('hc-quota-pill');
     const formQuota = document.getElementById('hc-form-quota-badge');
     if (quotaPill) quotaPill.innerText = `Sisa Kuota Cuti: ${hcState.myLeaveQuota} Hari`;
+    if (isHrAdminRole()) {
+      populateHcEmpDbProjectFilter();
+      renderHcEmpDatabaseTable();
+    }
     if (formQuota) formQuota.innerText = `Sisa: ${hcState.myLeaveQuota} Hari`;
 
     const st = hcState.storageUsage || { usedMB: 0, limitMB: 100, percentUsed: 0, isFull: false };
@@ -1646,4 +1938,319 @@
       }
     });
   }
+
+  // ============================================================================
+  // DATABASE KARYAWAN (KHUSUS AKUN INDUK) — FILTER, EDIT & KOMPRES DOKUMEN ≤ 5 MB
+  // ============================================================================
+  const EMP_DB_MAX_BYTES = 5 * 1024 * 1024;
+
+  function populateHcEmpDbProjectFilter() {
+    const sel = document.getElementById('filter-hc-db-project');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const opts = ['<option value="ALL">Semua Site</option>'];
+    (hcState.projectsList || []).forEach(p => {
+      opts.push(`<option value="${escapeHtmlSafe(p.projectId)}">${escapeHtmlSafe(p.projectName || p.projectId)}</option>`);
+    });
+    sel.innerHTML = opts.join('');
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+
+  function renderHcEmpDatabaseTable() {
+    const tbody = document.getElementById('hc-emp-db-table-body');
+    if (!tbody) return;
+    const all = hcState.employeeDatabase || [];
+
+    const total = all.length;
+    const completeCnt = all.filter(x => x.isComplete).length;
+    const contractCnt = all.filter(x => Boolean(x.contractDocUrl)).length;
+    const elTot = document.getElementById('hc-db-kpi-total');
+    const elComp = document.getElementById('hc-db-kpi-complete');
+    const elInc = document.getElementById('hc-db-kpi-incomplete');
+    const elCon = document.getElementById('hc-db-kpi-contract');
+    if (elTot) elTot.innerText = String(total);
+    if (elComp) elComp.innerText = String(completeCnt);
+    if (elInc) elInc.innerText = String(total - completeCnt);
+    if (elCon) elCon.innerText = String(contractCnt);
+
+    const q = (document.getElementById('filter-hc-db-search')?.value || '').trim().toLowerCase();
+    const prj = document.getElementById('filter-hc-db-project')?.value || 'ALL';
+    const compFilter = document.getElementById('filter-hc-db-complete')?.value || 'ALL';
+
+    const list = all.filter(e => {
+      if (prj !== 'ALL' && e.projectId !== prj) return false;
+      if (compFilter === 'COMPLETE' && !e.isComplete) return false;
+      if (compFilter === 'INCOMPLETE' && e.isComplete) return false;
+      if (q) {
+        const hay = `${e.fullName} ${e.username} ${e.nikKtp} ${e.phoneWa} ${e.jabatan} ${e.projectName}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada data karyawan pada filter yang dipilih.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(e => {
+      const avatar = e.photoUrl
+        ? `<img src="${escapeHtmlSafe(e.photoUrl)}" referrerpolicy="no-referrer" class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0">`
+        : `<div class="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtmlSafe((e.fullName || e.username || '?').slice(0, 2).toUpperCase())}</div>`;
+      const docBadge = (ok, label) => ok
+        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">${label}</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px] font-bold">${label}</span>`;
+      const compBadge = e.isComplete
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">Lengkap</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold">Belum Lengkap</span>';
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="p-3">
+            <div class="flex items-center gap-2.5">
+              ${avatar}
+              <div>
+                <b class="text-slate-900 dark:text-white block leading-tight">${escapeHtmlSafe(e.fullName)}</b>
+                <span class="text-[11px] font-mono text-slate-400">${escapeHtmlSafe(e.username)}</span>
+              </div>
+            </div>
+          </td>
+          <td class="p-3 text-xs">
+            <span class="font-bold text-slate-800 dark:text-slate-200 block">${escapeHtmlSafe(e.projectName || e.projectId)}</span>
+            <span class="text-slate-500 block">${escapeHtmlSafe(e.jabatan || '-')} • Masuk: ${escapeHtmlSafe(e.joinDate || '-')}</span>
+          </td>
+          <td class="p-3 text-xs font-mono">
+            <span class="block text-slate-800 dark:text-slate-200">NIK: ${escapeHtmlSafe(e.nikKtp || '-')}</span>
+            <span class="block text-slate-500">HP: ${escapeHtmlSafe(e.phoneWa || '-')}</span>
+          </td>
+          <td class="p-3">
+            <div class="flex flex-wrap gap-1">
+              ${docBadge(Boolean(e.photoUrl), 'Foto')}
+              ${docBadge(Boolean(e.ktpPhotoUrl), 'KTP')}
+              ${docBadge(Boolean(e.contractDocUrl), 'Kontrak')}
+              ${docBadge(Boolean(e.otherDocUrl), 'Lainnya')}
+            </div>
+          </td>
+          <td class="p-3 text-center whitespace-nowrap">${compBadge}</td>
+          <td class="p-3 text-right whitespace-nowrap">
+            <button type="button" onclick="openEmpDatabaseModal('${escapeHtmlSafe(e.username)}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-pen-to-square mr-1"></i> Edit / Database
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function switchEmpDbModalTab(tab) {
+    ['pribadi', 'kerja', 'kontak', 'dokumen'].forEach(k => {
+      const p = document.getElementById(`empdb-panel-${k}`);
+      const b = document.getElementById(`empdb-tab-${k}`);
+      const act = k === tab;
+      if (p) {
+        p.classList.toggle('hidden', !act);
+        p.style.display = act ? '' : 'none';
+      }
+      if (b) {
+        b.className = act
+          ? 'px-2.5 py-1.5 rounded-lg font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-lg font-bold text-slate-600 dark:text-slate-400 cursor-pointer';
+      }
+    });
+  }
+
+  function openEmpDatabaseModal(username) {
+    const rec = (hcState.employeeDatabase || []).find(e => String(e.username).toLowerCase() === String(username).toLowerCase());
+    if (!rec) return;
+    document.getElementById('emp-db-modal-title').innerText = rec.fullName || rec.username;
+    document.getElementById('emp-db-modal-sub').innerText = `${rec.username} • ${rec.projectName || rec.projectId} • ${rec.jabatan || '-'}`;
+    document.getElementById('empdb-username').value = rec.username;
+    document.getElementById('empdb-project-id').value = rec.projectId || 'PRJ-OFFICE';
+    document.getElementById('empdb-full-name').value = rec.fullName || rec.username;
+
+    document.getElementById('empdb-nik').value = rec.nikKtp || '';
+    document.getElementById('empdb-npwp').value = rec.npwp || '';
+    document.getElementById('empdb-bpjs-kes').value = rec.bpjsKes || '';
+    document.getElementById('empdb-bpjs-tk').value = rec.bpjsTk || '';
+    document.getElementById('empdb-pob').value = rec.placeOfBirth || '';
+    document.getElementById('empdb-dob').value = rec.birthDate || '';
+    document.getElementById('empdb-gender').value = rec.gender || '';
+    document.getElementById('empdb-religion').value = rec.religion || '';
+    document.getElementById('empdb-marital').value = rec.maritalStatus || '';
+    document.getElementById('empdb-edu').value = rec.lastEducation || '';
+
+    document.getElementById('empdb-join-date').value = rec.joinDate || '';
+    document.getElementById('empdb-contract-type').value = rec.contractType || '';
+    document.getElementById('empdb-contract-end').value = rec.contractEndDate || '';
+    document.getElementById('empdb-notes').value = rec.notes || '';
+
+    document.getElementById('empdb-phone').value = rec.phoneWa || '';
+    document.getElementById('empdb-email').value = rec.email || '';
+    document.getElementById('empdb-addr-ktp').value = rec.addressKtp || '';
+    document.getElementById('empdb-addr-dom').value = rec.addressDomicile || '';
+    document.getElementById('empdb-emg-name').value = rec.emergencyName || '';
+    document.getElementById('empdb-emg-rel').value = rec.emergencyRel || '';
+    document.getElementById('empdb-emg-phone').value = rec.emergencyPhone || '';
+    document.getElementById('empdb-bank-name').value = rec.bankName || '';
+    document.getElementById('empdb-bank-no').value = rec.bankAccountNo || '';
+    document.getElementById('empdb-bank-holder').value = rec.bankAccountName || '';
+
+    ['photo', 'ktp', 'contract', 'other'].forEach(k => {
+      const inp = document.getElementById(`empdb-file-${k}`);
+      if (inp) inp.value = '';
+      const info = document.getElementById(`empdb-info-${k}`);
+      if (info) info.innerText = 'Belum ada file baru dipilih.';
+    });
+
+    const mkLink = (url, label) => url
+      ? `<a href="${escapeHtmlSafe(url)}" target="_blank" rel="noopener" class="text-indigo-600 dark:text-indigo-400 font-bold underline"><i class="fa-solid fa-paperclip mr-1"></i>Lihat ${label} Tersimpan</a>`
+      : '<span class="text-slate-400">Belum terupload</span>';
+    document.getElementById('empdb-link-photo').innerHTML = mkLink(rec.photoUrl, 'Pas Foto');
+    document.getElementById('empdb-link-ktp').innerHTML = mkLink(rec.ktpPhotoUrl, 'Foto KTP');
+    document.getElementById('empdb-link-contract').innerHTML = mkLink(rec.contractDocUrl, 'Kontrak');
+    document.getElementById('empdb-link-other').innerHTML = mkLink(rec.otherDocUrl, 'Dokumen Lainnya');
+
+    switchEmpDbModalTab('pribadi');
+    document.getElementById('modal-emp-db-edit').classList.remove('hidden');
+  }
+
+  function closeEmpDatabaseModal() {
+    document.getElementById('modal-emp-db-edit').classList.add('hidden');
+  }
+
+  function compressImageForEmpDb(file, maxDim, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Gagal memuat gambar.'));
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readPdfAsDataUrlWithLimit(file) {
+    return new Promise((resolve, reject) => {
+      if (file.size > EMP_DB_MAX_BYTES) {
+        reject(new Error(`Ukuran file ${(file.size / 1048576).toFixed(2)} MB melebihi batas maksimal 5 MB.`));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function handleEmpDbFilePreview(input, infoId) {
+    const info = document.getElementById(infoId);
+    const f = input.files && input.files[0];
+    if (!f || !info) return;
+    const mb = (f.size / 1048576).toFixed(2);
+    if (f.type && f.type.startsWith('image/')) {
+      info.className = 'text-[11px] font-mono text-emerald-600 dark:text-emerald-400';
+      info.innerText = `Siap dikompres otomatis (${mb} MB asli → ≤ 5 MB).`;
+    } else if (f.size > EMP_DB_MAX_BYTES) {
+      info.className = 'text-[11px] font-mono text-rose-600 font-bold';
+      info.innerText = `Terlalu besar: ${mb} MB (maksimal 5 MB)!`;
+    } else {
+      info.className = 'text-[11px] font-mono text-indigo-600 dark:text-indigo-400';
+      info.innerText = `PDF siap upload (${mb} MB / maks 5 MB).`;
+    }
+  }
+
+  async function handleSaveEmpDatabase(e) {
+    e.preventDefault();
+    if (!isHrAdminRole()) return;
+    const btn = document.getElementById('btn-save-emp-db');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengompres &amp; Menyimpan...'; }
+
+    try {
+      const prepareFile = async (inputId, maxDim, quality) => {
+        const inp = document.getElementById(inputId);
+        const f = inp && inp.files && inp.files[0];
+        if (!f) return '';
+        if (f.type && f.type.startsWith('image/')) {
+          return await compressImageForEmpDb(f, maxDim, quality);
+        }
+        return await readPdfAsDataUrlWithLimit(f);
+      };
+
+      const photoBase64 = await prepareFile('empdb-file-photo', 1024, 0.72);
+      const ktpPhotoBase64 = await prepareFile('empdb-file-ktp', 1400, 0.75);
+      const contractDocBase64 = await prepareFile('empdb-file-contract', 1400, 0.72);
+      const otherDocBase64 = await prepareFile('empdb-file-other', 1400, 0.72);
+
+      const payload = {
+        companyId: window.DB.companyId,
+        role: window.DB.currentUser.role,
+        updatedBy: window.DB.currentUser.name || window.DB.currentUser.username,
+        username: document.getElementById('empdb-username').value,
+        projectId: document.getElementById('empdb-project-id').value,
+        fullName: document.getElementById('empdb-full-name').value,
+        nikKtp: document.getElementById('empdb-nik').value,
+        npwp: document.getElementById('empdb-npwp').value,
+        bpjsKes: document.getElementById('empdb-bpjs-kes').value,
+        bpjsTk: document.getElementById('empdb-bpjs-tk').value,
+        placeOfBirth: document.getElementById('empdb-pob').value,
+        birthDate: document.getElementById('empdb-dob').value,
+        gender: document.getElementById('empdb-gender').value,
+        religion: document.getElementById('empdb-religion').value,
+        maritalStatus: document.getElementById('empdb-marital').value,
+        lastEducation: document.getElementById('empdb-edu').value,
+        joinDate: document.getElementById('empdb-join-date').value,
+        contractType: document.getElementById('empdb-contract-type').value,
+        contractEndDate: document.getElementById('empdb-contract-end').value,
+        notes: document.getElementById('empdb-notes').value,
+        phoneWa: document.getElementById('empdb-phone').value,
+        email: document.getElementById('empdb-email').value,
+        addressKtp: document.getElementById('empdb-addr-ktp').value,
+        addressDomicile: document.getElementById('empdb-addr-dom').value,
+        emergencyName: document.getElementById('empdb-emg-name').value,
+        emergencyRel: document.getElementById('empdb-emg-rel').value,
+        emergencyPhone: document.getElementById('empdb-emg-phone').value,
+        bankName: document.getElementById('empdb-bank-name').value,
+        bankAccountNo: document.getElementById('empdb-bank-no').value,
+        bankAccountName: document.getElementById('empdb-bank-holder').value,
+        photoBase64, ktpPhotoBase64, contractDocBase64, otherDocBase64
+      };
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Database Karyawan'; }
+          if (res && res.success) {
+            if (res.storageUsage && typeof window.refreshSidebarGlobalStorage === 'function') {
+              window.refreshSidebarGlobalStorage(res.storageUsage);
+            }
+            AppNotify.toast('Tersimpan', res.message, 'success');
+            closeEmpDatabaseModal();
+            initHumanCapitalModule();
+          } else {
+            AppNotify.toast('Gagal', res?.message || 'Tidak dapat menyimpan data.', 'error');
+          }
+        })
+        .withFailureHandler((err) => {
+          if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Database Karyawan'; }
+          AppNotify.toast('Error', String(err), 'error');
+        })
+        .saveEmployeeDatabaseProfile(payload);
+    } catch (err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Database Karyawan'; }
+      AppNotify.toast('Validasi Berkas', err.message || String(err), 'warning');
+    }
+  }
+
 </script>

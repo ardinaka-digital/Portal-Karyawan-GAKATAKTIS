@@ -22,6 +22,26 @@ const HEADERS_TALENT_POOL = [
   'NOTES', 'UPDATED_AT'
 ];
 
+const HEADERS_EMPLOYEE_DATABASE = [
+  'USERNAME', 'FULL_NAME', 'NIK_KTP', 'NPWP', 'BPJS_KES', 'BPJS_TK',
+  'PLACE_OF_BIRTH', 'BIRTH_DATE', 'GENDER', 'RELIGION', 'MARITAL_STATUS', 'LAST_EDUCATION',
+  'PHONE_WA', 'EMAIL', 'ADDRESS_KTP', 'ADDRESS_DOMICILE',
+  'EMERGENCY_NAME', 'EMERGENCY_REL', 'EMERGENCY_PHONE',
+  'BANK_NAME', 'BANK_ACCOUNT_NO', 'BANK_ACCOUNT_NAME',
+  'JOIN_DATE', 'CONTRACT_TYPE', 'CONTRACT_END_DATE',
+  'PHOTO_URL', 'KTP_PHOTO_URL', 'CONTRACT_DOC_URL', 'OTHER_DOC_URL',
+  'NOTES', 'UPDATED_AT', 'UPDATED_BY'
+];
+
+function getCompanyGlobalStorageSummary(companyId, role) {
+  const upperRole = String(role || '').toUpperCase();
+  if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(upperRole) === -1) {
+    return { success: false, message: 'Akses ditolak.' };
+  }
+  const usage = getCompanyStorageUsage_(String(companyId || '').trim());
+  return { success: true, storageUsage: usage };
+}
+
 function invalidateHumanCapitalCache_(companyId) {
   const cleanId = String(companyId || '').trim();
   if (!cleanId) return;
@@ -323,6 +343,102 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
       }
     }
 
+    // 4. Baca & Sinkronkan Employee_Database dengan Company_Users (Khusus Akun Induk HRD/Admin/Owner)
+    const employeeDatabase = [];
+    if (isHrManager) {
+      const shEmpDb = ensureSheetWithHeaders_(ssHC, 'Employee_Database', HEADERS_EMPLOYEE_DATABASE, '#1e3a8a');
+      const empMap = {};
+      if (shEmpDb.getLastRow() >= 2) {
+        const eRows = shEmpDb.getRange(2, 1, shEmpDb.getLastRow() - 1, HEADERS_EMPLOYEE_DATABASE.length).getValues();
+        eRows.forEach(r => {
+          const uk = String(r[0] || '').trim().toLowerCase();
+          if (!uk) return;
+          empMap[uk] = {
+            nikKtp: String(r[2] || '').trim(),
+            npwp: String(r[3] || '').trim(),
+            bpjsKes: String(r[4] || '').trim(),
+            bpjsTk: String(r[5] || '').trim(),
+            placeOfBirth: String(r[6] || '').trim(),
+            birthDate: normalizeDateYMD_(r[7]),
+            gender: String(r[8] || '').trim(),
+            religion: String(r[9] || '').trim(),
+            maritalStatus: String(r[10] || '').trim(),
+            lastEducation: String(r[11] || '').trim(),
+            phoneWa: normalizePhoneWA_(r[12]),
+            email: String(r[13] || '').trim(),
+            addressKtp: String(r[14] || '').trim(),
+            addressDomicile: String(r[15] || '').trim(),
+            emergencyName: String(r[16] || '').trim(),
+            emergencyRel: String(r[17] || '').trim(),
+            emergencyPhone: normalizePhoneWA_(r[18]),
+            bankName: String(r[19] || '').trim(),
+            bankAccountNo: String(r[20] || '').trim(),
+            bankAccountName: String(r[21] || '').trim(),
+            joinDate: normalizeDateYMD_(r[22]),
+            contractType: String(r[23] || '').trim(),
+            contractEndDate: normalizeDateYMD_(r[24]),
+            photoUrl: String(r[25] || '').trim(),
+            ktpPhotoUrl: String(r[26] || '').trim(),
+            contractDocUrl: String(r[27] || '').trim(),
+            otherDocUrl: String(r[28] || '').trim(),
+            notes: String(r[29] || '').trim(),
+            updatedAt: String(r[30] || '').trim(),
+            updatedBy: String(r[31] || '').trim()
+          };
+        });
+      }
+
+      usersList.forEach(u => {
+        const uk = String(u.username || '').trim().toLowerCase();
+        if (!uk) return;
+        const d = empMap[uk] || {};
+        const hasCore = Boolean(d.nikKtp && d.phoneWa && (d.addressDomicile || d.addressKtp) && d.joinDate);
+        const hasDocs = Boolean(d.ktpPhotoUrl && d.contractDocUrl);
+        employeeDatabase.push({
+          username: u.username,
+          fullName: u.fullName,
+          role: u.role,
+          jabatan: u.jabatan,
+          projectId: u.projectId,
+          projectName: u.projectName || u.projectId || '-',
+          workType: u.workType || 'REGULER',
+          status: u.status || 'AKTIF',
+          nikKtp: d.nikKtp || '',
+          npwp: d.npwp || '',
+          bpjsKes: d.bpjsKes || '',
+          bpjsTk: d.bpjsTk || '',
+          placeOfBirth: d.placeOfBirth || '',
+          birthDate: d.birthDate || '',
+          gender: d.gender || '',
+          religion: d.religion || '',
+          maritalStatus: d.maritalStatus || '',
+          lastEducation: d.lastEducation || '',
+          phoneWa: d.phoneWa || '',
+          email: d.email || '',
+          addressKtp: d.addressKtp || '',
+          addressDomicile: d.addressDomicile || '',
+          emergencyName: d.emergencyName || '',
+          emergencyRel: d.emergencyRel || '',
+          emergencyPhone: d.emergencyPhone || '',
+          bankName: d.bankName || '',
+          bankAccountNo: d.bankAccountNo || '',
+          bankAccountName: d.bankAccountName || '',
+          joinDate: d.joinDate || '',
+          contractType: d.contractType || '',
+          contractEndDate: d.contractEndDate || '',
+          photoUrl: d.photoUrl || '',
+          ktpPhotoUrl: d.ktpPhotoUrl || '',
+          contractDocUrl: d.contractDocUrl || '',
+          otherDocUrl: d.otherDocUrl || '',
+          notes: d.notes || '',
+          updatedAt: d.updatedAt || '',
+          updatedBy: d.updatedBy || '',
+          isComplete: Boolean(hasCore && hasDocs),
+          hasCoreData: hasCore
+        });
+      });
+    }
+
     const storageUsage = getCompanyStorageUsage_(cleanCompId);
 
     const responseObj = {
@@ -333,6 +449,7 @@ function loadHumanCapitalDashboard(companyId, username, role, projectId) {
       leaveRequests: leaveRequests,
       warningLetters: warningLetters,
       talentPool: talentPool,
+      employeeDatabase: employeeDatabase,
       storageUsage: storageUsage
     };
 
@@ -755,6 +872,40 @@ function promoteCandidateToEmployee(payload) {
       50000, 150000, 12, 'AKTIF', nowStr
     ]);
 
+    // Otomatis salin identitas, foto & dokumen kandidat ke Employee_Database
+    try {
+      const shEmpDb = ensureSheetWithHeaders_(ssHC, 'Employee_Database', HEADERS_EMPLOYEE_DATABASE, '#1e3a8a');
+      const todayYmd = nowStr.slice(0, 10);
+      const empRowData = [
+        newUsername,
+        fullName,
+        '', '', '', '',
+        '', '', '', '', '', String(candData[8] || '').trim(),
+        normalizePhoneWA_(candData[6]),
+        String(candData[7] || '').trim(),
+        '',
+        String(candData[10] || '').trim(),
+        '', '', '',
+        '', '', '',
+        todayYmd,
+        workType === 'SHIFTER' ? 'PKWT' : 'PKWT',
+        '',
+        String(candData[11] || '').trim(),
+        '',
+        '',
+        String(candData[12] || '').trim(),
+        'Dipindahkan otomatis dari Talent Pool (' + candidateId + ').',
+        nowStr,
+        String(payload.promotedBy || 'HRD').trim()
+      ];
+      shEmpDb.appendRow(empRowData);
+      const insertedEmpRow = shEmpDb.getLastRow();
+      shEmpDb.getRange(insertedEmpRow, 13).setNumberFormat('@STRING@').setValue(normalizePhoneWA_(candData[6]));
+      shEmpDb.getRange(insertedEmpRow, 23).setNumberFormat('@STRING@').setValue(todayYmd);
+    } catch (empSyncErr) {
+      Logger.log('Employee_Database auto-sync warning: ' + empSyncErr);
+    }
+
     shTalent.getRange(candRowIdx, 14).setValue('HIRED');
     shTalent.getRange(candRowIdx, 17).setValue(nowStr);
 
@@ -1100,6 +1251,169 @@ function revokeWarningLetter(companyId, spId) {
     return { success: false, message: 'ID Surat Peringatan tidak ditemukan.' };
   } catch (err) {
     return { success: false, message: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ================================================================================
+// DATABASE KARYAWAN (KHUSUS AKUN INDUK) — SIMPAN IDENTITAS, KONTAK, BANK & DOKUMEN (MAKS 5 MB)
+// ================================================================================
+
+function saveEmployeeDatabaseProfile(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+
+    const companyId = String(payload.companyId || '').trim();
+    const role = String(payload.role || '').toUpperCase();
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(role) === -1) {
+      return { success: false, message: 'Akses ditolak: Database Karyawan hanya untuk akun induk.' };
+    }
+
+    const username = String(payload.username || '').trim();
+    const fullName = String(payload.fullName || username).trim();
+    const projectId = String(payload.projectId || 'PRJ-OFFICE').trim();
+    const updatedBy = String(payload.updatedBy || 'HRD').trim();
+
+    if (!companyId || !username) {
+      return { success: false, message: 'Company ID dan Username karyawan wajib diisi.' };
+    }
+
+    // Validasi ukuran base64 maksimal 5 MB per berkas (≈ 6.99 MB string base64)
+    const MAX_BYTES = 5 * 1024 * 1024;
+    const estimateBase64Bytes = function(b64) {
+      if (!b64) return 0;
+      const clean = String(b64).split(',').pop().replace(/\s/g, '');
+      return Math.floor((clean.length * 3) / 4);
+    };
+
+    const fileChecks = [
+      { key: 'photoBase64', label: 'Pas Foto / Foto Diri' },
+      { key: 'ktpPhotoBase64', label: 'Foto KTP' },
+      { key: 'contractDocBase64', label: 'Dokumen Kontrak / PKWT' },
+      { key: 'otherDocBase64', label: 'Dokumen Pendukung' }
+    ];
+    for (let c = 0; c < fileChecks.length; c++) {
+      const fc = fileChecks[c];
+      const raw = payload[fc.key];
+      if (raw && estimateBase64Bytes(raw) > MAX_BYTES) {
+        return { success: false, message: fc.label + ' melebihi batas maksimal 5 MB. Silakan kompres terlebih dahulu.' };
+      }
+    }
+
+    const infra = getOrCreateMasterInfra_();
+    const regFound = findRegistryRowByCompanyId_(infra.regSheet, companyId);
+    if (!regFound) return { success: false, message: 'Perusahaan tidak ditemukan.' };
+
+    const storageFolderId = String(regFound.data[5] || '').trim();
+    const dbHCId = String(regFound.data[8] || '').trim();
+    const ssHC = SpreadsheetApp.openById(dbHCId);
+    const shEmpDb = ensureSheetWithHeaders_(ssHC, 'Employee_Database', HEADERS_EMPLOYEE_DATABASE, '#1e3a8a');
+
+    // Cari baris existing berdasarkan USERNAME
+    let existingRowIdx = -1;
+    let existing = [];
+    const lastRow = shEmpDb.getLastRow();
+    if (lastRow >= 2) {
+      const allRows = shEmpDb.getRange(2, 1, lastRow - 1, HEADERS_EMPLOYEE_DATABASE.length).getValues();
+      for (let i = 0; i < allRows.length; i++) {
+        if (String(allRows[i][0] || '').trim().toLowerCase() === username.toLowerCase()) {
+          existingRowIdx = i + 2;
+          existing = allRows[i];
+          break;
+        }
+      }
+    }
+
+    const safePrj = projectId.replace(/[^a-zA-Z0-9_-]/g, '') || 'PRJ-OFFICE';
+    const safeUser = username.replace(/[^a-zA-Z0-9_-]/g, '') || 'emp';
+    const baseFolder = 'Sites/' + safePrj + '/Database_Karyawan/' + safeUser;
+
+    let photoUrl = String(existing[25] || '').trim();
+    let ktpPhotoUrl = String(existing[26] || '').trim();
+    let contractDocUrl = String(existing[27] || '').trim();
+    let otherDocUrl = String(existing[28] || '').trim();
+
+    if (payload.photoBase64) {
+      const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'FOTO_' + safeUser, payload.photoBase64, companyId);
+      if (up) photoUrl = up;
+    }
+    if (payload.ktpPhotoBase64) {
+      const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'KTP_' + safeUser, payload.ktpPhotoBase64, companyId);
+      if (up) ktpPhotoUrl = up;
+    }
+    if (payload.contractDocBase64) {
+      const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'KONTRAK_' + safeUser, payload.contractDocBase64, companyId);
+      if (up) contractDocUrl = up;
+    }
+    if (payload.otherDocBase64) {
+      const up = saveBase64ToCompanyStorage_(storageFolderId, baseFolder, 'DOKUMEN_' + safeUser, payload.otherDocBase64, companyId);
+      if (up) otherDocUrl = up;
+    }
+
+    const nowStr = getNowWIB_();
+    const rowData = [
+      username,
+      fullName,
+      String(payload.nikKtp || '').trim(),
+      String(payload.npwp || '').trim(),
+      String(payload.bpjsKes || '').trim(),
+      String(payload.bpjsTk || '').trim(),
+      String(payload.placeOfBirth || '').trim(),
+      String(payload.birthDate || '').trim(),
+      String(payload.gender || '').trim(),
+      String(payload.religion || '').trim(),
+      String(payload.maritalStatus || '').trim(),
+      String(payload.lastEducation || '').trim(),
+      normalizePhoneWA_(payload.phoneWa),
+      String(payload.email || '').trim(),
+      String(payload.addressKtp || '').trim(),
+      String(payload.addressDomicile || '').trim(),
+      String(payload.emergencyName || '').trim(),
+      String(payload.emergencyRel || '').trim(),
+      normalizePhoneWA_(payload.emergencyPhone),
+      String(payload.bankName || '').trim(),
+      String(payload.bankAccountNo || '').trim(),
+      String(payload.bankAccountName || '').trim(),
+      String(payload.joinDate || '').trim(),
+      String(payload.contractType || '').trim(),
+      String(payload.contractEndDate || '').trim(),
+      photoUrl,
+      ktpPhotoUrl,
+      contractDocUrl,
+      otherDocUrl,
+      String(payload.notes || '').trim(),
+      nowStr,
+      updatedBy
+    ];
+
+    let targetRow = existingRowIdx;
+    if (existingRowIdx >= 2) {
+      shEmpDb.getRange(existingRowIdx, 1, 1, HEADERS_EMPLOYEE_DATABASE.length).setValues([rowData]);
+    } else {
+      shEmpDb.appendRow(rowData);
+      targetRow = shEmpDb.getLastRow();
+    }
+
+    // Pastikan kolom angka-panjang & tanggal diformat teks agar tidak jadi notasi ilmiah
+    shEmpDb.getRange(targetRow, 3, 1, 4).setNumberFormat('@STRING@').setValues([[rowData[2], rowData[3], rowData[4], rowData[5]]]);
+    shEmpDb.getRange(targetRow, 8).setNumberFormat('@STRING@').setValue(rowData[7]);
+    shEmpDb.getRange(targetRow, 13).setNumberFormat('@STRING@').setValue(rowData[12]);
+    shEmpDb.getRange(targetRow, 19).setNumberFormat('@STRING@').setValue(rowData[18]);
+    shEmpDb.getRange(targetRow, 21).setNumberFormat('@STRING@').setValue(rowData[20]);
+    shEmpDb.getRange(targetRow, 23).setNumberFormat('@STRING@').setValue(rowData[22]);
+    shEmpDb.getRange(targetRow, 25).setNumberFormat('@STRING@').setValue(rowData[24]);
+
+    invalidateHumanCapitalCache_(companyId);
+
+    return {
+      success: true,
+      message: 'Database karyawan "' + fullName + '" berhasil disimpan.',
+      storageUsage: getCompanyStorageUsage_(companyId)
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan Database Karyawan: ' + err.toString() };
   } finally {
     try { lock.releaseLock(); } catch (e) {}
   }
