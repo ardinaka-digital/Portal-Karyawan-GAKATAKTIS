@@ -201,6 +201,9 @@ function parseProjectCol8Payload_(rawCol8, fallbackLat, fallbackLng, fallbackRad
     alphaPenaltyDay: meta.alphaPenaltyDay !== undefined ? Number(meta.alphaPenaltyDay) : 150000,
     shifterPeriodStart: String(meta.shifterPeriodStart || '').trim(),
     shifterPeriodEnd: String(meta.shifterPeriodEnd || '').trim(),
+    pksStartDate: normalizePureDateStr_(meta.pksStartDate || ''),
+    pksEndDate: normalizePureDateStr_(meta.pksEndDate || ''),
+    pksDocUrl: String(meta.pksDocUrl || '').trim(),
     officeSchedule: meta.officeSchedule ? normalizeOfficeWorkRules_(meta.officeSchedule) : null
   };
 
@@ -228,7 +231,10 @@ function buildProjectCol8Json_(projectObj, officeRulesObj) {
     noClockOutPenalty: Number(projectObj.noClockOutPenalty) || 0,
     alphaPenaltyDay: Number(projectObj.alphaPenaltyDay) || 0,
     shifterPeriodStart: String(projectObj.shifterPeriodStart || '').trim(),
-    shifterPeriodEnd: String(projectObj.shifterPeriodEnd || '').trim()
+    shifterPeriodEnd: String(projectObj.shifterPeriodEnd || '').trim(),
+    pksStartDate: normalizePureDateStr_(projectObj.pksStartDate || ''),
+    pksEndDate: normalizePureDateStr_(projectObj.pksEndDate || ''),
+    pksDocUrl: String(projectObj.pksDocUrl || '').trim()
   };
 
   if (siteType === 'OFFICE' && officeRulesObj) {
@@ -438,7 +444,10 @@ function loadManajemenData(companyId, options) {
             noClockOutPenalty: meta.noClockOutPenalty,
             alphaPenaltyDay: meta.alphaPenaltyDay,
             shifterPeriodStart: meta.shifterPeriodStart,
-            shifterPeriodEnd: meta.shifterPeriodEnd
+            shifterPeriodEnd: meta.shifterPeriodEnd,
+            pksStartDate: meta.pksStartDate || '',
+            pksEndDate: meta.pksEndDate || '',
+            pksDocUrl: meta.pksDocUrl || ''
           });
         }
       });
@@ -1189,5 +1198,37 @@ function saveManajemenInvoice(companyId, inv) {
     return { success: false, message: err.toString() };
   } finally {
     try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// ================================================================================
+// UPLOAD DOKUMEN PKS (PERJANJIAN KERJA SAMA) PER SITE — MAKS 5 MB
+// ================================================================================
+function uploadSitePksDocument(payload) {
+  try {
+    const cid = String((payload && payload.companyId) || '').trim();
+    const role = String((payload && payload.role) || '').toUpperCase();
+    const prjId = String((payload && payload.projectId) || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    const b64 = String((payload && payload.base64) || '').trim();
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(role) === -1) {
+      return { success: false, message: 'Akses ditolak. Hanya OWNER/OFFICE/ADMIN/HRD yang dapat mengunggah dokumen PKS.' };
+    }
+    if (!cid || !prjId || !b64) {
+      return { success: false, message: 'Data perusahaan, site, atau file PKS tidak lengkap.' };
+    }
+    const clean = b64.split(',').pop().replace(/\s/g, '');
+    if (Math.floor((clean.length * 3) / 4) > 5 * 1024 * 1024) {
+      return { success: false, message: 'Ukuran file PKS melebihi batas maksimal 5 MB.' };
+    }
+    const infra = getOrCreateMasterInfra_();
+    const regFound = findRegistryRowByCompanyId_(infra.regSheet, cid);
+    if (!regFound) return { success: false, message: 'Perusahaan tidak ditemukan.' };
+    const storageFolderId = String(regFound.data[5] || '').trim();
+    const safeName = 'PKS_' + prjId + '_' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd_HHmm');
+    const url = saveBase64ToCompanyStorage_(storageFolderId, 'Sites/' + prjId + '/PKS', safeName, b64, cid);
+    invalidateManajemenCache_(cid);
+    return { success: true, url: url, message: 'Dokumen PKS site berhasil diunggah.' };
+  } catch (err) {
+    return { success: false, message: 'Gagal mengunggah PKS: ' + err.toString() };
   }
 }

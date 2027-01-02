@@ -512,6 +512,37 @@
         </div>
       </div>
 
+      <div id="prj-pks-fields-box" class="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/60 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-extrabold text-teal-950 dark:text-teal-200 text-xs sm:text-sm">
+            <i class="fa-solid fa-file-contract mr-1 text-teal-600"></i> Masa Berlaku &amp; Dokumen PKS Site (Notifikasi H-40 Hari)
+          </p>
+          <span id="prj-pks-status-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-700">-</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tgl Mulai PKS</label>
+            <input type="date" id="prj-pks-start" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tgl Berakhir PKS</label>
+            <input type="date" id="prj-pks-end" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Upload Dokumen PKS (PDF/JPG, Maks 5MB)</label>
+            <input type="file" id="prj-pks-doc-file" accept=".pdf,image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-teal-100 file:text-teal-800 cursor-pointer">
+            <input type="hidden" id="prj-pks-doc-url">
+          </div>
+        </div>
+        <div id="prj-pks-existing-bar" class="hidden flex items-center justify-between gap-2 pt-1 text-xs">
+          <span class="text-emerald-700 dark:text-emerald-300 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Dokumen PKS tersimpan di arsip aman</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openSitePksPreview(document.getElementById('prj-pks-doc-url').value, document.getElementById('prj-name').value)" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>Preview PKS</button>
+            <button type="button" onclick="clearSitePksDocField()" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-[11px] font-bold cursor-pointer">Hapus</button>
+          </div>
+        </div>
+      </div>
+
       <div id="prj-rules-fields-box" class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="font-extrabold text-indigo-950 dark:text-indigo-200 text-xs sm:text-sm">
@@ -935,6 +966,45 @@
   </div>
 </div>
 
+
+<!-- MODAL NOTIFIKASI HARIAN MASA BERLAKU PKS SITE (H-40 HARI / EXPIRED) -->
+<div id="modal-site-pks-alert" class="hidden fixed inset-0 z-[98] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-700 w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 py-4 bg-gradient-to-r from-amber-600 to-rose-600 text-white flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-bell text-lg animate-pulse"></i>
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold">Peringatan Masa Berlaku PKS Site</h3>
+          <p class="text-[11px] text-amber-100">Notifikasi otomatis harian untuk PKS ≤ 40 hari atau telah berakhir</p>
+        </div>
+      </div>
+      <button type="button" onclick="document.getElementById('modal-site-pks-alert').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="site-pks-alert-list" class="p-4 overflow-y-auto space-y-2.5 text-xs sm:text-sm"></div>
+    <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex justify-end shrink-0">
+      <button type="button" onclick="document.getElementById('modal-site-pks-alert').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Mengerti, Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SECURE PREVIEW DOKUMEN PKS SITE (TANPA POP-OUT / LINK DATABASE) -->
+<div id="modal-site-pks-preview" class="hidden fixed inset-0 z-[99] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+        <h3 id="site-pks-prev-title" class="text-sm sm:text-base font-extrabold truncate">Preview Dokumen PKS</h3>
+      </div>
+      <button type="button" onclick="closeSitePksPreview()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="relative flex-1 bg-slate-950 min-h-[380px] flex items-center justify-center overflow-hidden">
+      <div class="absolute top-0 right-0 w-24 h-16 z-20 bg-slate-900/95 pointer-events-auto" title="Tampilan terkunci di dashboard"></div>
+      <img id="site-pks-prev-img" src="" referrerpolicy="no-referrer" alt="PKS" class="hidden max-w-full max-h-[72vh] object-contain">
+      <iframe id="site-pks-prev-pdf" src="" class="hidden w-full h-[72vh] border-0 bg-white"></iframe>
+    </div>
+  </div>
+</div>
+
 <script>
   // ==========================================================================
   // SCRIPT MANAJEMEN BAGIAN 2: SHIFT, OFFICE, PROJECT SITE, PEKERJA & SHIFTER
@@ -1184,16 +1254,24 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">${pts.map((pt, i) => `T${i + 1}: ${pt.label} (${pt.radius}m)`).join(' • ')}</p>
           </div>
           ${!isClientSite ? `
-          <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-700">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs pt-2 border-t border-slate-200 dark:border-slate-700">
             ${isOffice
               ? `<span class="text-indigo-600 dark:text-indigo-400 font-bold"><i class="fa-solid fa-building mr-1"></i>Jam: ${p.officeStart || '08:00'}-${p.officeEnd || '17:00'}</span><span class="text-slate-500 font-mono">Gaji Std: Rp ${Number(p.defaultBaseSalary || 0).toLocaleString('id-ID')}</span>`
               : `<span class="text-slate-500 dark:text-slate-400">Rate: <b class="text-slate-800 dark:text-slate-200 font-mono">Rp ${Number(p.billing).toLocaleString('id-ID')}</b></span><span class="text-slate-500 dark:text-slate-400">Fee: <b class="text-office-accent">${p.mgmtFee}</b></span>`
             }
           </div>
+          ${(!isOffice && !isClientSite && (p.pksEndDate || p.pksDocUrl)) ? (() => {
+            const pksMeta = getSitePksStatusMeta(p.pksEndDate);
+            return `<div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] pt-1.5 border-t border-dashed border-slate-200 dark:border-slate-700">
+              ${p.pksEndDate ? `<span class="px-2 py-0.5 rounded-full font-extrabold ${pksMeta.cls}"><i class="fa-solid fa-file-contract mr-1"></i>${pksMeta.label}</span>` : `<span class="text-slate-400">Masa PKS belum diisi</span>`}
+              ${p.pksDocUrl ? `<button type="button" onclick="event.stopPropagation(); openSitePksPreview('${String(p.pksDocUrl).replace(/'/g, "\'")}', '${String(p.name || p.id).replace(/'/g, "\'")}')" class="px-2 py-0.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>Lihat PKS</button>` : ''}
+            </div>`;
+          })() : ''}
           ` : ''}
         </div>
       `;
     }).join('');
+    if (typeof checkAndShowSitePksPopupAlerts === 'function') checkAndShowSitePksPopupAlerts();
   }
 
   function selectManajemenProject(projectId) {
@@ -1345,6 +1423,12 @@
     document.getElementById('prj-def-noclockout').value = 50000;
     document.getElementById('prj-def-alpha').value = 150000;
     document.getElementById('prj-sync-rules-to-workers').checked = false;
+    if (document.getElementById('prj-pks-start')) document.getElementById('prj-pks-start').value = '';
+    if (document.getElementById('prj-pks-end')) document.getElementById('prj-pks-end').value = '';
+    if (document.getElementById('prj-pks-doc-url')) document.getElementById('prj-pks-doc-url').value = '';
+    if (document.getElementById('prj-pks-doc-file')) document.getElementById('prj-pks-doc-file').value = '';
+    if (document.getElementById('prj-pks-existing-bar')) document.getElementById('prj-pks-existing-bar').classList.add('hidden');
+    if (document.getElementById('prj-pks-fields-box')) document.getElementById('prj-pks-fields-box').classList.remove('hidden');
     const delPrjBtn = document.getElementById('btn-delete-project-modal');
     if (delPrjBtn) delPrjBtn.classList.add('hidden');
     handleProjectSiteTypeChange();
@@ -1390,11 +1474,19 @@
       if (nameEl) nameEl.disabled = true;
       if (billRow) billRow.classList.add('hidden');
       if (rulesBox) rulesBox.classList.add('hidden');
+      if (document.getElementById('prj-pks-fields-box')) document.getElementById('prj-pks-fields-box').classList.add('hidden');
       if (submitBtn) submitBtn.innerText = 'Simpan Titik GPS';
     } else {
       if (nameEl) nameEl.disabled = false;
       if (billRow) billRow.classList.toggle('hidden', isOffice);
       if (rulesBox) rulesBox.classList.remove('hidden');
+      const pksBox = document.getElementById('prj-pks-fields-box');
+      if (pksBox) pksBox.classList.toggle('hidden', isOffice);
+      if (document.getElementById('prj-pks-start')) document.getElementById('prj-pks-start').value = prj.pksStartDate || '';
+      if (document.getElementById('prj-pks-end')) document.getElementById('prj-pks-end').value = prj.pksEndDate || '';
+      if (document.getElementById('prj-pks-doc-url')) document.getElementById('prj-pks-doc-url').value = prj.pksDocUrl || '';
+      if (document.getElementById('prj-pks-doc-file')) document.getElementById('prj-pks-doc-file').value = '';
+      if (document.getElementById('prj-pks-existing-bar')) document.getElementById('prj-pks-existing-bar').classList.toggle('hidden', !prj.pksDocUrl);
       if (submitBtn) submitBtn.innerText = 'Simpan Project & Titik GPS';
     }
     handleProjectSiteTypeChange();
@@ -1562,6 +1654,113 @@
     );
   }
 
+
+  // ==========================================================================
+  // HELPER PKS SITE: STATUS, NOTIFIKASI HARIAN H-40, PREVIEW AMAN & UPLOAD
+  // ==========================================================================
+  function getSitePksStatusMeta(endDateYmd) {
+    const raw = String(endDateYmd || '').trim();
+    if (!raw) return { daysLeft: null, label: 'Belum Diatur', cls: 'bg-slate-100 dark:bg-slate-800 text-slate-500' };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const end = new Date(raw + 'T00:00:00');
+    const diffDays = Math.round((end.getTime() - today.getTime()) / 86400000);
+    if (diffDays < 0) return { daysLeft: diffDays, label: `PKS Lewat ${Math.abs(diffDays)} hr`, cls: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800' };
+    if (diffDays <= 40) return { daysLeft: diffDays, label: `PKS H-${diffDays} hr (${raw})`, cls: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700' };
+    return { daysLeft: diffDays, label: `PKS s/d ${raw}`, cls: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' };
+  }
+
+  function clearSitePksDocField() {
+    if (document.getElementById('prj-pks-doc-url')) document.getElementById('prj-pks-doc-url').value = '';
+    if (document.getElementById('prj-pks-doc-file')) document.getElementById('prj-pks-doc-file').value = '';
+    if (document.getElementById('prj-pks-existing-bar')) document.getElementById('prj-pks-existing-bar').classList.add('hidden');
+  }
+
+  function openSitePksPreview(rawUrl, siteName) {
+    const s = String(rawUrl || '').trim();
+    const m1 = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+    const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    const fid = (m1 && m1[1]) || (m2 && m2[1]) || '';
+    if (!fid) { AppNotify.toast('Dokumen Kosong', 'Belum ada dokumen PKS yang valid untuk site ini.', 'info'); return; }
+    document.getElementById('site-pks-prev-title').innerText = 'Dokumen PKS — ' + (siteName || 'Site');
+    const imgEl = document.getElementById('site-pks-prev-img');
+    const pdfEl = document.getElementById('site-pks-prev-pdf');
+    imgEl.classList.add('hidden');
+    pdfEl.classList.remove('hidden');
+    pdfEl.src = 'https://drive.google.com/file/d/' + fid + '/preview';
+    document.getElementById('modal-site-pks-preview').classList.remove('hidden');
+  }
+
+  function closeSitePksPreview() {
+    const pdfEl = document.getElementById('site-pks-prev-pdf');
+    if (pdfEl) pdfEl.src = 'about:blank';
+    document.getElementById('modal-site-pks-preview').classList.add('hidden');
+  }
+
+  let sitePksPopupChecked = false;
+  function checkAndShowSitePksPopupAlerts(forceOpen) {
+    const role = String((window.DB && window.DB.currentUser && window.DB.currentUser.role) || '').toUpperCase();
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(role) === -1) return;
+    const due = (window.DB.projects || [])
+      .filter(p => p.id !== 'PRJ-OFFICE' && String(p.siteType || '').toUpperCase() !== 'OFFICE' && p.pksEndDate)
+      .map(p => ({ p, meta: getSitePksStatusMeta(p.pksEndDate) }))
+      .filter(x => x.meta.daysLeft !== null && x.meta.daysLeft <= 40)
+      .sort((a, b) => a.meta.daysLeft - b.meta.daysLeft);
+    if (!due.length) return;
+
+    const todayKey = 'gaka_pks_alert_' + (window.DB.companyId || '') + '_' + new Date().toISOString().slice(0, 10);
+    if (!forceOpen) {
+      if (sitePksPopupChecked) return;
+      sitePksPopupChecked = true;
+      try { if (localStorage.getItem(todayKey) === '1') return; } catch (e) {}
+    }
+
+    const listEl = document.getElementById('site-pks-alert-list');
+    if (!listEl) return;
+    listEl.innerHTML = due.map(x => `
+      <div class="p-3 rounded-xl border ${x.meta.daysLeft < 0 ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800' : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800'} flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <b class="text-slate-900 dark:text-white block truncate">${x.p.name} (${x.p.id})</b>
+          <span class="text-[11px] font-bold ${x.meta.daysLeft < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-amber-800 dark:text-amber-300'}">${x.meta.label}</span>
+        </div>
+        <button type="button" onclick="document.getElementById('modal-site-pks-alert').classList.add('hidden'); openModalEditProject('${x.p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold shrink-0 cursor-pointer">Perpanjang</button>
+      </div>
+    `).join('');
+    document.getElementById('modal-site-pks-alert').classList.remove('hidden');
+    try { localStorage.setItem(todayKey, '1'); } catch (e) {}
+  }
+
+  function uploadSelectedSitePksIfAny_(projectId, fileObj) {
+    if (!fileObj || !projectId || typeof google === 'undefined' || !google.script || !google.script.run) return;
+    if (fileObj.size > 5 * 1024 * 1024) {
+      AppNotify.toast('File Terlalu Besar', 'Dokumen PKS maksimal 5 MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (res && res.success && res.url) {
+            const p = (window.DB.projects || []).find(x => x.id === projectId);
+            if (p) p.pksDocUrl = res.url;
+            AppNotify.toast('PKS Tersimpan', res.message || 'Dokumen PKS berhasil diunggah.', 'success');
+            if (typeof persistManajemenToServer === 'function') persistManajemenToServer();
+            if (typeof renderProjectCards === 'function') renderProjectCards();
+          } else {
+            AppNotify.toast('Gagal Upload PKS', res?.message || 'Tidak dapat mengunggah PKS.', 'error');
+          }
+        })
+        .withFailureHandler((err) => AppNotify.toast('Error Upload PKS', String(err), 'error'))
+        .uploadSitePksDocument({
+          companyId: window.DB.companyId,
+          role: (window.DB.currentUser && window.DB.currentUser.role) || '',
+          projectId: projectId,
+          base64: reader.result
+        });
+    };
+    reader.readAsDataURL(fileObj);
+  }
+
   function handleSaveProject(e) {
     e.preventDefault();
     const editId = document.getElementById('prj-edit-id').value;
@@ -1578,6 +1777,10 @@
     const noClockOutPenalty = parseInt(document.getElementById('prj-def-noclockout').value) || 0;
     const alphaPenaltyDay = parseInt(document.getElementById('prj-def-alpha').value) || 0;
     const syncToWorkers = document.getElementById('prj-sync-rules-to-workers').checked;
+    const pksStartDate = isOffice ? '' : (document.getElementById('prj-pks-start')?.value || '').trim();
+    const pksEndDate = isOffice ? '' : (document.getElementById('prj-pks-end')?.value || '').trim();
+    const pksDocUrl = isOffice ? '' : (document.getElementById('prj-pks-doc-url')?.value || '').trim();
+    const pksFileObj = (!isOffice && document.getElementById('prj-pks-doc-file')?.files?.[0]) || null;
 
     const cleanedPoints = modalProjectPointsDraft.map((pt, idx) => ({
       id: `PT-0${idx + 1}`,
@@ -1605,6 +1808,7 @@
             siteType: isOffice ? 'OFFICE' : 'PROJECT',
             defaultBaseSalary, defaultAllowance,
             latePenaltyMin, noClockInPenalty, noClockOutPenalty, alphaPenaltyDay,
+            pksStartDate, pksEndDate, pksDocUrl,
             geofencePoints: cleanedPoints,
             lat: cleanedPoints[0].lat,
             lng: cleanedPoints[0].lng,
@@ -1672,6 +1876,7 @@
 
     closeManajemenModal('modal-project');
     persistManajemenToServer();
+    if (pksFileObj) uploadSelectedSitePksIfAny_(targetPrjId, pksFileObj);
     AppNotify.toast('Site Disimpan', `Konfigurasi '${name}', aturan site, & titik GPS berhasil diperbarui.`, 'success');
   }
 

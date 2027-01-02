@@ -155,7 +155,7 @@ function saveBase64ToCompanyStorage_(storageFolderId, subFolderName, fileNamePre
     const splitData = String(base64DataUrl).split(',');
     const mimeMatch = splitData[0].match(/data:(.*?);base64/);
     const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-    const ext = mimeType.indexOf('png') !== -1 ? '.png' : '.jpg';
+    const ext = mimeType.indexOf('pdf') !== -1 ? '.pdf' : (mimeType.indexOf('png') !== -1 ? '.png' : '.jpg');
     const bytes = Utilities.base64Decode(splitData[1]);
     const blob = Utilities.newBlob(bytes, mimeType, fileNamePrefix + '_' + Date.now() + ext);
     const file = targetSub.createFile(blob);
@@ -672,6 +672,72 @@ function filterPresensiForClientSite_(resObj, siteProjectId) {
   });
 }
 
+
+// ================================================================================
+// RETENSI OTOMATIS 90 HARI — HAPUS LOG & FOTO ABSENSI LAMA TANPA TRIGGER MANUAL
+// Berjalan otomatis 1x/hari per perusahaan saat user membuka presensi/absen.
+// ================================================================================
+function autoPruneAttendance90Days_(companyId, shAtt) {
+  try {
+    const cid = String(companyId || '').trim();
+    if (!cid || !shAtt) return 0;
+    const todayStr = getTodayYMDWIB_();
+    const propKey = 'PRUNE90_' + cid;
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty(propKey) === todayStr) return 0;
+
+    const lastRow = shAtt.getLastRow();
+    if (lastRow < 2) {
+      props.setProperty(propKey, todayStr);
+      return 0;
+    }
+
+    const cutoffDate = new Date(Date.now() - 90 * 86400000);
+    const cutoffStr = Utilities.formatDate(cutoffDate, 'Asia/Jakarta', 'yyyy-MM-dd');
+    const values = shAtt.getRange(2, 1, lastRow - 1, 16).getValues();
+    const delRows = [];
+    const fileIds = [];
+
+    for (let i = 0; i < values.length; i++) {
+      const ymd = presNormalizeDateYMD_(values[i][1]);
+      if (ymd && ymd < cutoffStr) {
+        delRows.push(i + 2);
+        [values[i][10], values[i][15]].forEach(u => {
+          const s = String(u || '');
+          const m1 = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+          const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+          const fid = (m1 && m1[1]) || (m2 && m2[1]) || '';
+          if (fid) fileIds.push(fid);
+        });
+      }
+    }
+
+    // Hapus file foto lama ke Trash Drive (aman, skip jika sudah terhapus)
+    for (let j = 0; j < Math.min(fileIds.length, 60); j++) {
+      try { DriveApp.getFileById(fileIds[j]).setTrashed(true); } catch (e) {}
+    }
+
+    // Hapus baris dari bawah ke atas secara berkelompok (cepat & aman)
+    if (delRows.length > 0) {
+      let endIdx = delRows.length - 1;
+      while (endIdx >= 0) {
+        let startIdx = endIdx;
+        while (startIdx > 0 && delRows[startIdx - 1] === delRows[startIdx] - 1) {
+          startIdx--;
+        }
+        shAtt.deleteRows(delRows[startIdx], endIdx - startIdx + 1);
+        endIdx = startIdx - 1;
+      }
+      invalidatePresensiCache_(cid);
+    }
+
+    props.setProperty(propKey, todayStr);
+    return delRows.length;
+  } catch (err) {
+    return 0;
+  }
+}
+
 function loadPresensiDashboard(companyId, username, role, opts) {
   try {
     const cleanCompId = String(companyId || '').trim();
@@ -712,6 +778,7 @@ function loadPresensiDashboard(companyId, username, role, opts) {
     const ssPresensi = SpreadsheetApp.openById(dbPresensiId);
 
     const shAtt = ensureSheetWithHeaders_(ssPresensi, 'Attendance_Logs', HEADERS_ATTENDANCE_LOGS, '#0369a1');
+    autoPruneAttendance90Days_(cleanCompId, shAtt);
     const shOt = ensureSheetWithHeaders_(ssPresensi, 'Overtime_Logs', HEADERS_OVERTIME_LOGS, '#0369a1');
 
     const contextInfo = resolveUserTodayShift_(dbManajemenId, cleanUser, cleanCompId);
