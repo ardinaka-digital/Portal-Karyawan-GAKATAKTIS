@@ -1438,7 +1438,7 @@ function submitOvertimeRequest(payload) {
 
     const proofUrl = saveBase64ToCompanyStorage_(
       storageFolderId,
-      'Sites/' + String((typeof project !== 'undefined' && project && project.id) ? project.id : 'UMUM').replace(/[^a-zA-Z0-9_-]/g, '') + '/Foto_Absensi/' + String(todayStr || '').slice(0, 7),
+      'Sites/' + String(projectId || 'PRJ-OFFICE').replace(/[^a-zA-Z0-9_-]/g, '') + '/Bukti_Lembur/' + String(dateStr || '').slice(0, 7),
       'OT_' + username + '_' + dateStr,
       proofBase64,
       companyId

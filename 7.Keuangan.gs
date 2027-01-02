@@ -1231,7 +1231,7 @@ function syncDataPerBagian(companyId, periodeYYYYMM, tipeBagian, filterProjectId
         if (!otDate || otDate.indexOf(periodeClean) !== 0) return;
 
         const status = String(ot.STATUS || ot.status || '').toUpperCase().trim();
-        if (status !== 'APPROVED') return;
+        if (status !== 'APPROVED' && status !== 'DISETUJUI') return;
 
         const unameKey = String(ot.USERNAME || ot.USER_ID || ot.NIK || ot.username || '').trim().toLowerCase();
         const uObj = activeUserMap[unameKey] || allUsersMap[unameKey];
