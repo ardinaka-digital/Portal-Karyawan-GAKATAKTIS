@@ -132,11 +132,15 @@ function doGet(e) {
         }
       } catch (err) {}
     }
+    let companyLogo = '';
+    try { companyLogo = getCompanyLogoData_(cid); } catch (err) {}
     const tpl = HtmlService.createTemplateFromFile('RecruitmentForm');
     tpl.companyId = cid;
     tpl.companyName = companyName;
+    tpl.companyLogo = companyLogo;
     tpl.prefillPos = pos;
     tpl.prefillPrj = prj;
+    tpl.prefillPrjName = prj;
     tpl.prefillSrc = src;
     return tpl.evaluate()
       .setTitle('Formulir Open Recruitment — ' + companyName)

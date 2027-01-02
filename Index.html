@@ -185,6 +185,13 @@
     </nav>
   </div>
 
+  <!-- WATERMARK LOGO PERUSAHAAN BULAT SAMAR DI TENGAH (OTOMATIS DARI PENGATURAN PROFIL) -->
+  <div id="global-company-watermark" class="hidden fixed inset-0 z-[5] pointer-events-none flex items-center justify-center overflow-hidden select-none">
+    <div class="w-64 h-64 sm:w-80 sm:h-80 rounded-full overflow-hidden flex items-center justify-center opacity-[0.045] dark:opacity-[0.07] grayscale-[15%] border border-slate-400/20">
+      <img id="global-company-watermark-img" src="" alt="" class="w-full h-full object-cover">
+    </div>
+  </div>
+
   <!-- MODAL PENGATURAN PROFIL (UPDATE NAMA & PASSWORD UNTUK SEMUA ROLE) -->
   <div id="modal-account-profile" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -214,6 +221,26 @@
         <div>
           <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap Tampilan</label>
           <input type="text" id="prof-fullname" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+        </div>
+
+        <!-- ATUR LOGO PERUSAHAAN (SATU UNTUK SEMUA: WATERMARK, FORM REKRUTMEN & POSTER QR) -->
+        <div id="prof-company-logo-section" class="hidden pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Logo Perusahaan (Satu untuk Semua)</p>
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="w-14 h-14 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+              <img id="prof-logo-preview" src="" alt="" class="hidden w-full h-full object-cover">
+              <i id="prof-logo-placeholder" class="fa-solid fa-building text-slate-400 text-lg"></i>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5 text-xs">
+              <input type="file" id="prof-logo-input" accept="image/*" onchange="AppCore.handleProfileLogoUpload(this)" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-office-soft file:text-office-accent cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] text-slate-400">Otomatis bulat untuk watermark, formulir &amp; QR.</span>
+                <button type="button" onclick="AppCore.clearProfileLogo()" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer shrink-0">Hapus</button>
+              </div>
+              <input type="hidden" id="prof-logo-data">
+              <input type="hidden" id="prof-logo-dirty" value="0">
+            </div>
+          </div>
         </div>
 
         <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-3">
@@ -1203,6 +1230,7 @@
         }
 
         this.applySubscriptionWatermarkState();
+        this.loadCompanyBrandLogo();
         this.switchSection(this.activeMainSection || this.getDefaultSectionForRole(u.role));
       },
 
@@ -1217,6 +1245,90 @@
         }, 120);
       },
 
+      applyCompanyLogoWatermark(logoUrl) {
+        const clean = String(logoUrl || '').trim();
+        window.DB.companyLogo = clean;
+        const wrap = document.getElementById('global-company-watermark');
+        const img = document.getElementById('global-company-watermark-img');
+        if (!wrap || !img) return;
+        if (clean) {
+          img.src = clean;
+          wrap.classList.remove('hidden');
+        } else {
+          img.src = '';
+          wrap.classList.add('hidden');
+        }
+      },
+
+      loadCompanyBrandLogo() {
+        if (!window.DB || !window.DB.companyId) return;
+        if (window.DB.companyLogo) this.applyCompanyLogoWatermark(window.DB.companyLogo);
+        if (!this.isGAS) return;
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success) this.applyCompanyLogoWatermark(res.logoDataUrl || '');
+          })
+          .getCompanyBrandLogo(window.DB.companyId);
+      },
+
+      syncProfileLogoPreview(logoUrl) {
+        const prev = document.getElementById('prof-logo-preview');
+        const ph = document.getElementById('prof-logo-placeholder');
+        const dataInp = document.getElementById('prof-logo-data');
+        if (dataInp) dataInp.value = logoUrl || '';
+        if (prev && ph) {
+          if (logoUrl) {
+            prev.src = logoUrl;
+            prev.classList.remove('hidden');
+            ph.classList.add('hidden');
+          } else {
+            prev.src = '';
+            prev.classList.add('hidden');
+            ph.classList.remove('hidden');
+          }
+        }
+      },
+
+      handleProfileLogoUpload(inp) {
+        const f = inp && inp.files && inp.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxD = 128;
+            let w = img.width, h = img.height;
+            if (w > maxD || h > maxD) {
+              if (w >= h) { h = Math.round((h * maxD) / w); w = maxD; }
+              else { w = Math.round((w * maxD) / h); h = maxD; }
+            }
+            const c = document.createElement('canvas');
+            c.width = maxD; c.height = maxD;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, maxD, maxD);
+            const dx = Math.round((maxD - w) / 2);
+            const dy = Math.round((maxD - h) / 2);
+            ctx.drawImage(img, dx, dy, w, h);
+            let out = c.toDataURL('image/jpeg', 0.72);
+            if (out.length > 8400) out = c.toDataURL('image/jpeg', 0.52);
+            this.syncProfileLogoPreview(out);
+            const dirty = document.getElementById('prof-logo-dirty');
+            if (dirty) dirty.value = '1';
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(f);
+      },
+
+      clearProfileLogo() {
+        const inp = document.getElementById('prof-logo-input');
+        if (inp) inp.value = '';
+        this.syncProfileLogoPreview('');
+        const dirty = document.getElementById('prof-logo-dirty');
+        if (dirty) dirty.value = '1';
+      },
+
       openProfileModal() {
         const u = window.DB.currentUser;
         if (!u) return;
@@ -1225,6 +1337,16 @@
         document.getElementById('prof-fullname').value = u.name;
         document.getElementById('prof-current-pass').value = '';
         document.getElementById('prof-new-pass').value = '';
+        const logoSec = document.getElementById('prof-company-logo-section');
+        const canLogo = ['OWNER', 'OFFICE', 'ADMIN', 'HRD'].includes(String(u.role || '').toUpperCase());
+        if (logoSec) logoSec.classList.toggle('hidden', !canLogo);
+        if (canLogo) {
+          this.syncProfileLogoPreview(window.DB.companyLogo || '');
+          const inp = document.getElementById('prof-logo-input');
+          if (inp) inp.value = '';
+          const dirty = document.getElementById('prof-logo-dirty');
+          if (dirty) dirty.value = '0';
+        }
         document.getElementById('modal-account-profile').classList.remove('hidden');
       },
 
@@ -1244,10 +1366,13 @@
 
         if (!this.isGAS) {
           u.name = newName;
+          if (document.getElementById('prof-logo-dirty')?.value === '1') {
+            this.applyCompanyLogoWatermark(document.getElementById('prof-logo-data')?.value || '');
+          }
           this.saveSessionState();
           this.renderWorkspace();
           this.closeProfileModal();
-          AppNotify.toast('Profil Diperbarui', 'Nama tampilan diperbarui pada mode preview lokal.', 'success');
+          AppNotify.toast('Profil Diperbarui', 'Nama & logo tampilan diperbarui pada mode preview lokal.', 'success');
           return;
         }
 
@@ -1262,6 +1387,25 @@
               u.name = res.updatedName || newName;
               const inList = window.DB.users.find(x => x.username === u.username);
               if (inList) inList.name = u.name;
+              const logoDirty = document.getElementById('prof-logo-dirty')?.value === '1';
+              const logoVal = document.getElementById('prof-logo-data')?.value || '';
+              if (logoDirty) {
+                google.script.run
+                  .withSuccessHandler((lRes) => {
+                    if (lRes && lRes.success) {
+                      this.applyCompanyLogoWatermark(lRes.logoDataUrl || '');
+                      this.saveSessionState();
+                      AppNotify.toast('Logo Disimpan', lRes.message || 'Logo perusahaan aktif di semua modul.', 'success');
+                    } else {
+                      AppNotify.toast('Info Logo', lRes?.message || 'Logo belum tersimpan.', 'warning');
+                    }
+                  })
+                  .saveCompanyBrandLogo({
+                    companyId: window.DB.companyId,
+                    role: u.role,
+                    logoDataUrl: logoVal
+                  });
+              }
               this.saveSessionState();
               this.renderWorkspace();
               this.closeProfileModal();

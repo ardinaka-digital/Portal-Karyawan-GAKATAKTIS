@@ -1,6 +1,7 @@
 <!-- ================================================================================ -->
 <!-- NAMA FILE: RecruitmentForm.html (v15.0_UNIFIED_CORE - OPEN RECRUITMENT PUBLIK)   -->
-<!-- FUNGSI UTAMA: Halaman Formulir Lamaran Publik (Support Custom Domain & QR Code)  -->
+<!-- FUNGSI UTAMA: Halaman Formulir Lamaran Publik (Logo Tengah, Watermark, Review,   -->
+<!--               Animasi Gelombang Air Kiri->Kanan, Custom Domain & QR Code)        -->
 <!-- TERHUBUNG KE: 8.FORM_Recuitment.gs & 1.Code.gs (?page=recruitment&cid=...)       -->
 <!-- ================================================================================ -->
 <!DOCTYPE html>
@@ -8,26 +9,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Formulir Open Recruitment</title>
+  <title>Formulir Open Recruitment — <?= companyName ?></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    /* Animasi Gelombang Air Mengisi Kiri ke Kanan */
+    .water-track {
+      position: relative;
+      height: 18px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.14);
+    }
+    .water-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9 0%, #0d9488 50%, #14b8a6 100%);
+      border-radius: 9999px;
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .water-fill::before,
+    .water-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.42) 45%,
+        rgba(255, 255, 255, 0) 80%
+      );
+      background-size: 200% 100%;
+      animation: waterFlow 1.15s linear infinite;
+    }
+    .water-fill::after {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.12) 0px,
+        rgba(255, 255, 255, 0.12) 10px,
+        rgba(255, 255, 255, 0) 10px,
+        rgba(255, 255, 255, 0) 20px
+      );
+      animation: waterStripe 0.9s linear infinite;
+    }
+    @keyframes waterFlow {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes waterStripe {
+      0% { transform: translateX(-20px); }
+      100% { transform: translateX(0); }
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-3 sm:px-6">
-  <div class="max-w-3xl mx-auto space-y-5">
+<body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-3 sm:px-6 relative overflow-x-hidden">
 
-    <!-- Header Recruitment -->
-    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-teal-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/20 border border-teal-300/30 text-teal-200 text-xs font-extrabold uppercase tracking-wider">
-        <i class="fa-solid fa-briefcase"></i> Open Recruitment
-      </span>
-      <h1 class="text-2xl sm:text-3xl font-extrabold mt-3" id="rec-company-name"><?= companyName ?></h1>
-      <p class="text-sm text-slate-300 mt-1">Lengkapi identitas diri dan unggah berkas lamaran Anda. Data Anda tersimpan aman dan langsung diteruskan ke tim HRD.</p>
+  <!-- WATERMARK LOGO PERUSAHAAN BULAT SAMAR DI TENGAH -->
+  <? if (companyLogo) { ?>
+  <div class="fixed inset-0 z-0 pointer-events-none flex items-center justify-center select-none overflow-hidden">
+    <div class="w-72 h-72 sm:w-96 sm:h-96 rounded-full overflow-hidden opacity-[0.045] border border-slate-400/20">
+      <img src="<?= companyLogo ?>" alt="" class="w-full h-full object-cover">
+    </div>
+  </div>
+  <? } ?>
+
+  <div class="max-w-3xl mx-auto space-y-5 relative z-10">
+
+    <!-- Header Recruitment Model Tengah dengan Logo Perusahaan Bulat -->
+    <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-teal-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl text-center space-y-3 relative overflow-hidden">
+      <div class="flex flex-col items-center justify-center">
+        <? if (companyLogo) { ?>
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white p-1 shadow-xl ring-4 ring-white/20 overflow-hidden mb-3">
+            <img id="rec-header-logo" src="<?= companyLogo ?>" alt="<?= companyName ?>" class="w-full h-full rounded-full object-cover">
+          </div>
+        <? } else { ?>
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 ring-4 ring-teal-400/25 flex items-center justify-center text-teal-300 text-3xl mb-3 shadow-lg">
+            <i class="fa-solid fa-building"></i>
+          </div>
+        <? } ?>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/20 border border-teal-300/30 text-teal-200 text-[11px] font-extrabold uppercase tracking-wider">
+          <i class="fa-solid fa-briefcase"></i> Open Recruitment
+        </span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" id="rec-company-name"><?= companyName ?></h1>
+
+      <!-- Pill Info Posisi / Site / Sumber Kampanye (Jika Tersedia) -->
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5 text-xs">
+        <? if (prefillPos) { ?>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white font-bold">
+            <i class="fa-solid fa-user-tie text-teal-300"></i> Posisi: <?= prefillPos ?>
+          </span>
+        <? } ?>
+        <? if (prefillPrjName || prefillPrj) { ?>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white font-bold">
+            <i class="fa-solid fa-location-dot text-sky-300"></i> Site: <?= prefillPrjName || prefillPrj ?>
+          </span>
+        <? } ?>
+        <? if (prefillSrc) { ?>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-300/30 text-teal-100 font-bold">
+            <i class="fa-solid fa-bullhorn text-teal-300"></i> <?= prefillSrc ?>
+          </span>
+        <? } ?>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
+        Lengkapi identitas diri dan unggah berkas lamaran Anda. Data Anda tersimpan aman dan langsung diteruskan ke tim HRD tanpa perlu login akun Google.
+      </p>
     </div>
 
     <!-- Form Utama -->
-    <form id="rec-form" onsubmit="handleSubmitRecruitment(event)" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
+    <form id="rec-form" onsubmit="handleReviewRecruitment(event)" class="bg-white/95 backdrop-blur-xs rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
       <input type="hidden" id="rec-company-id" value="<?= companyId ?>">
+      <input type="hidden" id="rec-company-name-hidden" value="<?= companyName ?>">
       <input type="hidden" id="rec-project-id" value="<?= prefillPrj ?>">
+      <input type="hidden" id="rec-project-name" value="<?= prefillPrjName || prefillPrj ?>">
       <input type="hidden" id="rec-source-label" value="<?= prefillSrc ?>">
 
       <!-- Bagian 1: Posisi Dilamar -->
@@ -197,8 +296,8 @@
 
       <div id="rec-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
 
-      <button type="submit" id="rec-submit-btn" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer transition">
-        <i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang
+      <button type="submit" id="rec-review-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer transition">
+        <i class="fa-solid fa-magnifying-glass-check mr-2"></i> Tinjau &amp; Kirim Lamaran
       </button>
     </form>
 
@@ -208,15 +307,172 @@
         <i class="fa-solid fa-circle-check"></i>
       </div>
       <h2 class="text-2xl font-extrabold text-slate-900">Lamaran Berhasil Terkirim!</h2>
-      <p class="text-sm text-slate-600">Terima kasih, data &amp; berkas Anda telah masuk ke Talent Pool perusahaan kami. Tim HRD akan menghubungi Anda jika lolos seleksi administrasi.</p>
+      <p class="text-sm text-slate-600">Terima kasih, data &amp; berkas Anda telah masuk ke Talent Pool <b><?= companyName ?></b>. Tim HRD akan menghubungi Anda jika lolos seleksi administrasi.</p>
       <div class="inline-block px-4 py-2 rounded-xl bg-slate-100 font-mono font-bold text-slate-800 text-sm" id="rec-ref-id">ID: -</div>
     </div>
 
     <p class="text-center text-xs text-slate-400">Powered by GaKa Taktis Enterprise Recruitment Portal</p>
   </div>
 
+  <!-- OVERLAY ANIMASI GELOMBANG AIR KIRI -> KANAN (REVIEW & PROSES SIMPAN) -->
+  <div id="rec-water-overlay" class="hidden fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center text-2xl mx-auto shadow-inner">
+        <i id="rec-water-icon" class="fa-solid fa-water"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 id="rec-water-title" class="text-base font-extrabold text-slate-900">Menyiapkan Ringkasan...</h3>
+        <p id="rec-water-sub" class="text-xs text-slate-500">Mohon tunggu sebentar</p>
+      </div>
+      <div class="water-track">
+        <div id="rec-water-fill" class="water-fill"></div>
+      </div>
+      <p id="rec-water-pct" class="text-xs font-mono font-extrabold text-teal-700">0%</p>
+    </div>
+  </div>
+
+  <!-- MODAL REVIEW LAMARAN SEBELUM KIRIM -->
+  <div id="rec-review-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-teal-900 text-white text-center space-y-1.5 shrink-0">
+        <? if (companyLogo) { ?>
+          <img src="<?= companyLogo ?>" alt="" class="w-12 h-12 rounded-full object-cover bg-white p-0.5 mx-auto ring-2 ring-white/30">
+        <? } ?>
+        <h3 class="text-base font-extrabold">Konfirmasi Review Lamaran</h3>
+        <p class="text-[11px] text-teal-200">Periksa kembali data sebelum dikirim ke tim HRD</p>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm">
+        <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-1">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Perusahaan</span><b class="text-right text-slate-900" id="rev-company">-</b></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Posisi Dilamar</span><b class="text-right text-indigo-700" id="rev-pos">-</b></div>
+          <div id="rev-site-row" class="hidden flex justify-between gap-2"><span class="text-slate-500">Site / Penempatan</span><b class="text-right text-slate-900" id="rev-site">-</b></div>
+          <div id="rev-src-row" class="hidden flex justify-between gap-2"><span class="text-slate-500">Sumber Info</span><b class="text-right text-teal-700" id="rev-src">-</b></div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Nama Lengkap</span><b class="text-right text-slate-900" id="rev-name">-</b></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">NIK (KTP)</span><b class="text-right font-mono text-slate-900" id="rev-nik">-</b></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">No. WhatsApp</span><b class="text-right font-mono text-slate-900" id="rev-phone">-</b></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Email</span><b class="text-right text-slate-900 truncate" id="rev-email">-</b></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Pendidikan</span><b class="text-right text-slate-900" id="rev-edu">-</b></div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+          <p class="font-bold text-emerald-900 text-xs uppercase tracking-wider">Berkas Siap Dikirim</p>
+          <div id="rev-files" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 text-center">Dengan menekan tombol kirim, Anda menyatakan bahwa data yang diisi adalah benar.</p>
+      </div>
+
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center gap-2.5 shrink-0">
+        <button type="button" onclick="closeReviewModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm cursor-pointer">
+          <i class="fa-solid fa-pen-to-square mr-1"></i> Perbaiki Data
+        </button>
+        <button type="button" id="rec-confirm-send-btn" onclick="executeFinalSubmit()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-md">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Ya, Kirim Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const REC_MAX_BYTES = 5 * 1024 * 1024;
+    let waterAnimTimer = null;
+
+    function setWaterProgress(pct, title, sub, iconClass) {
+      const ov = document.getElementById('rec-water-overlay');
+      const fill = document.getElementById('rec-water-fill');
+      const pctEl = document.getElementById('rec-water-pct');
+      const tEl = document.getElementById('rec-water-title');
+      const sEl = document.getElementById('rec-water-sub');
+      const iEl = document.getElementById('rec-water-icon');
+      if (ov) ov.classList.remove('hidden');
+      if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if (pctEl) pctEl.innerText = Math.round(Math.max(0, Math.min(100, pct))) + '%';
+      if (title && tEl) tEl.innerText = title;
+      if (sub && sEl) sEl.innerText = sub;
+      if (iconClass && iEl) iEl.className = iconClass;
+    }
+
+    function hideWaterOverlay() {
+      if (waterAnimTimer) { clearInterval(waterAnimTimer); waterAnimTimer = null; }
+      const ov = document.getElementById('rec-water-overlay');
+      if (ov) ov.classList.add('hidden');
+    }
+
+    function runFastWaterAnimation(title, sub, durationMs, doneCb) {
+      if (waterAnimTimer) clearInterval(waterAnimTimer);
+      let cur = 0;
+      const step = 100 / Math.max(1, Math.round(durationMs / 45));
+      setWaterProgress(4, title, sub, 'fa-solid fa-water');
+      waterAnimTimer = setInterval(() => {
+        cur = Math.min(100, cur + step);
+        setWaterProgress(cur, title, sub);
+        if (cur >= 100) {
+          clearInterval(waterAnimTimer);
+          waterAnimTimer = null;
+          setTimeout(() => { if (doneCb) doneCb(); }, 160);
+        }
+      }, 45);
+    }
+
+    function handleReviewRecruitment(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('rec-error-box');
+      errBox.classList.add('hidden');
+
+      const form = document.getElementById('rec-form');
+      if (!form.reportValidity()) return;
+
+      const compName = document.getElementById('rec-company-name-hidden').value || 'Perusahaan';
+      const pos = document.getElementById('rec-pos').value.trim();
+      const prjName = (document.getElementById('rec-project-name').value || '').trim();
+      const src = (document.getElementById('rec-source-label').value || '').trim();
+
+      document.getElementById('rev-company').innerText = compName;
+      document.getElementById('rev-pos').innerText = pos;
+      document.getElementById('rev-site-row').classList.toggle('hidden', !prjName);
+      document.getElementById('rev-site').innerText = prjName || '-';
+      document.getElementById('rev-src-row').classList.toggle('hidden', !src);
+      document.getElementById('rev-src').innerText = src || '-';
+
+      document.getElementById('rev-name').innerText = document.getElementById('rec-fullname').value.trim();
+      document.getElementById('rev-nik').innerText = document.getElementById('rec-nik').value.trim();
+      document.getElementById('rev-phone').innerText = document.getElementById('rec-phone').value.trim();
+      document.getElementById('rev-email').innerText = document.getElementById('rec-email').value.trim();
+      document.getElementById('rev-edu').innerText = document.getElementById('rec-edu').value || '-';
+
+      const slots = [
+        ['rec-file-photo', 'Pas Foto'],
+        ['rec-file-ktp', 'KTP'],
+        ['rec-file-cv', 'CV'],
+        ['rec-file-ijazah', 'Ijazah'],
+        ['rec-file-kk', 'KK'],
+        ['rec-file-skck', 'SKCK']
+      ];
+      document.getElementById('rev-files').innerHTML = slots.map(([id, lbl]) => {
+        const has = Boolean(document.getElementById(id)?.files?.length);
+        return has
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>${lbl}</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[11px] font-bold">${lbl}</span>`;
+      }).join('');
+
+      runFastWaterAnimation(
+        'Menyiapkan Review Lamaran...',
+        'Merangkum identitas & berkas yang akan dikirim',
+        550,
+        () => {
+          hideWaterOverlay();
+          document.getElementById('rec-review-modal').classList.remove('hidden');
+        }
+      );
+    }
+
+    function closeReviewModal() {
+      document.getElementById('rec-review-modal').classList.add('hidden');
+    }
 
     function recCompressImage(file, maxDim, quality) {
       return new Promise((resolve, reject) => {
@@ -264,15 +520,23 @@
       });
     }
 
-    async function handleSubmitRecruitment(e) {
-      e.preventDefault();
+    async function executeFinalSubmit() {
+      closeReviewModal();
       const errBox = document.getElementById('rec-error-box');
-      const btn = document.getElementById('rec-submit-btn');
       errBox.classList.add('hidden');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Mengompres & Mengirim Lamaran...';
+      setWaterProgress(8, 'Mengirim Lamaran...', 'Mengompres & menyiapkan berkas Anda', 'fa-solid fa-cloud-arrow-up');
 
       try {
+        const photoBase64 = await recReadFile('rec-file-photo', 1024, 0.72);
+        setWaterProgress(22, 'Mengirim Lamaran...', 'Memproses foto KTP...');
+        const ktpPhotoBase64 = await recReadFile('rec-file-ktp', 1400, 0.75);
+        setWaterProgress(38, 'Mengirim Lamaran...', 'Memproses CV / lamaran...');
+        const cvBase64 = await recReadFile('rec-file-cv', 1400, 0.72);
+        setWaterProgress(52, 'Mengirim Lamaran...', 'Memproses Ijazah, KK & SKCK...');
+        const ijazahBase64 = await recReadFile('rec-file-ijazah', 1400, 0.72);
+        const kkBase64 = await recReadFile('rec-file-kk', 1400, 0.72);
+        const skckBase64 = await recReadFile('rec-file-skck', 1400, 0.72);
+
         const payload = {
           companyId: document.getElementById('rec-company-id').value,
           targetProjectId: document.getElementById('rec-project-id').value,
@@ -296,40 +560,46 @@
           emergencyName: document.getElementById('rec-emg-name').value.trim(),
           emergencyRel: document.getElementById('rec-emg-rel').value.trim(),
           emergencyPhone: document.getElementById('rec-emg-phone').value.trim(),
-          photoBase64: await recReadFile('rec-file-photo', 1024, 0.72),
-          ktpPhotoBase64: await recReadFile('rec-file-ktp', 1400, 0.75),
-          cvBase64: await recReadFile('rec-file-cv', 1400, 0.72),
-          ijazahBase64: await recReadFile('rec-file-ijazah', 1400, 0.72),
-          kkBase64: await recReadFile('rec-file-kk', 1400, 0.72),
-          skckBase64: await recReadFile('rec-file-skck', 1400, 0.72)
+          photoBase64, ktpPhotoBase64, cvBase64, ijazahBase64, kkBase64, skckBase64
         };
+
+        let prog = 64;
+        setWaterProgress(prog, 'Menyimpan ke Server HRD...', 'Mengamankan berkas ke database perusahaan', 'fa-solid fa-water');
+        waterAnimTimer = setInterval(() => {
+          if (prog < 92) {
+            prog += 2.5;
+            setWaterProgress(prog, 'Menyimpan ke Server HRD...', 'Mengamankan berkas ke database perusahaan');
+          }
+        }, 280);
 
         google.script.run
           .withSuccessHandler((res) => {
+            if (waterAnimTimer) { clearInterval(waterAnimTimer); waterAnimTimer = null; }
             if (res && res.success) {
-              document.getElementById('rec-form').classList.add('hidden');
-              document.getElementById('rec-ref-id').innerText = 'No. Registrasi: ' + (res.candidateId || '-');
-              document.getElementById('rec-success-card').classList.remove('hidden');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setWaterProgress(100, 'Berhasil Tersimpan!', 'Lamaran Anda telah diterima HRD', 'fa-solid fa-circle-check');
+              setTimeout(() => {
+                hideWaterOverlay();
+                document.getElementById('rec-form').classList.add('hidden');
+                document.getElementById('rec-ref-id').innerText = 'No. Registrasi: ' + (res.candidateId || '-');
+                document.getElementById('rec-success-card').classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }, 360);
             } else {
+              hideWaterOverlay();
               errBox.innerText = (res && res.message) ? res.message : 'Gagal mengirim lamaran.';
               errBox.classList.remove('hidden');
-              btn.disabled = false;
-              btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang';
             }
           })
           .withFailureHandler((err) => {
+            hideWaterOverlay();
             errBox.innerText = String(err);
             errBox.classList.remove('hidden');
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang';
           })
           .submitPublicRecruitmentForm(payload);
       } catch (err) {
+        hideWaterOverlay();
         errBox.innerText = err.message || String(err);
         errBox.classList.remove('hidden');
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i> Kirim Lamaran Sekarang';
       }
     }
   </script>

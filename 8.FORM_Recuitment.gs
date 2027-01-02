@@ -41,11 +41,58 @@ function readRecCampaigns_(companyId) {
   return [];
 }
 
+function getCompanyLogoData_(companyId) {
+  const cid = String(companyId || '').trim();
+  if (!cid) return '';
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const direct = props.getProperty('CO_LOGO_' + cid);
+    if (direct) return String(direct).trim();
+    const camps = readRecCampaigns_(cid);
+    for (let i = 0; i < camps.length; i++) {
+      if (camps[i] && camps[i].logoDataUrl) return String(camps[i].logoDataUrl).trim();
+    }
+  } catch (e) {}
+  return '';
+}
+
+function getCompanyBrandLogo(companyId) {
+  try {
+    return { success: true, logoDataUrl: getCompanyLogoData_(companyId) };
+  } catch (err) {
+    return { success: true, logoDataUrl: '' };
+  }
+}
+
+function saveCompanyBrandLogo(payload) {
+  try {
+    const cid = String((payload && payload.companyId) || '').trim();
+    const role = String((payload && payload.role) || '').toUpperCase();
+    if (['OWNER', 'OFFICE', 'ADMIN', 'HRD'].indexOf(role) === -1) {
+      return { success: false, message: 'Hanya OWNER/OFFICE/ADMIN/HRD yang dapat mengubah logo perusahaan.' };
+    }
+    if (!cid) return { success: false, message: 'Company ID wajib diisi.' };
+    const props = PropertiesService.getScriptProperties();
+    const dataUrl = String((payload && payload.logoDataUrl) || '').trim();
+    if (!dataUrl) {
+      props.deleteProperty('CO_LOGO_' + cid);
+      return { success: true, logoDataUrl: '', message: 'Logo perusahaan dihapus.' };
+    }
+    if (dataUrl.length > 8600) {
+      return { success: false, message: 'Ukuran logo terlalu besar. Pilih gambar yang lebih kecil.' };
+    }
+    props.setProperty('CO_LOGO_' + cid, dataUrl);
+    return { success: true, logoDataUrl: dataUrl, message: 'Logo perusahaan berhasil diperbarui untuk semua modul.' };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan logo: ' + err.toString() };
+  }
+}
+
 function getWebAppRecruitmentMeta(companyId) {
   try {
     const defaultDomain = 'https://g-taktis.ardinakadigital.my.id';
     const campaigns = readRecCampaigns_(companyId);
-    return { success: true, webAppUrl: defaultDomain, campaigns: campaigns, saved: campaigns[0] || {} };
+    return { success: true, webAppUrl: defaultDomain, campaigns: campaigns, saved: campaigns[0] || {}, companyLogo: getCompanyLogoData_(companyId) };
   } catch (err) {
     return { success: true, webAppUrl: 'https://g-taktis.ardinakadigital.my.id', campaigns: [], saved: {} };
   }

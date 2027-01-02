@@ -2678,7 +2678,7 @@
     if (document.getElementById('rec-gen-pos')) document.getElementById('rec-gen-pos').value = camp ? (camp.pos || '') : '';
     if (sel) sel.value = camp ? (camp.prj || '') : '';
     if (document.getElementById('rec-gen-wa-msg')) document.getElementById('rec-gen-wa-msg').value = (camp && camp.waTemplate) ? camp.waTemplate : defaultWaRecTemplate(compName, camp ? camp.pos : '');
-    if (document.getElementById('rec-gen-logo-data')) document.getElementById('rec-gen-logo-data').value = (camp && camp.logoDataUrl) ? camp.logoDataUrl : '';
+    if (document.getElementById('rec-gen-logo-data')) document.getElementById('rec-gen-logo-data').value = (camp && camp.logoDataUrl) ? camp.logoDataUrl : ((window.DB && window.DB.companyLogo) || '');
     if (document.getElementById('rec-gen-logo-input')) document.getElementById('rec-gen-logo-input').value = '';
 
     rebuildRecruitmentShareLink();
